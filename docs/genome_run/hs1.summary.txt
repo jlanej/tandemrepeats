@@ -1,0 +1,145 @@
+sequence      Mb   arrays   sharp   loose in arrays Mb  share  longest array  unit stretches seconds  s/Mb GB all GB one
+chr1       248.4   89,062  52,286  36,776        27.97  11.3%      2,334,462   340     1,516     176  0.71    5.9    1.4
+chr2       242.7   61,190  39,756  21,434        10.09   4.2%      1,709,664   338     1,551     102  0.42    7.1    1.7
+chr3       201.1   47,877  31,178  16,699        10.26   5.1%      1,168,472    42     1,272      77  0.38    6.0    1.8
+chr4       193.6   46,000  29,885  16,115        10.16   5.2%      1,681,907    42     1,223      78  0.40    7.4    1.7
+chr5       182.0   43,378  28,381  14,997         9.27   5.1%      2,783,221   340     1,157      69  0.38    7.0    1.7
+chr6       172.1   42,135  27,373  14,762         7.83   4.6%      2,781,809   171     1,098      72  0.42    5.6    1.6
+chr7       160.6   45,049  28,823  16,226        11.15   6.9%      3,330,359   340     1,019     128  0.80    9.6    2.1
+chrX       154.3   39,929  26,280  13,649         8.48   5.5%      2,789,612   171       980     120  0.78    7.2    1.3
+chr9       150.6   32,276  20,804  11,472        34.24  22.7%      1,489,131     5       835     106  0.70    7.6    1.5
+chr8       146.3   37,192  24,272  12,920         6.90   4.7%        918,048  1193       935      90  0.62    5.7    1.5
+chr11      135.1   33,463  21,811  11,652         8.43   6.2%      3,467,736   850       857      68  0.50    7.6    1.5
+chr10      134.8   36,152  23,535  12,617         8.31   6.2%      2,309,246   340       854      51  0.38    6.4    1.5
+chr12      133.3   36,340  23,283  13,057         8.02   6.0%      2,636,188   340       849      50  0.38    6.6    1.2
+chr13      113.6   32,892  22,077  10,815        14.33  12.6%      1,553,622  1190       693      71  0.63    7.1    1.2
+chr14      101.2   27,707  18,243   9,464        10.32  10.2%      1,339,463  1364       631      81  0.80    8.4    1.3
+chr15       99.8   28,966  18,668  10,298        16.26  16.3%        587,129   171       592     255  2.56    6.7    1.4
+chr16       96.3   40,242  24,606  15,636        19.56  20.3%      1,944,822   340       558      80  0.83    6.4    1.1
+chr17       84.3   27,858  17,586  10,272         9.45  11.2%      3,676,816   171       525      34  0.40    5.4    1.1
+chr18       80.5   19,034  12,495   6,539         7.57   9.4%      4,235,677   338       497      25  0.31    3.8    0.9
+chr20       66.2   18,522  11,906   6,616         7.61  11.5%      2,139,280   338       409      29  0.44    6.0    1.1
+chrY        62.5   47,316  20,482  26,834        33.12  53.0%        650,691     5       297     680 10.89    5.9    1.2
+chr19       61.7   27,321  16,225  11,096        11.39  18.5%      3,968,671   340       379      46  0.75    6.7    1.3
+chr22       51.3   18,869  12,113   6,756        13.17  25.7%      2,060,588  1364       296      95  1.85    6.8    0.8
+chr21       45.1   16,683  11,448   5,235         6.73  14.9%        395,278   378       278      46  1.02    7.1    1.2
+all       3117.3  895,453 563,516 331,937       310.61  10.0%
+
+by unit length: arrays, bases (each array counted whole), sharp share
+  1            97,015      3.28 Mb   72.2% sharp
+  2-6         290,561     81.02 Mb   81.2% sharp
+  7-29        318,232     46.67 Mb   52.5% sharp
+  30-99       110,238     49.76 Mb   55.4% sharp
+  100-499      77,521    114.91 Mb   36.5% sharp
+  500-2000      1,886     43.07 Mb   59.3% sharp
+
+commonest units of 12 bases or under, by arrays (name: first rotation on either strand)
+  A                96,900 arrays     3.280 Mb
+  AC               75,790 arrays     3.521 Mb
+  AT               28,251 arrays     2.312 Mb
+  AAAT             22,445 arrays     0.892 Mb
+  AG               21,633 arrays     2.384 Mb
+  AATCGAATGG       18,949 arrays     1.458 Mb
+  AAAG             15,891 arrays     1.646 Mb
+  AAAAC            11,408 arrays     0.418 Mb
+  AAGG             11,260 arrays     1.026 Mb
+  AAAC              9,966 arrays     0.359 Mb
+  AAT               7,986 arrays     0.309 Mb
+  AAAAT             7,834 arrays     0.352 Mb
+  AGAT              7,156 arrays     0.625 Mb
+  AATGG             6,798 arrays    61.765 Mb
+  AAAAG             6,572 arrays     0.298 Mb
+largest by bases
+  AATGG             6,798 arrays    61.765 Mb
+  AC               75,790 arrays     3.521 Mb
+  A                96,900 arrays     3.280 Mb
+  AG               21,633 arrays     2.384 Mb
+  AT               28,251 arrays     2.312 Mb
+  AAAG             15,891 arrays     1.646 Mb
+  AATCGAATGG       18,949 arrays     1.458 Mb
+  AATATAT           6,287 arrays     1.079 Mb
+
+unit lengths holding most bases
+      5      64.03 Mb in 42,076 arrays
+    171      22.34 Mb in 1,171 arrays
+    340      21.71 Mb in 83 arrays
+     26      10.15 Mb in 11,373 arrays
+    338       8.61 Mb in 130 arrays
+      2       8.22 Mb in 125,685 arrays
+     23       8.21 Mb in 11,251 arrays
+     42       6.77 Mb in 4,083 arrays
+      4       6.10 Mb in 83,552 arrays
+    172       5.60 Mb in 1,025 arrays
+     75       5.30 Mb in 1,145 arrays
+     49       4.79 Mb in 2,947 arrays
+    850       4.39 Mb in 4 arrays
+     18       4.03 Mb in 22,735 arrays
+
+chromosome ends: the first and last array if it is the telomere repeat (AACCCT) within 5 kb of the end
+  chr1   left:      2-2,705    2,704 bp  95.7%   right:  3,208 bp  95.7%, ends 0 before the last base
+  chr2   left:      1-3,487    3,487 bp  94.0%   right:  2,626 bp  96.6%, ends 0 before the last base
+  chr3   left:      2-2,641    2,640 bp  97.0%   right:  4,617 bp  95.7%, ends 0 before the last base
+  chr4   left:      2-3,269    3,268 bp  95.8%   right:  2,205 bp  98.1%, ends 0 before the last base
+  chr5   left:      1-2,297    2,297 bp  96.2%   right:  1,558 bp  97.0%, ends 0 before the last base
+  chr6   left:      8-2,897    2,890 bp  98.4%   right:  2,753 bp  97.6%, ends 2 before the last base
+  chr7   left:      1-3,417    3,417 bp  96.5%   right:  2,221 bp  95.6%, ends 0 before the last base
+  chrX   left:      2-1,827    1,826 bp  97.9%   right:  2,944 bp  95.5%, ends 0 before the last base
+  chr9   left:      1-3,652    3,652 bp  95.2%   right:  2,975 bp  93.7%, ends 0 before the last base
+  chr8   left:      1-2,513    2,513 bp  94.3%   right:  2,619 bp  94.6%, ends 0 before the last base
+  chr11  left:      1-1,988    1,988 bp  96.9%   right:  2,591 bp  97.8%, ends 0 before the last base
+  chr10  left:      1-2,637    2,637 bp  96.5%   right:  3,201 bp  95.7%, ends 0 before the last base
+  chr12  left:      1-3,030    3,030 bp  95.0%   right:  2,286 bp  97.6%, ends 0 before the last base
+  chr13  left:      2-1,999    1,998 bp  99.6%   right:  3,504 bp  97.3%, ends 0 before the last base
+  chr14  left:      1-2,074    2,074 bp  99.6%   right:  1,653 bp  97.1%, ends 0 before the last base
+  chr15  left:      1-3,264    3,264 bp  94.6%   right:  2,932 bp  96.4%, ends 0 before the last base
+  chr16  left:      1-2,290    2,290 bp  96.7%   right:  2,683 bp  97.5%, ends 0 before the last base
+  chr17  left:      1-2,210    2,210 bp  95.9%   right:  3,019 bp  96.4%, ends 0 before the last base
+  chr18  left:      1-2,016    2,016 bp  98.8%   right:  3,490 bp  95.1%, ends 0 before the last base
+  chr20  left:      1-2,728    2,728 bp  96.7%   right:  3,068 bp  94.2%, ends 0 before the last base
+  chrY   left:      1-5,659    5,659 bp  99.3%   right:  6,389 bp  96.9%, ends 0 before the last base
+  chr19  left:      1-2,284    2,284 bp  94.5%   right:  2,939 bp  96.8%, ends 0 before the last base
+  chr22  left:      2-4,578    4,577 bp  97.1%   right:  2,972 bp  95.9%, ends 0 before the last base
+  chr21  left:      2-2,713    2,712 bp  97.9%   right:  4,571 bp  97.2%, ends 0 before the last base
+  telomere repeat called at 48 of 48 ends
+
+the 25 largest arrays
+  chr18    15,961,854   4,235,677 bp  unit   338 x   12,531.6   91.3%  sharp  long: joined from 11 pieces, unit and units from the longest
+  chr19    25,801,750   3,968,671 bp  unit   340 x   11,672.6   98.0%  sharp  long: joined from 10 pieces, unit and units from the longest
+  chr17    23,738,790   3,676,816 bp  unit   171 x   21,501.8   85.8%  sharp  long: joined from 9 pieces, unit and units from the longest
+  chr11    51,015,941   3,467,736 bp  unit   850 x    4,079.7   98.8%  sharp  long: joined from 9 pieces, unit and units from the longest; also repeats every 171
+  chr7     60,411,261   3,330,359 bp  unit   340 x    9,795.2   94.3%  sharp  long: joined from 17 pieces, unit and units from the longest; looser copies reach 60405198
+  chrX     57,803,730   2,789,612 bp  unit   171 x   16,313.5   84.4%  sharp  long: joined from 6 pieces, unit and units from the longest
+  chr5     46,813,429   2,783,221 bp  unit   340 x    8,185.9   94.2%  sharp  long: joined from 7 pieces, unit and units from the longest
+  chr6     58,286,687   2,781,809 bp  unit   171 x   16,267.9   84.9%  sharp  long: joined from 6 pieces, unit and units from the longest
+  chr12    34,585,214   2,636,188 bp  unit   340 x    7,753.5   92.8%  sharp  long: joined from 8 pieces, unit and units from the longest
+  chr1    121,796,056   2,334,462 bp  unit   340 x    6,866.1   95.8%  sharp  long: joined from 16 pieces, unit and units from the longest
+  chr10    39,622,975   2,309,246 bp  unit   340 x    6,791.9   92.6%  sharp  long: joined from 5 pieces, unit and units from the longest
+  chr20    26,925,601   2,139,280 bp  unit   338 x    6,329.2   91.3%  sharp  long: joined from 9 pieces, unit and units from the longest
+  chr22    12,787,472   2,060,588 bp  unit  1364 x    1,510.7   99.1%  sharp  long: joined from 5 pieces, unit and units from the longest; also repeats every 342
+  chr1    132,389,583   1,978,692 bp  unit  1776 x    1,114.1   95.6%  sharp  long: joined from 4 pieces, unit and units from the longest; also repeats every 26
+  chr16    35,884,718   1,944,822 bp  unit   340 x    5,720.1   93.2%  sharp  long: joined from 5 pieces, unit and units from the longest
+  chr1    124,130,518   1,860,966 bp  unit   340 x    5,473.4   95.5%  sharp  long: joined from 5 pieces, unit and units from the longest
+  chr2     92,299,236   1,709,664 bp  unit   338 x    5,058.2   93.0%  sharp  long: joined from 6 pieces, unit and units from the longest
+  chr4     50,433,580   1,681,907 bp  unit    42 x   40,045.4   91.7%  sharp  long: joined from 4 pieces, unit and units from the longest
+  chr13    15,962,194   1,553,622 bp  unit  1190 x    1,305.6   97.3%  sharp  long: joined from 6 pieces, unit and units from the longest
+  chr9     71,221,912   1,489,131 bp  unit     5 x  297,826.2   84.5%  sharp  long: joined from 3 pieces, unit and units from the longest
+  chr14    11,375,748   1,339,463 bp  unit  1364 x      982.0   99.5%  sharp  long: joined from 3 pieces, unit and units from the longest; also repeats every 169
+  chr9     59,499,084   1,271,629 bp  unit     5 x  254,325.8   85.0%  sharp  long: joined from 4 pieces, unit and units from the longest
+  chr3     93,019,479   1,168,472 bp  unit    42 x   27,820.8   89.1%  sharp  long: joined from 4 pieces, unit and units from the longest
+  chr1    135,327,865   1,024,875 bp  unit    75 x   13,665.0   84.2%  sharp  long: joined from 2 pieces, unit and units from the longest; units come in sets of 24 (180
+  chr9     53,801,253     996,919 bp  unit     5 x  199,383.8   85.4%  sharp  long: joined from 4 pieces, unit and units from the longest
+
+notes: 268 arrays joined across tile cuts (99.3 Mb); 563 too long to align whole (unit from the middle); 299 'may run further'; 1,238 with units in sets; 6,534 that also repeat at a shorter unit
+    28 pieces       44,864 bp  chr1:129,413,553  unit 10
+    27 pieces      294,170 bp  chr1:137,297,685  unit 26
+    25 pieces      158,812 bp  chr16:44,824,603  unit 23
+    24 pieces      783,370 bp  chr1:131,631,381  unit 23
+    22 pieces       22,734 bp  chr1:140,764,664  unit 26
+    22 pieces       21,849 bp  chr1:136,805,214  unit 23
+    21 pieces      210,128 bp  chr16:49,089,468  unit 26
+    17 pieces    3,330,359 bp  chr7:60,411,261  unit 340
+    17 pieces       21,214 bp  chr1:133,376,825  unit 26
+    16 pieces    2,334,462 bp  chr1:121,796,056  unit 340
+    14 pieces      193,049 bp  chr15:6,240,620  unit 5
+    13 pieces      103,461 bp  chr15:12,529,929  unit 5
+arrays of 100 kb or more: 362 of 100 kb+, 24 of 1,000 kb+, 0 of 5,000 kb+

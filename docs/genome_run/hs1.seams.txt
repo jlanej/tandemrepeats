@@ -1,0 +1,56 @@
+sequence   arrays overlapping pairs  nested  twice  touching, one family  of them 10 kb+ both  100 kb+ either
+chr1       89,062            35,066  33,698     25                11,698                    2              10
+chr2       61,190             5,366   4,316     23                 2,431                    1               1
+chr3       47,877             3,358   2,658     22                 1,607                    2               2
+chr4       46,000             3,554   2,840     25                 1,728                    0               0
+chr5       43,378             2,884   2,221     11                 1,413                    2               1
+chr6       42,135             3,140   2,477      7                 1,427                    0               1
+chr7       45,049             4,807   3,922     15                 1,950                    2               0
+chrX       39,929             3,972   3,189     14                 1,727                    0               0
+chr9       32,276             2,917   2,239      9                 1,187                    9              18
+chr8       37,192             2,905   2,305     15                 1,356                    2               1
+chr11      33,463             2,773   2,144     14                 1,184                    2               0
+chr10      36,152             3,276   2,611      9                 1,309                    2               1
+chr12      36,340             3,071   2,403      9                 1,319                    1               0
+chr13      32,892             6,093   5,105      9                 3,469                    4               4
+chr14      27,707             4,010   3,456     12                 2,091                    2               3
+chr15      28,966             5,531   4,803      9                 2,437                    8              23
+chr16      40,242            12,740  11,855     11                 4,050                    5              10
+chr17      27,858             2,704   2,065     11                   874                    0               0
+chr18      19,034             1,491   1,178      8                   671                    0               1
+chr20      18,522             1,992   1,601      4                   839                    0               1
+chrY       47,316            34,155  29,040     26                 8,051                    5              16
+chr19      27,321             3,578   2,825     12                 1,195                    1               0
+chr22      18,869             4,846   4,231     11                 2,084                    1               1
+chr21      16,683             3,741   3,400      2                 2,051                    0               1
+all       895,453           157,970 136,582    313                58,148                   51              95
+
+examples (kind, sequence, first array, second array: start-end unit identity bounds | notes)
+  twice  chr1       351,245-351,414     u25     82.7% sharp |     351,331-351,368     u20    100.0% sharp | gap -84 | looser copies reach 351097-351417 | looser copies reach 351273-351368
+  twice  chr1     4,462,038-4,462,454   u73     89.2% sharp |   4,462,211-4,462,348   u62     96.4% sharp | gap -244 | also repeats every 10; looser copies rea | looser copies reach 4462013-4462503
+  twice  chr1    12,874,608-12,875,032  u78     76.7% loose |  12,874,678-12,874,789  u41     94.6% sharp | gap -355 | . | looser copies reach 12874608-12874792
+  twice  chr1    12,874,608-12,875,032  u78     76.7% loose |  12,874,878-12,875,006  u41     91.6% sharp | gap -155 | . | .
+  twice  chr1    16,945,064-16,945,614  u79     79.4% loose |  16,945,121-16,945,232  u56     91.7% sharp | gap -494 | . | looser copies reach 16945121-16945592
+  twice  chr1    23,169,114-23,169,960  u177    79.2% loose |  23,169,322-23,169,589  u138    92.2% sharp | gap -639 | . | looser copies reach 23168995-23169651
+  twice  chr1    32,094,402-32,095,448  u168    77.1% loose |  32,095,015-32,095,318  u147    88.5% loose | gap -434 | . | .
+  twice  chr1    32,486,530-32,487,739  u297    82.0% loose |  32,486,836-32,487,400  u280    91.2% sharp | gap -904 | . | looser copies reach 32486530-32487701
+  twice  chr1    69,098,289-69,098,466  u19     79.1% loose |  69,098,374-69,098,409  u14    100.0% sharp | gap -93 | . | looser copies reach 69098295-69098470
+  twice  chr1    70,937,781-70,937,891  u20     81.7% loose |  70,937,797-70,937,832  u16     97.2% sharp | gap -95 | . | looser copies reach 70937784-70937859
+  twice  chr1    90,670,525-90,670,592  u34    100.0% sharp |  90,670,525-90,670,697  u42     87.0% sharp | gap -68 | . | looser copies reach 90670525-90670801
+  twice  chr1    99,575,352-99,575,449  u34     83.9% loose |  99,575,379-99,575,426  u20     95.8% sharp | gap -71 | . | .
+  twice  chr1   105,377,586-105,377,819 u33     77.7% loose | 105,377,705-105,377,764 u29     95.2% sharp | gap -115 | . | looser copies reach 105377586-105377818
+  twice  chr1   107,126,076-107,126,664 u80     74.7% loose | 107,126,510-107,126,647 u72     92.2% sharp | gap -155 | . | also repeats every 14; looser copies rea
+  touch  chr1   130,419,904-131,082,733 u26     83.4% sharp | 131,082,741-131,082,901 u26     84.0% loose | gap 7 | long: joined from 2 pieces, unit and uni | .
+  touch  chr1   131,082,741-131,082,901 u26     84.0% loose | 131,082,925-131,552,118 u23     81.8% sharp | gap 23 | . | long: joined from 2 pieces, unit and uni
+  touch  chr1   131,082,925-131,552,118 u23     81.8% sharp | 131,552,120-131,552,271 u26     81.7% loose | gap 1 | long: joined from 2 pieces, unit and uni | .
+  touch  chr1   131,631,276-131,631,376 u26     87.1% sharp | 131,631,381-132,414,750 u23     83.5% sharp | gap 4 | looser copies reach 131631254-131631376 | long: joined from 24 pieces, unit and un
+  touch  chr1   131,631,381-132,414,750 u23     83.5% sharp | 132,414,797-132,415,218 u26     84.7% loose | gap 46 | long: joined from 24 pieces, unit and un | .
+  touch  chr1   134,451,246-134,454,766 u26     83.8% sharp | 134,454,832-134,728,217 u26     84.0% sharp | gap 65 | looser copies reach 134451219-134454808 | looser copies reach 134454786-134728268
+  touch  chr1   134,454,767-134,454,823 u26    100.0% sharp | 134,454,832-134,728,217 u26     84.0% sharp | gap 8 | . | looser copies reach 134454786-134728268
+  touch  chr1   134,758,086-134,817,552 u26     84.0% sharp | 134,817,618-135,367,846 u26     84.5% sharp | gap 65 | looser copies reach 134758066-134817594 | long: joined from 2 pieces, unit and uni
+  touch  chr1   134,817,553-134,817,609 u26    100.0% sharp | 134,817,618-135,367,846 u26     84.5% sharp | gap 8 | . | long: joined from 2 pieces, unit and uni
+  touch  chr1   137,297,685-137,591,854 u26     83.6% sharp | 137,591,858-137,594,661 u23     82.2% loose | gap 3 | long: joined from 27 pieces, unit and un | .
+  touch  chr2    92,297,396-92,298,728  u342    91.8% sharp |  92,299,236-94,008,899  u338    93.0% sharp | gap 507 | . | long: joined from 6 pieces, unit and uni
+  touch  chr3    91,711,588-91,733,771  u342    87.3% sharp |  91,733,772-91,836,362  u338    84.3% loose | gap 0 | may run further | long: joined from 7 pieces, unit and uni
+  touch  chr3    95,864,034-96,414,943  u339    87.7% sharp |  96,414,944-96,423,642  u341    87.6% sharp | gap 0 | long: joined from 3 pieces, unit and uni | .
+  touch  chr5    46,812,547-46,813,428  u339    89.0% sharp |  46,813,429-49,596,649  u340    94.2% sharp | gap 0 | . | long: joined from 7 pieces, unit and uni

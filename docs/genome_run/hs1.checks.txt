@@ -1,0 +1,40 @@
+chr21: 16,683 lines in the whole-genome run, 16,683 in the run on chr21 alone; every line identical, all 17 columns
+
+gene slices (the gene and 5,000 bases either side): arrays in the slice run / also in the whole-genome run with every field the same
+  ABCA7    chr19    23 /   22   differ: slice only 997776-997920 unit 36 (0 from the slice edge) | 
+  ACAN     chr15    17 /   17
+  APOB     chr2     11 /   11
+  AR       chrX     36 /   36
+  CACNA1C  chr12   142 /  142
+  CEL      chr9      6 /    5   differ: slice only 145279591-145279931 unit 143 (8,454 from the slice edge) | genome only 145279841-145280181 unit 172 (8,704 from the slice edge)
+  CNBP     chr3     11 /   11
+  CSTB     chr21     9 /    9
+  DMPK     chr19     6 /    6
+  DRD4     chr11     9 /    9
+  FLG      chr1      8 /    8
+  FXN      chr9     17 /   17
+  GP1BA    chr17     5 /    5
+  HRAS     chr11     6 /    6
+  HTT      chr4     53 /   52   differ: slice only 3227788-3228514 unit 83 (19,204 from the slice edge) | genome only 3227781-3228528 unit 97 (19,190 from the slice edge)
+  IL1RN    chr2      6 /    6
+  INS      chr11     3 /    3
+  IVL      chr1      2 /    2
+  LPA      chr6     67 /   67   differ:  | genome only 162016088-162016176 unit 21 (586 from the slice edge)
+  MAOA     chrX     28 /   28
+  MUC1     chr1      3 /    3
+  MUC2     chr11    38 /   33   differ: slice only 1139707-1140062 unit 4 (33 from the slice edge); slice only 1140167-1140326 unit 68 (493 from the slice edge); slice only 1159516-1159601 unit 29 (19,842 from the slice edge) | genome only 1159456-1160620 unit 329 (19,782 from the slice edge); genome only 1160284-1160454 unit 38 (20,610 from the slice edge); genome only 1159516-1159603 unit 29 (19,842 from the slice edge)
+  MUC21    chr6      9 /    9
+  MUC4     chr3     42 /   41   differ: slice only 198541128-198542312 unit 45 (2 from the slice edge) | 
+  MUC5AC   chr11    35 /   33   differ: slice only 1227879-1227960 unit 20 (3,513 from the slice edge); slice only 1246691-1247286 unit 24 (22,325 from the slice edge) | genome only 1246695-1247284 unit 24 (22,329 from the slice edge)
+  MUC6     chr11    24 /   21   differ: slice only 1092638-1093350 unit 157 (18,264 from the slice edge); slice only 1092887-1093184 unit 48 (18,430 from the slice edge); slice only 1093193-1093350 unit 4 (18,264 from the slice edge) | genome only 1093007-1093141 unit 37 (18,473 from the slice edge); genome only 1092827-1093005 unit 33 (18,609 from the slice edge); genome only 1092618-1093350 unit 135 (18,264 from the slice edge)
+  MUC7     chr4      8 /    8
+  NOS3     chr7     22 /   22
+  PER3     chr1     15 /   15
+  PLIN4    chr19    11 /   11
+  PRDM9    chr5     12 /   12
+  RFC1     chr4     27 /   27
+  SLC6A3   chr5     40 /   40
+  SLC6A4   chr17    21 /   20   differ: slice only 31158973-31159009 unit 1 (25,101 from the slice edge) | genome only 31158973-31159008 unit 5 (25,101 from the slice edge)
+  WDR7     chr18    71 /   70   differ: slice only 57153565-57153700 unit 36 (85,468 from the slice edge) | genome only 57153565-57153687 unit 36 (85,481 from the slice edge)
+
+  827 of 843 arrays identical; 25 of 35 gene slices with exactly the same arrays

@@ -1,0 +1,55 @@
+Alu families: the Alu elements that share 30 bases or more with each array, read along the element (RepeatMasker)
+
+Alu: a whole element as the unit: 21,564 arrays
+     15,643   72.5%  a whole Alu, then a whole Alu
+      5,918   27.4%  three Alus or more
+          2    0.0%  the middle of an Alu, then a whole Alu
+          1    0.0%  a whole Alu, then the middle of an Alu
+  Of its 21,564 arrays, 15,643 (73%) are a whole Alu, then a whole Alu on the same strand, by RepeatMasker's coordinates within each element; 5,918 run over three Alu elements or more.
+
+Alu: a whole element as the unit, mostly AluY: 4,971 arrays
+      4,267   85.8%  a whole Alu, then a whole Alu
+        702   14.1%  three Alus or more
+          1    0.0%  a whole Alu, then the middle of an Alu
+          1    0.0%  the middle of an Alu, then a whole Alu
+  Of its 4,971 arrays, 4,267 (86%) are a whole Alu, then a whole Alu on the same strand, by RepeatMasker's coordinates within each element; 702 run over three Alu elements or more.
+
+Alu: the left half as the unit: 14,230 arrays
+     11,348   79.7%  the left part of an Alu, then a whole Alu
+      1,294    9.1%  three Alus or more
+      1,018    7.2%  a whole Alu, then a whole Alu
+        110    0.8%  the middle of an Alu, then a whole Alu
+        105    0.7%  one Alu
+  Of its 14,230 arrays, 11,348 (80%) are the left part of an Alu, then a whole Alu on the same strand, by RepeatMasker's coordinates within each element; 1,294 run over three Alu elements or more.
+  In 6,408 of those 11,348 (56%), the next Alu piece beyond the whole one, within 30 bases of it and on the same strand, starts within 30 positions of where the left part stopped: one Alu, with another landed inside it. The left part stops at positions 130 to 139 of the element in 8,539 of the 11,348.
+
+Alu: the left half as the unit, mostly AluY: 1,847 arrays
+      1,669   90.4%  the left part of an Alu, then a whole Alu
+         88    4.8%  three Alus or more
+         49    2.7%  a whole Alu, then a whole Alu
+         15    0.8%  the middle of an Alu, then the right part of an Alu
+          5    0.3%  the middle of an Alu, then a whole Alu
+  Of its 1,847 arrays, 1,669 (90%) are the left part of an Alu, then a whole Alu on the same strand, by RepeatMasker's coordinates within each element; 88 run over three Alu elements or more.
+  In 1,055 of those 1,669 (63%), the next Alu piece beyond the whole one, within 30 bases of it and on the same strand, starts within 30 positions of where the left part stopped: one Alu, with another landed inside it. The left part stops at positions 130 to 139 of the element in 1,319 of the 1,669.
+
+Alu: the right half as the unit: 10,188 arrays
+      7,952   78.1%  a whole Alu, then the right part of an Alu
+      1,465   14.4%  three Alus or more
+        440    4.3%  a whole Alu, then a whole Alu
+        106    1.0%  a whole Alu, then the left part of an Alu
+         58    0.6%  the right part of an Alu, then the right part of an Alu
+  Of its 10,188 arrays, 7,952 (78%) are a whole Alu, then the right part of an Alu on the same strand, by RepeatMasker's coordinates within each element; 1,465 run over three Alu elements or more.
+  In 4,461 of those 7,952 (56%), the Alu piece just before the whole one, on the same strand, stops within 30 positions of where the right part starts: the same Alu, seen from the other side of the one that landed in it.
+
+zinc fingers: 84-base unit in genes: 656 units in 691 arrays
+  In 533 of its 656 units (81%) a reading frame goes round the unit with no stop and spells two cysteines and two histidines spaced as in a C2H2 zinc finger (C, 2 to 4 residues, C, 12 residues, H, 3 to 5 residues, H). The same test passes for 53 of the other 515 units of 84 bases (10%), and for 1 of the family's own units with their bases shuffled.
+  481 of its 691 arrays (70%) share bases with the coding sequence of a RefSeq curated gene: 397 genes, of which 391 have a name that begins ZNF, ZFP, ZSCAN, ZKSCAN, ZBTB, ZIK, ZIM, ZFX, ZFY, ZXD or PRDM.
+  The family does not hold every zinc-finger array. The finger array of PRDM9 itself (chr5:23,634,426-23,635,478, 84 bases × 12.5 copies that are 94.0% alike) shares bases with that gene's coding sequence, and its unit passes the same test, but it is in another, small family of 15 units ("AAAGCCTCGCCCA… (84 bases) and its like"): of the 9 units its unit is linked to, 0 are in this family.
+
+AACCCT, the repeat of chromosome ends: 501 arrays
+  48 of the 48 chromosome ends have an array within 20 bases of the end, and 48 of those arrays are in this family.
+
+3 families of long AT-rich units, taken together: 4,589 arrays in the order of the genome
+  Its arrays are 1,522 bases long in the middle. Taking the arrays of the 3 families of long AT-rich units together, in the order of the genome, the next array begins 2,421 bases after this one in the middle: 3,348 of the 4,588 steps (73%) are within 4% of that, and 624 (14%) within 4% of twice that. So an array is one part of a unit of about 2,421 bases, longer than the 2,000 that tandem.py looks for.
+  Its arrays are 1,553 bases long in the middle. Taking the arrays of the 3 families of long AT-rich units together, in the order of the genome, the next array begins 2,421 bases after this one in the middle: 3,348 of the 4,588 steps (73%) are within 4% of that, and 624 (14%) within 4% of twice that. So an array is one part of a unit of about 2,421 bases, longer than the 2,000 that tandem.py looks for.
+  Its arrays are 1,553 bases long in the middle. Taking the arrays of the 3 families of long AT-rich units together, in the order of the genome, the next array begins 2,421 bases after this one in the middle: 3,348 of the 4,588 steps (73%) are within 4% of that, and 624 (14%) within 4% of twice that. So an array is one part of a unit of about 2,421 bases, longer than the 2,000 that tandem.py looks for.

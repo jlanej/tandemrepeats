@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="map.css">
+</head>
+<body class="viz-root">
+<main>
+<h1>__TITLE__</h1>
+<p class="lede">__LEDE__</p>
+<nav class="jump"><a href="#shows">What it shows</a><a href="#elements">Arrays inside elements</a><a href="#long">Longer units</a><a href="#satellites">Beside the satellite annotation</a><a href="#place">Placing a new sequence</a><a href="#known">What was known</a><a href="#limits">What it cannot show</a><a href="#made">How it was made</a><a href="families.html">The families, with sequence</a>__SOURCE__</nav>
+
+<div class="controls">
+  <label>Shade every array by
+    <select id="shade"></select>
+  </label>
+  <label>List to pick highlights from
+    <select id="by"></select>
+  </label>
+  <label>Find a unit or a place
+    <input type="text" id="find" placeholder="AATGG   or   chr9:44,000,000-48,000,000" spellcheck="false">
+  </label>
+  <button id="go">Highlight it</button>
+  <button id="reset">Reset the views</button>
+  <span class="scale" id="scale"></span>
+</div>
+<div class="chips" id="chips"></div>
+
+<div id="loading">Fetching __N__ arrays…</div>
+<div id="app" hidden>
+<div class="top">
+  <figure class="card">
+    <div class="title">What the unit is made of</div>
+    <div class="sub">One dot is one array found by <code>tandem.py</code>. Arrays whose units read alike, base against base, lie together; arrays with one and the same unit form a disc, larger the more arrays share it.</div>
+    <div class="stage"><canvas id="c-unit"></canvas><div class="zoom" data-for="unit"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
+    <figcaption>Drag to move. To zoom, pinch, or hold Ctrl (⌘ on a Mac) and scroll, or use + and −; double-click to reset. Hold Shift and draw a loop to highlight what is inside. How far apart two islands are means nothing; only who is next to whom does.</figcaption>
+  </figure>
+  <div class="side">
+    <div class="card detail" id="detail"><h3>One array</h3><div class="dim">Point at a dot to read it. Click to keep it here.</div></div>
+    <div class="card">
+      <h3 id="tabletitle">Groups</h3>
+      <div class="dim" style="font-size:12.5px;margin-bottom:6px">Click a row to highlight it in all three views, up to three at a time. Click a column head to sort by it. Mb counts each base once.</div>
+      <input type="text" id="filter" placeholder="filter this list" style="width:100%;box-sizing:border-box;margin-bottom:6px">
+      <div class="tablewrap"><table id="classes"></table></div>
+    </div>
+  </div>
+</div>
+<div class="bottom">
+  <figure class="card">
+    <div class="title">How the array is built</div>
+    <div class="sub">The same dots, placed by two things measured on each array:
+      <select id="ax"></select> across, <select id="ay"></select> up.
+      <label class="inline"><input type="checkbox" id="longer" checked> with the longer units, as rings</label></div>
+    <div class="stage"><canvas id="c-arr"></canvas><div class="zoom" data-for="arr"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
+    <figcaption>A ring is not an array of <code>tandem.py</code>: it is a repeat with a unit over 2,000 bases, read off the track of segmental duplications and then checked on the sequence (<a href="#long">below</a>). Dashed lines join repeats of equal length. Whole numbers are spread a little so that dots do not hide each other.</figcaption>
+  </figure>
+  <figure class="card">
+    <div class="title">Where the array is</div>
+    <div class="sub">The same arrays along the chromosomes of T2T-CHM13: the stronger the colour, the larger the share of bases there that lie in arrays. Strip under each chromosome: <select id="strip"></select></div>
+    <div class="stage"><canvas id="c-gen"></canvas><div class="zoom" data-for="gen"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
+    <figcaption>The strip is another reading of the genome, from a UCSC track, in steps of 50,000 bases: it places nothing. A line over a chromosome marks its largest array of alpha satellite higher-order repeats; a box marks a repeat with a longer unit. Drag to move, zoom as above, Shift-drag along one chromosome to highlight a stretch.</figcaption>
+  </figure>
+</div>
+</div>
+<div id="summary" hidden></div>
+
+__BODY__
+</main>
+<div id="tip"></div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+let META = null, N = 0;
+const C = {};                      // one typed array per column
+const fmt = (v) => Math.round(v).toLocaleString('en-US');
+const fmt1 = (v) => v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const mb = (v) => (v / 1e6).toLocaleString('en-US', {minimumFractionDigits: v < 1e7 ? 2 : 1, maximumFractionDigits: v < 1e7 ? 2 : 1});
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+// ---------------------------------------------------------------- fetching
+const TYPES = {u8: Uint8Array, u16: Uint16Array, u32: Uint32Array, f32: Float32Array};
+let got = 0, toGet = 1;
+async function fetchCol(name) {
+  const r = await fetch(`data/${name}.bin`);
+  if (!r.ok) throw new Error(`data/${name}.bin: ${r.status}`);
+  const packed = await r.arrayBuffer();
+  got += packed.byteLength;
+  const note = $('#loading');
+  if (note) note.textContent = `Fetching ${fmt(N)} arrays… ${Math.round(100 * got / toGet)}%`;
+  const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new TYPES[META.columns[name]](await new Response(stream).arrayBuffer());
+}
+
+// ---------------------------------------------------------------- colours
+function hex(v) {
+  v = v.trim();
+  if (v.startsWith('rgb')) { const m = v.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2]]; }
+  return [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)];
+}
+let INK = {};
+function readInk() {
+  const cs = getComputedStyle(document.body);
+  const g = (n) => cs.getPropertyValue(n).trim();
+  INK = {surface: hex(g('--surface')), ink: hex(g('--ink')), ink2: hex(g('--ink2')), grid: g('--grid'), axis: g('--axis'),
+         track: hex(g('--track')), mute: hex(g('--mute')), slots: [hex(g('--s1')), hex(g('--s2')), hex(g('--s3'))],
+         slotCss: [g('--s1'), g('--s2'), g('--s3')], lo: hex(g('--ramp-lo')), hi: hex(g('--ramp-hi')),
+         inkCss: g('--ink'), ink2Css: g('--ink2'), surfaceCss: g('--surface')};
+  INK.ramp = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++) for (let c = 0; c < 3; c++) INK.ramp[3 * i + c] = Math.round(INK.lo[c] + (INK.hi[c] - INK.lo[c]) * i / 255);
+}
+
+// ---------------------------------------------------------------- state
+const S = {shade: 'period', by: 'fam', sort: 'n', chips: [], hover: -1, pin: -1, ring: -1, ax: 'period', ay: 'copies', longer: true, strip: -1, elSort: 'arrays', placed: -1};
+let HL = null;                     // 0, or the slot (1-3) an array is highlighted in
+let SHADE = null;                  // each array's shade, 0 to 1
+let CHROM = null, START = null, BINS = null;
+let UNITS = false;                 // true once the sequences of the units have arrived
+const P = {};                      // the three panels
+
+const MEASURES = {
+  period: {name: 'unit length', unit: 'bases', log: true, get: (i) => C.period[i], lo: 1, get hi() { return S.longer && S.ax === 'period' && S.ay === 'copies' ? 2.2e6 : 2100; }, whole: true},
+  copies: {name: 'copies', unit: '', log: true, get: (i) => Math.pow(10, C.lcop[i] / 10000), lo: 1.8, hi: 400000, tenth: true},
+  bp: {name: 'array length', unit: 'bases', log: true, get: (i) => C.bp[i], lo: 20, hi: 5e6},
+  ident: {name: 'identity of the copies', unit: '%', log: false, get: (i) => C.ident[i] / 10, lo: 65, hi: 100},
+  gc: {name: 'G+C share of the unit', unit: '%', log: false, get: (i) => C.ugc[C.unit[i]] / 2.55, lo: 0, hi: 100},
+  kinds: {name: 'kinds of unit in the array', unit: '', log: true, get: (i) => Math.max(1, C.kinds[i]), lo: 1, hi: 3000, whole: true},
+};
+const SHADES = {
+  none: 'nothing (density only)', period: 'unit length', copies: 'copies', bp: 'array length', ident: 'identity of the copies',
+  gc: 'G+C share of the unit', kinds: 'kinds of unit in the array',
+};
+function norm(m, v) {
+  const t = m.log ? (Math.log10(v) - Math.log10(m.lo)) / (Math.log10(m.hi) - Math.log10(m.lo)) : (v - m.lo) / (m.hi - m.lo);
+  return t < 0 ? 0 : t > 1 ? 1 : t;
+}
+function rng(seed) {               // a small fixed generator: the picture is the same on every load
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---------------------------------------------------------------- classes an array can be highlighted by
+const CLASS = {
+  fam: {get: (i) => C.fam[i]},
+  rmk: {get: (i) => C.rmk[i]},
+  rel: {get: (i) => C.rel[i]},
+  sd: {get: (i) => C.sd[i]},
+  cen: {get: (i) => C.cen[i]},
+  gpart: {get: (i) => C.gpart[i]},
+  chrom: {get: (i) => CHROM[i]},
+  bounds: {get: (i) => C.flags[i] & 1},
+  trf: {get: (i) => (C.flags[i] >> 1) & 3},
+};
+function once(test) {              // arrays that pass, and the bases they cover with each base counted once
+  let n = 0, cov = 0, reach = 0, chrom = -1;
+  for (let i = 0; i < N; i++) if (test(i)) {
+    n++;
+    if (CHROM[i] !== chrom) { chrom = CHROM[i]; reach = 0; }
+    const s = START[i], e = s + C.bp[i];
+    if (e > reach) { cov += e - (s > reach ? s : reach); reach = e; }
+  }
+  return [n, cov];
+}
+const tallies = {};
+function tally(col) {
+  if (tallies[col]) return tallies[col];
+  const names = META.classes[col].names, get = CLASS[col].get, K = names.length;
+  const n = new Float64Array(K), b = new Float64Array(K), reach = new Float64Array(K);
+  let chrom = -1;
+  for (let i = 0; i < N; i++) {
+    if (CHROM[i] !== chrom) { chrom = CHROM[i]; reach.fill(0); }
+    const k = get(i), s = START[i], e = s + C.bp[i];
+    n[k]++;
+    if (e > reach[k]) { b[k] += e - (s > reach[k] ? s : reach[k]); reach[k] = e; }
+  }
+  const rows = [];
+  for (let k = 0; k < K; k++) if (n[k]) rows.push({k, name: names[k], n: n[k], bp: b[k]});
+  return (tallies[col] = rows);
+}
+
+// ---------------------------------------------------------------- highlights
+function freeSlot() { for (let s = 1; s <= 3; s++) if (!S.chips.some((c) => c.slot === s)) return s; return 0; }
+function addChip(chip) {
+  const same = S.chips.findIndex((c) => c.key === chip.key);
+  if (same >= 0) { S.chips.splice(same, 1); return applyChips(); }
+  let slot = freeSlot();
+  if (!slot) { S.chips.shift(); slot = freeSlot(); }
+  chip.slot = slot;
+  S.chips.push(chip);
+  applyChips();
+}
+function applyChips() {
+  HL.fill(0);
+  for (const c of S.chips) {
+    for (let i = 0; i < N; i++) if (c.test(i)) HL[i] = c.slot;
+    [c.n, c.bp] = once(c.test);
+  }
+  drawChips(); drawTable(); drawSummary(); drawElements(); renderAll();
+}
+function drawChips() {
+  const box = $('#chips');
+  box.textContent = '';
+  if (PLACED) {
+    const chip = el('span', 'chip');
+    const x = el('button', '', '×');
+    x.title = 'Take the new sequence off the maps';
+    x.onclick = clearPlaced;
+    chip.append(el('span', '', `◆ the same unit  ◇ alike  × no relative · ${PLACED.label}: ${fmt(PLACED.arrays.length)} arrays`), x);
+    box.append(chip);
+  }
+  if (!S.chips.length) {
+    box.append(el('span', 'hint', 'Nothing is highlighted. Click a row of a list, a "Show on the map" link, or Shift-draw a loop on a map. Highlighted arrays take a colour and everything else goes grey.'));
+    return;
+  }
+  for (const c of S.chips) {
+    const chip = el('span', 'chip');
+    const dot = el('i');
+    dot.style.background = INK.slotCss[c.slot - 1];
+    const x = el('button', '', '×');
+    x.title = 'Stop highlighting';
+    x.onclick = () => { S.chips = S.chips.filter((d) => d !== c); applyChips(); };
+    chip.append(dot, el('span', '', `${c.name} · ${fmt(c.n)} arrays · ${mb(c.bp)} Mb`), x);
+    box.append(chip);
+  }
+  const all = el('button', '', 'Clear');
+  all.onclick = () => { S.chips = []; applyChips(); };
+  box.append(all);
+}
+function classChip(col, k) {
+  const get = CLASS[col].get;
+  return {key: col + ':' + k, name: META.classes[col].label + ': ' + META.classes[col].names[k], test: (i) => get(i) === k};
+}
+function elementChip(k, name) { return {key: 'el:' + k, name: 'inside one piece of ' + name, test: (i) => C.rel[i] === 1 && C.eln[i] === k}; }
+
+// ---------------------------------------------------------------- the list of classes (the table twin of the maps)
+function drawTable() {
+  const col = S.by, filter = $('#filter').value.trim().toLowerCase();
+  let rows = tally(col).slice();
+  if (META.classes[col].sorted !== false) rows.sort((x, y) => S.sort === 'bp' ? y.bp - x.bp : y.n - x.n);
+  $('#tabletitle').textContent = META.classes[col].label;
+  const t = $('#classes');
+  t.textContent = '';
+  const head = t.insertRow();
+  for (const [h, cls, key] of [['', '', ''], ['arrays', 'n', 'n'], ['Mb', 'n', 'bp']]) {
+    const th = el('th', cls + (key && META.classes[col].sorted !== false ? ' sortable' : ''), h + (key && key === S.sort && META.classes[col].sorted !== false ? ' ▾' : ''));
+    if (key) th.onclick = () => { S.sort = key; drawTable(); };
+    head.append(th);
+  }
+  let shown = 0;
+  for (const r of rows) {
+    if (filter && !r.name.toLowerCase().includes(filter)) continue;
+    if (++shown > 400) break;
+    const tr = t.insertRow();
+    tr.className = 'pick';
+    const chip = S.chips.find((c) => c.key === col + ':' + r.k);
+    const key = el('span', 'key');
+    const dot = el('i');
+    if (chip) { dot.style.background = INK.slotCss[chip.slot - 1]; tr.classList.add('on'); } else dot.className = 'off';
+    key.append(dot, el('span', '', r.name));
+    tr.insertCell().append(key);
+    tr.insertCell().className = 'n'; tr.cells[1].textContent = fmt(r.n);
+    tr.insertCell().className = 'n'; tr.cells[2].textContent = mb(r.bp);
+    tr.onclick = () => addChip(classChip(col, r.k));
+  }
+}
+
+// ---------------------------------------------------------------- what the highlighted arrays are (a table, not a picture)
+const decoder = new TextDecoder();
+function unitText(u, most) {
+  if (!UNITS) return '(the units are still arriving)';
+  const a = C.uoff[u], b = C.uoff[u + 1];
+  const s = decoder.decode(C.useq.subarray(a, Math.min(b, a + (most || 1e9))));
+  return b - a > (most || 1e9) ? s + '…' : s;
+}
+function quantiles(vals) {
+  vals.sort();
+  const q = (p) => vals[Math.min(vals.length - 1, Math.floor(p * vals.length))];
+  return [q(0.1), q(0.5), q(0.9)];
+}
+function drawSummary() {
+  const box = $('#summary');
+  box.textContent = '';
+  box.hidden = !S.chips.length;
+  if (!S.chips.length) return;
+  box.append(el('h3', '', 'What is highlighted'));
+  const wrap = el('div', 'cards');
+  for (const c of S.chips) {
+    const per = [], cop = [], ide = [];
+    const units = new Map(), rm = new Map(), chr = new Float64Array(META.chroms.length), rel = [0, 0, 0, 0];
+    let sharp = 0, sd = 0;
+    for (let i = 0; i < N; i++) if (HL[i] === c.slot && c.test(i)) {
+      per.push(C.period[i]); cop.push(C.lcop[i]); ide.push(C.ident[i]);
+      units.set(C.unit[i], (units.get(C.unit[i]) || 0) + 1);
+      rm.set(C.rmk[i], (rm.get(C.rmk[i]) || 0) + 1);
+      chr[CHROM[i]]++; sharp += C.flags[i] & 1; rel[C.rel[i]]++; sd += C.sd[i] > 0;
+    }
+    const n = per.length;
+    const card = el('div', 'card hl');
+    const key = el('div', 'key name');
+    const dot = el('i'); dot.style.background = INK.slotCss[c.slot - 1];
+    key.append(dot, el('span', '', c.name));
+    card.append(key);
+    if (!n) { card.append(el('div', 'dim', 'No array.')); wrap.append(card); continue; }
+    const qp = quantiles(Uint16Array.from(per)), qc = quantiles(Uint16Array.from(cop)), qi = quantiles(Uint16Array.from(ide));
+    const dl = el('dl');
+    const row = (k, v) => { dl.append(el('dt', '', k)); const dd = el('dd'); if (v instanceof Node) dd.append(v); else dd.textContent = v; dl.append(dd); };
+    const share = (m, names, most) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, most || 3).filter(([k, v]) => v >= 0.005 * n).map(([k, v]) => `${names[k]} ${Math.round(100 * v / n)}%`).join(', ');
+    row('arrays', `${fmt(n)}, covering ${mb(c.bp)} Mb (each base once)`);
+    row('distinct units', fmt(units.size));
+    row('unit length', `middle ${fmt(qp[1])}; eight in ten between ${fmt(qp[0])} and ${fmt(qp[2])} bases`);
+    row('copies', `middle ${fmt1(Math.pow(10, qc[1] / 10000))}`);
+    row('copies alike', `middle ${fmt1(qi[1] / 10)}%; ${Math.round(100 * sharp / n)}% of arrays have sharp bounds`);
+    const us = el('div');
+    for (const [u, k] of [...units.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4)) us.append(el('div', 'mono', `${unitText(u, 40)} (${fmt(k)})`));
+    row('commonest units', us);
+    row('RepeatMasker', share(rm, META.classes.rmk.names));
+    row('elements', META.classes.rel.names.map((name, k) => rel[k] >= 0.005 * n ? `${name} ${Math.round(100 * rel[k] / n)}%` : '').filter(Boolean).join(', '));
+    row('duplications', `${Math.round(100 * sd / n)}% of arrays lie in a segmental duplication`);
+    row('mostly on', [...chr.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).filter(([k, v]) => v >= 0.005 * n).map(([k, v]) => `${META.chroms[k].name} ${Math.round(100 * v / n)}%`).join(', '));
+    card.append(dl);
+    wrap.append(card);
+  }
+  box.append(wrap);
+}
+
+// ---------------------------------------------------------------- panels
+function sizeCanvas(p) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = p.canvas.getBoundingClientRect();
+  const w = Math.max(50, Math.round(r.width * dpr)), h = Math.max(50, Math.round(r.height * dpr));
+  if (p.w === w && p.h === h && p.dpr === dpr) return false;
+  p.w = w; p.h = h; p.dpr = dpr; p.cw = r.width; p.ch = r.height;
+  p.canvas.width = w; p.canvas.height = h;
+  p.ctx = p.canvas.getContext('2d');
+  p.img = p.ctx.createImageData(w, h);
+  p.px = new Uint32Array(p.img.data.buffer);
+  const size = p.kind === 'gen' ? w * META.chroms.length : w * h;
+  p.cnt = new Uint32Array(size); p.sum = new Float32Array(size);
+  p.h1 = new Uint32Array(size); p.h2 = new Uint32Array(size); p.h3 = new Uint32Array(size);
+  if (p.kind === 'gen') p.cov = new Float32Array(size);
+  return true;
+}
+function fitScatter(p) {
+  if (p.kind === 'arr') {                          // room for the axes on the left and below
+    const left = 66 * p.dpr, bottom = 36 * p.dpr, top = 8 * p.dpr, right = 10 * p.dpr;
+    p.k = Math.min(p.w - left - right, p.h - top - bottom);
+    p.ox = left + (p.w - left - right - p.k) / 2; p.oy = top + (p.h - top - bottom - p.k) / 2;
+  } else {
+    const [x0, y0, x1, y1] = META.box, pad = 0.035;
+    p.k = Math.min(p.w / (x1 - x0), p.h / (y1 - y0)) * (1 - 2 * pad);    // device pixels per unit of the map's own square
+    p.ox = (p.w - (x0 + x1) * p.k) / 2; p.oy = (p.h - (y0 + y1) * p.k) / 2;
+  }
+  p.k0 = p.k;
+}
+function pointSize(p) {
+  const z = p.k / p.k0;
+  const css = Math.max(1.1, Math.min(5, 1.1 * Math.pow(z, 0.55)));
+  return Math.max(1, Math.round(css * p.dpr));
+}
+const ALPHA = new Float32Array(4096), ALPHA_HI = new Float32Array(4096);
+function setAlpha(sz) {
+  const per = Math.max(0.16, 0.5 / (sz * sz) + 0.1);
+  for (let c = 0; c < 4096; c++) { ALPHA[c] = 1 - Math.exp(-c * per); ALPHA_HI[c] = 1 - Math.exp(-c * Math.max(0.6, 2.2 / sz)); }
+}
+function paint(p) {
+  // from the tallies of one panel to its picture
+  const {px, cnt, sum, h1, h2, h3} = p;
+  const [sr, sg, sb] = INK.surface, any = S.chips.length > 0, shaded = SHADE !== null && !any;
+  const base = any ? INK.mute : INK.ink, ramp = INK.ramp, sl = INK.slots;
+  const bg = 0xff000000 | (sb << 16) | (sg << 8) | sr;
+  const n = cnt.length;
+  for (let q = 0; q < n; q++) {
+    const c = cnt[q], a1 = h1[q], a2 = h2[q], a3 = h3[q], hh = a1 + a2 + a3;
+    if (!c && !hh) { px[q] = bg; continue; }
+    let R = sr, G = sg, B = sb;
+    if (c) {
+      const a = ALPHA[c > 4095 ? 4095 : c];
+      let cr, cg, cb;
+      if (shaded) { const t = 3 * Math.min(255, Math.round(255 * sum[q] / c)); cr = ramp[t]; cg = ramp[t + 1]; cb = ramp[t + 2]; }
+      else { cr = base[0]; cg = base[1]; cb = base[2]; }
+      R += (cr - R) * a; G += (cg - G) * a; B += (cb - B) * a;
+    }
+    if (hh) {
+      const a = ALPHA_HI[hh > 4095 ? 4095 : hh];
+      const cr = (a1 * sl[0][0] + a2 * sl[1][0] + a3 * sl[2][0]) / hh, cg = (a1 * sl[0][1] + a2 * sl[1][1] + a3 * sl[2][1]) / hh, cb = (a1 * sl[0][2] + a2 * sl[1][2] + a3 * sl[2][2]) / hh;
+      R += (cr - R) * a; G += (cg - G) * a; B += (cb - B) * a;
+    }
+    px[q] = 0xff000000 | (B << 16) | (G << 8) | R;
+  }
+}
+function rasterScatter(p) {
+  const {w, h, cnt, sum, h1, h2, h3, X, Y, k, ox, oy} = p;
+  cnt.fill(0); sum.fill(0); h1.fill(0); h2.fill(0); h3.fill(0);
+  const sz = pointSize(p), half = sz >> 1, shade = SHADE;
+  setAlpha(sz);
+  for (let i = 0; i < N; i++) {
+    const fx = X[i] * k + ox - half, fy = Y[i] * k + oy - half;
+    if (fx < 0 || fy < 0 || fx >= w - sz || fy >= h - sz) continue;
+    const x = fx | 0, y = fy | 0, s = HL[i], v = shade ? shade[i] : 0;
+    for (let dy = 0; dy < sz; dy++) {
+      let q = (y + dy) * w + x;
+      for (let dx = 0; dx < sz; dx++, q++) {
+        if (s === 0) { cnt[q]++; sum[q] += v; }
+        else if (s === 1) h1[q]++; else if (s === 2) h2[q]++; else h3[q]++;
+      }
+    }
+  }
+  paint(p);
+}
+function screenOf(p, i) {            // in CSS pixels
+  if (p.kind === 'gen') { const g = genGeom(p); return [g.left + (START[i] - p.x0) / p.bpp, g.top + CHROM[i] * g.row + g.bar / 2]; }
+  return [(p.X[i] * p.k + p.ox) / p.dpr, (p.Y[i] * p.k + p.oy) / p.dpr];
+}
+function ringAt(p, r) {              // where a longer unit stands on the second map, in CSS pixels
+  const mx = MEASURES.period, my = MEASURES.copies;
+  return [(norm(mx, r.unit) * p.k + p.ox) / p.dpr, ((1 - norm(my, r.copies)) * p.k + p.oy) / p.dpr];
+}
+const ringsOn = () => S.longer && S.ax === 'period' && S.ay === 'copies';
+function overlay(p) {
+  const ctx = p.ctx;
+  ctx.putImageData(p.img, 0, 0);
+  ctx.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+  ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+  if (p.kind === 'unit') unitLabels(p);
+  if (p.kind === 'arr') arrAxes(p);
+  if (p.kind === 'gen') genAxes(p);
+  drawPlacedMarks(p);
+  for (const [i, big] of [[S.pin, true], [S.hover, false]]) {
+    if (i < 0) continue;
+    const [x, y] = screenOf(p, i);
+    if (x < -20 || y < -20 || x > p.cw + 20 || y > p.ch + 20) continue;
+    ctx.lineWidth = 4; ctx.strokeStyle = INK.surfaceCss;
+    ctx.beginPath(); ctx.arc(x, y, big ? 8 : 6, 0, 6.2832); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = INK.inkCss;
+    ctx.beginPath(); ctx.arc(x, y, big ? 8 : 6, 0, 6.2832); ctx.stroke();
+  }
+  if (p.loop && p.loop.length > 1) {
+    ctx.lineWidth = 1.5; ctx.strokeStyle = INK.inkCss; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(p.loop[0][0], p.loop[0][1]);
+    for (const q of p.loop) ctx.lineTo(q[0], q[1]);
+    if (p.kind !== 'gen') ctx.closePath();
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+function haloText(ctx, text, x, y) {
+  ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK.surfaceCss; ctx.strokeText(text, x, y);
+  ctx.fillStyle = INK.inkCss; ctx.fillText(text, x, y);
+}
+function unitLabels(p) {
+  const ctx = p.ctx, placed = [];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '600 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+  for (const L of META.labels) {
+    const x = (L.x * p.k + p.ox) / p.dpr, y = (L.y * p.k + p.oy) / p.dpr - 13;     // above its place, so that it does not hide it
+    if (x < 10 || y < 10 || x > p.cw - 10 || y > p.ch - 10) continue;
+    const w = ctx.measureText(L.name).width + 10;
+    const lx = Math.max(w / 2 + 2, Math.min(p.cw - w / 2 - 2, x)), box = [lx - w / 2, y - 9, lx + w / 2, y + 9];
+    if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+    placed.push(box);
+    haloText(ctx, L.name, lx, y);
+  }
+}
+function ticksFor(m) {
+  if (!m.log) { const out = []; const step = (m.hi - m.lo) > 60 ? 20 : 5; for (let v = Math.ceil(m.lo / step) * step; v <= m.hi; v += step) out.push(v); return out; }
+  const out = [], wide = Math.log10(m.hi / m.lo) > 5;
+  for (let e = Math.floor(Math.log10(m.lo)); e <= Math.log10(m.hi); e++) for (const f of wide ? [1] : [1, 3]) { const v = f * Math.pow(10, e); if (v >= m.lo && v <= m.hi) out.push(v); }
+  return out;
+}
+function short(v) { return v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e4 ? (v / 1e3) + 'K' : v.toLocaleString('en-US'); }
+function arrAxes(p) {
+  const ctx = p.ctx, mx = MEASURES[S.ax], my = MEASURES[S.ay];
+  const X = (t) => (t * p.k + p.ox) / p.dpr, Y = (t) => ((1 - t) * p.k + p.oy) / p.dpr;
+  ctx.lineWidth = 1;
+  const bottom = p.ch - 32, left = 62;
+  ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = INK.grid;
+  for (const v of ticksFor(mx)) { const x = X(norm(mx, v)); if (x < left || x > p.cw - 4) continue; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); }
+  for (const v of ticksFor(my)) { const y = Y(norm(my, v)); if (y < 4 || y > bottom) continue; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(p.cw, y); ctx.stroke(); }
+  ctx.restore();
+  if (ringsOn()) {                                   // the longer units, and where the reach of tandem.py ends
+    ctx.save(); ctx.beginPath(); ctx.rect(left, 0, p.cw - left, bottom); ctx.clip();
+    const edge = X(norm(mx, 2000));
+    ctx.strokeStyle = INK.ink2Css; ctx.lineWidth = 1; ctx.globalAlpha = 0.7;
+    ctx.beginPath(); ctx.moveTo(edge, 0); ctx.lineTo(edge, bottom); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    haloText(ctx, 'longest unit tandem.py looks for', edge + 5, 6);
+    META.long.forEach((r, k) => {
+      const [x, y] = ringAt(p, r);
+      ctx.lineWidth = k === S.ring ? 4.5 : 3.5; ctx.strokeStyle = INK.surfaceCss; ctx.beginPath(); ctx.arc(x, y, k === S.ring ? 7 : 4.5, 0, 6.2832); ctx.stroke();
+      ctx.lineWidth = k === S.ring ? 2.5 : 1.5; ctx.strokeStyle = INK.inkCss; ctx.beginPath(); ctx.arc(x, y, k === S.ring ? 7 : 4.5, 0, 6.2832); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  ctx.fillStyle = INK.surfaceCss; ctx.globalAlpha = 0.85;
+  ctx.fillRect(0, bottom, p.cw, p.ch - bottom); ctx.fillRect(0, 0, left, p.ch); ctx.globalAlpha = 1;
+  ctx.fillStyle = INK.ink2Css; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  for (const v of ticksFor(mx)) { const x = X(norm(mx, v)); if (x < left || x > p.cw - 4) continue; ctx.fillText(short(v), x, bottom + 3); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of ticksFor(my)) { const y = Y(norm(my, v)); if (y < 6 || y > bottom) continue; ctx.fillText(short(v), left - 5, y); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(mx.name + (mx.unit ? ', ' + mx.unit : '') + (mx.log ? ' (each step is ×10)' : ''), (left + p.cw) / 2, p.ch - 1);
+  ctx.save(); ctx.translate(10, bottom / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle';
+  ctx.fillText(my.name + (my.unit ? ', ' + my.unit : ''), 0, 0); ctx.restore();
+  if (S.ax === 'period' && S.ay === 'copies') {       // repeats of one length lie on a line
+    ctx.save(); ctx.beginPath(); ctx.rect(left, 0, p.cw - left, bottom); ctx.clip();
+    ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = INK.ink2Css; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    const span = Math.log10(mx.hi) - Math.log10(mx.lo);
+    for (const [len, name] of [[100, '100 bases'], [1e4, '10,000 bases'], [1e6, '1,000,000 bases']]) {
+      const t0 = Math.max(0, (Math.log10(len / my.hi) - Math.log10(mx.lo)) / span), t1 = Math.min(1, (Math.log10(len / my.lo) - Math.log10(mx.lo)) / span);
+      const pt = (t) => { const u = Math.pow(10, Math.log10(mx.lo) + t * span); return [X(norm(mx, u)), Y(norm(my, len / u))]; };
+      const p0 = pt(t0), p1 = pt(t1);
+      ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); ctx.globalAlpha = 1;
+      const m = pt(t0 + 0.03 * (t1 - t0) + 0.02);
+      ctx.setLineDash([]); haloText(ctx, name, m[0] + 4, m[1] - 3); ctx.setLineDash([6, 4]); ctx.fillStyle = INK.ink2Css;
+    }
+    ctx.restore();
+  }
+}
+
+// ---------------------------------------------------------------- the genome
+function genGeom(p) {
+  const left = 44, bottom = 22, top = 6;
+  const row = (p.ch - top - bottom) / META.chroms.length;
+  return {left, top, bottom, row, bar: Math.max(6, Math.round(row * 0.5)), strip: Math.max(2, Math.round(row * 0.16))};
+}
+function fitGen(p) {
+  const g = genGeom(p);
+  p.bpp0 = Math.max(...META.chroms.map((c) => c.size)) / (p.cw - g.left - 8);   // bases per CSS pixel
+  p.bpp = p.bpp0; p.x0 = 0;
+}
+function rasterGen(p) {
+  // each pixel along a chromosome: the share of its bases that lie in arrays, and how many highlighted arrays touch it
+  const {w, sum, h1, h2, h3, dpr, px} = p, g = genGeom(p), nrow = META.chroms.length;
+  const cov = p.cov;
+  cov.fill(0); sum.fill(0); h1.fill(0); h2.fill(0); h3.fill(0);
+  const k = dpr / p.bpp, off = g.left * dpr - p.x0 * k, shade = SHADE, lo = Math.ceil(g.left * dpr);
+  for (let i = 0; i < N; i++) {
+    const fa = START[i] * k + off, fb = (START[i] + C.bp[i]) * k + off;
+    if (fb < lo || fa >= w) continue;
+    const a = Math.floor(fa), b = Math.floor(fb), base = CHROM[i] * w, s = HL[i], v = shade ? shade[i] : 0;
+    const from = a < lo ? lo : a, to = b >= w ? w - 1 : b;
+    for (let x = from; x <= to; x++) {
+      const q = base + x;
+      if (s === 0) { const part = a === b ? fb - fa : x === a ? a + 1 - fa : x === b ? fb - b : 1; cov[q] += part; sum[q] += part * v; }
+      else if (s === 1) h1[q]++; else if (s === 2) h2[q]++; else h3[q]++;
+    }
+  }
+  for (let c = 0; c < 4096; c++) ALPHA_HI[c] = 1 - Math.exp(-c * 1.4);
+  const [sr, sg, sb] = INK.surface, any = S.chips.length > 0, shaded = SHADE !== null && !any;
+  const ink = any ? INK.mute : INK.ink, ramp = INK.ramp, sl = INK.slots, tr = INK.track, i2 = INK.ink2;
+  px.fill(0xff000000 | (sb << 16) | (sg << 8) | sr);
+  const barPx = Math.round(g.bar * dpr), rowPx = g.row * dpr, topPx = g.top * dpr, stripPx = Math.round(g.strip * dpr), gapPx = Math.round(2 * dpr);
+  const bin = META.bin, strip = S.strip;
+  for (let r = 0; r < nrow; r++) {
+    const chrom = META.chroms[r];
+    const end = Math.min(w - 1, Math.floor(chrom.size * k + off)), begin = Math.max(lo, Math.floor(off));
+    const y0 = Math.round(topPx + r * rowPx);
+    for (let x = begin; x <= end; x++) {
+      const q = r * w + x, c = cov[q], a1 = h1[q], a2 = h2[q], a3 = h3[q], hh = a1 + a2 + a3;
+      let R = tr[0], G = tr[1], B = tr[2];
+      if (c > 0) {
+        const a = c >= 1 ? 1 : Math.max(0.08, Math.sqrt(c));
+        let cr, cg, cb;
+        if (shaded) { const t = 3 * Math.min(255, Math.round(255 * sum[q] / c)); cr = ramp[t]; cg = ramp[t + 1]; cb = ramp[t + 2]; }
+        else { cr = ink[0]; cg = ink[1]; cb = ink[2]; }
+        R += (cr - R) * a; G += (cg - G) * a; B += (cb - B) * a;
+      }
+      if (hh) {
+        const a = ALPHA_HI[hh > 4095 ? 4095 : hh];
+        const cr = (a1 * sl[0][0] + a2 * sl[1][0] + a3 * sl[2][0]) / hh, cg = (a1 * sl[0][1] + a2 * sl[1][1] + a3 * sl[2][1]) / hh, cb = (a1 * sl[0][2] + a2 * sl[1][2] + a3 * sl[2][2]) / hh;
+        R += (cr - R) * a; G += (cg - G) * a; B += (cb - B) * a;
+      }
+      const colour = 0xff000000 | (B << 16) | (G << 8) | R;
+      for (let y = y0; y < y0 + barPx; y++) px[y * w + x] = colour;
+      if (strip >= 0) {                              // the chosen track, under the bar
+        const at = Math.floor(((x - off) / k) / bin);
+        const v = at >= 0 && at < chrom.bins ? BINS[strip * META.binsTotal + chrom.binFirst + at] / 255 : 0;
+        const a = v > 0 ? Math.max(0.1, v) : 0;
+        const sR = tr[0] + (i2[0] - tr[0]) * a, sG = tr[1] + (i2[1] - tr[1]) * a, sB = tr[2] + (i2[2] - tr[2]) * a;
+        const c2 = 0xff000000 | (sB << 16) | (sG << 8) | sR;
+        for (let y = y0 + barPx + gapPx; y < y0 + barPx + gapPx + stripPx; y++) px[y * w + x] = c2;
+      }
+    }
+  }
+}
+function genAxes(p) {
+  const ctx = p.ctx, g = genGeom(p);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  META.chroms.forEach((c, r) => {
+    const y = g.top + r * g.row + g.bar / 2;
+    ctx.fillStyle = INK.ink2Css;
+    ctx.fillText(c.name.replace('chr', ''), g.left - 8, y);
+    const a = g.left + (c.cen[0] - p.x0) / p.bpp, b = g.left + (c.cen[1] - p.x0) / p.bpp;
+    if (b > g.left && a < p.cw) {
+      const x0 = Math.max(g.left, a), x1 = Math.max(x0 + 2, Math.min(p.cw, b));
+      ctx.fillStyle = INK.inkCss;
+      ctx.fillRect(x0, g.top + r * g.row - 3, x1 - x0, 2);
+    }
+  });
+  ctx.lineWidth = 1; ctx.strokeStyle = INK.inkCss;
+  META.long.forEach((r, k) => {                        // a box round a repeat with a longer unit
+    const y = g.top + r.row * g.row;
+    const a = g.left + (r.start - p.x0) / p.bpp, b = g.left + (r.end - p.x0) / p.bpp;
+    if (b < g.left || a > p.cw) return;
+    const x0 = Math.max(g.left, a), x1 = Math.max(x0 + 3, Math.min(p.cw, b));
+    ctx.lineWidth = k === S.ring ? 2.5 : 1;
+    ctx.strokeRect(x0 - 0.5, y - 0.5, x1 - x0 + 1, g.bar + 1);
+  });
+  const span = p.bpp * (p.cw - g.left);
+  const steps = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7, 2e7, 5e7];
+  const step = steps.find((s) => span / s <= 12) || 1e8;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = INK.ink2Css; ctx.strokeStyle = INK.axis; ctx.lineWidth = 1;
+  const y = p.ch - g.bottom + 2;
+  for (let v = Math.ceil(p.x0 / step) * step; v < p.x0 + span; v += step) {
+    const x = g.left + (v - p.x0) / p.bpp;
+    if (x < g.left) continue;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 4); ctx.stroke();
+    ctx.fillText(step >= 1e6 ? (v / 1e6) + ' Mb' : (v / 1e3).toLocaleString('en-US') + ' kb', x, y + 6);
+  }
+}
+
+function render(p) { (p.kind === 'gen' ? rasterGen : rasterScatter)(p); overlay(p); }
+let pending = new Set(), queued = false;
+function schedule(p, full) {
+  pending.add(p);
+  p.full = p.full || full;
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    for (const q of pending) { if (q.full) render(q); else overlay(q); q.full = false; }
+    pending.clear();
+  });
+}
+function renderAll() { for (const k in P) schedule(P[k], true); }
+function overlayAll() { for (const k in P) schedule(P[k], false); }
+
+// ---------------------------------------------------------------- reading one array
+function where(i) { return `${META.chroms[CHROM[i]].name}:${fmt(START[i])}-${fmt(START[i] + C.bp[i] - 1)}`; }
+function elementLine(i) {
+  const r = C.rel[i];
+  if (r === 1) return `inside ${META.rmNames[C.eln[i]]}, bases ${fmt(C.elfrom[i])} to ${fmt(C.elto[i])} of its ${fmt(C.ellen[i])}`;
+  if (r === 2) return `over two or more pieces of one class (${META.rmNames[C.eln[i]]} shares most bases)`;
+  if (r === 3) return 'over elements of different classes or strands';
+  return '';
+}
+function describe(i) {
+  return {
+    where: where(i), period: C.period[i], copies: Math.pow(10, C.lcop[i] / 10000), bp: C.bp[i], ident: C.ident[i] / 10,
+    bounds: C.flags[i] & 1 ? 'sharp' : 'loose', fam: META.classes.fam.names[C.fam[i]], rmk: META.classes.rmk.names[C.rmk[i]],
+    rmn: META.rmNames[C.rmn[i]] || '', cen: META.classes.cen.names[C.cen[i]], trf: META.classes.trf.names[(C.flags[i] >> 1) & 3], kinds: C.kinds[i],
+    element: elementLine(i), sd: C.sd[i] ? META.classes.sd.names[C.sd[i]] : '', gene: C.gpart[i] ? `${META.geneNames[C.gene[i]]} (${META.classes.gpart.names[C.gpart[i]]})` : '',
+  };
+}
+function tipLine(tip, strong, rest, cls) { const div = el('div', cls || ''); div.append(el('b', '', strong), el('span', 'dim', rest)); tip.append(div); }
+function placeTip(tip, ev) {
+  tip.style.display = 'block';
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 16, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 12;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 12;
+  tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+}
+function showTip(i, ev) {
+  const tip = $('#tip');
+  if (i < 0) { tip.style.display = 'none'; return; }
+  const d = describe(i);
+  tip.textContent = '';
+  tipLine(tip, `${fmt(d.period)}-base unit × ${fmt1(d.copies)}`, `  ${d.where}`);
+  tipLine(tip, unitText(C.unit[i], 96), '', 'mono');
+  tipLine(tip, `${fmt(d.bp)} bases, ${fmt1(d.ident)}% alike, ${d.bounds}`, '');
+  tipLine(tip, d.fam, '  family');
+  tipLine(tip, d.rmn ? `${d.rmn} (${d.rmk})` : d.rmk, '  RepeatMasker');
+  if (d.element) tipLine(tip, d.element, '');
+  if (d.cen !== 'none') tipLine(tip, d.cen, '  centromere satellite annotation');
+  if (d.gene) tipLine(tip, d.gene, '  RefSeq gene');
+  placeTip(tip, ev);
+}
+function longFacts(r) {
+  return [['place', `${r.chrom}:${fmt(r.start)}-${fmt(r.end)}, ${fmt(r.bp)} bases`],
+          ['unit', `${fmt(r.unit)} bases × ${fmt1(r.copies)} copies` + (r.repeating < 0.95 ? `; ${Math.round(100 * r.repeating)}% of the stretch repeats at this unit` : '')],
+          ['words that come again', `${Math.round(100 * r.words_again)} in 100 of its 16-base words stand again one unit on; copies about ${fmt1(100 * r.alike)}% alike`],
+          ['arrays of tandem.py there', `cover ${Math.round(100 * r.held_by_arrays)}% of it` + (r.family ? `, most in the family "${r.family}"` : '')],
+          ['centromere satellite annotation', r.censat], ['RepeatMasker, most bases', `${r.rm} (${Math.round(100 * r.rm_share)}%)`],
+          ['coding sequence of', r.genes.length ? r.genes.join(', ') + (r.genes_count > r.genes.length ? ` and ${r.genes_count - r.genes.length} more` : '') : 'no RefSeq curated gene']];
+}
+function showRingTip(k, ev) {
+  const tip = $('#tip'), r = META.long[k];
+  tip.textContent = '';
+  tipLine(tip, `${fmt(r.unit)}-base unit × ${fmt1(r.copies)}`, `  ${r.chrom}:${fmt(r.start)}-${fmt(r.end)}`);
+  tipLine(tip, 'a longer unit, from the segmental duplication track, checked on the sequence', '');
+  tipLine(tip, `${Math.round(100 * r.words_again)} in 100 words come again one unit on`, '');
+  if (r.genes.length) tipLine(tip, r.genes.slice(0, 5).join(', '), '  genes');
+  else if (r.censat !== 'none') tipLine(tip, r.censat, '  centromere satellite annotation');
+  placeTip(tip, ev);
+}
+function showDetail() {
+  const box = $('#detail'), i = S.pin;
+  box.textContent = '';
+  if (S.placed >= 0 && PLACED) return placedDetail(box);
+  if (S.ring >= 0) {
+    const r = META.long[S.ring];
+    box.append(el('h3', '', 'One longer unit'));
+    const dl = el('dl');
+    for (const [k, v] of longFacts(r)) { dl.append(el('dt', '', k), el('dd', '', v)); }
+    box.append(dl);
+    box.append(el('div', 'dim', 'Its first 120 bases, and the stretch one unit further on:'));
+    box.append(el('div', 'seqbox', r.first_copy), el('div', 'seqbox', r.next_copy));
+    const b = el('button', '', 'Highlight the arrays of tandem.py inside it'); b.style.marginTop = '8px';
+    b.onclick = () => addChip(placeChip(r.row, r.start, r.end));
+    box.append(b);
+    return;
+  }
+  box.append(el('h3', '', 'One array'));
+  if (i < 0) { box.append(el('div', 'dim', 'Point at a dot to read it. Click to keep it here.')); return; }
+  const d = describe(i);
+  const dl = el('dl');
+  const row = (k, v) => { const dd = el('dd'); if (v instanceof Node) dd.append(v); else dd.textContent = v; dl.append(el('dt', '', k), dd); };
+  const a = el('a', '', d.where);
+  a.href = `https://genome.ucsc.edu/cgi-bin/hgTracks?db=hs1&position=${META.chroms[CHROM[i]].name}%3A${START[i]}-${START[i] + C.bp[i] - 1}`;
+  a.target = '_blank'; a.rel = 'noopener';
+  row('place', a);
+  row('unit', `${fmt(d.period)} bases × ${fmt1(d.copies)} copies = ${fmt(d.bp)} bases`);
+  row('copies alike', `${fmt1(d.ident)}%, bounds ${d.bounds}, ${fmt(d.kinds)} kind${d.kinds === 1 ? '' : 's'} of unit`);
+  row('family', d.fam);
+  row('RepeatMasker', d.rmn ? `${d.rmn} (${d.rmk})` : d.rmk);
+  if (d.element) row('elements', d.element);
+  row('CenSat', d.cen);
+  row('TRF', d.trf);
+  if (d.sd) row('duplication', d.sd);
+  if (d.gene) row('gene', d.gene);
+  box.append(dl);
+  box.append(el('div', 'seqbox', unitText(C.unit[i])));
+  const u = C.unit[i];
+  const b = el('button', '', 'Highlight every array with this unit'); b.style.marginTop = '8px';
+  b.onclick = () => addChip({key: 'unit:' + u, name: 'unit ' + unitText(u, 24), test: (j) => C.unit[j] === u});
+  box.append(b);
+}
+
+// ---------------------------------------------------------------- pointer
+function nearestRing(p, mx, my) {
+  if (p.kind !== 'arr' || !ringsOn()) return -1;
+  let best = -1, bd = 9 * 9;
+  META.long.forEach((r, k) => { const [x, y] = ringAt(p, r), d = (x - mx) * (x - mx) + (y - my) * (y - my); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+function nearest(p, mx, my) {
+  if (p.kind === 'gen') {
+    const g = genGeom(p), r = Math.floor((my - g.top) / g.row);
+    if (r < 0 || r >= META.chroms.length || mx < g.left) return -1;
+    const c = META.chroms[r], pos = p.x0 + (mx - g.left) * p.bpp;
+    let lo = c.first, hi = c.first + c.count - 1;
+    if (hi < lo) return -1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (START[m] <= pos) lo = m; else hi = m - 1; }
+    let pick = -1, d = Infinity;
+    for (let i = Math.max(c.first, lo - 40); i <= Math.min(c.first + c.count - 1, lo + 40); i++) {
+      const gap = pos < START[i] ? START[i] - pos : pos > START[i] + C.bp[i] ? pos - START[i] - C.bp[i] : 0;
+      const pen = gap / p.bpp + (S.chips.length && !HL[i] ? 6 : 0);
+      if (pen < d) { d = pen; pick = i; }
+    }
+    return d < 14 ? pick : -1;
+  }
+  const {X, Y, k, ox, oy, dpr} = p, x0 = mx * dpr, y0 = my * dpr, lim = 14 * dpr;
+  let best = -1, bd = lim * lim, bestH = -1, bh = bd;
+  for (let i = 0; i < N; i++) {
+    const dx = X[i] * k + ox - x0;
+    if (dx > lim || dx < -lim) continue;
+    const dy = Y[i] * k + oy - y0;
+    if (dy > lim || dy < -lim) continue;
+    const d = dx * dx + dy * dy;
+    if (HL[i]) { if (d < bh) { bh = d; bestH = i; } } else if (d < bd) { bd = d; best = i; }
+  }
+  return bestH >= 0 ? bestH : best;
+}
+function insideLoop(loop, x, y) {
+  let inside = false;
+  for (let a = 0, b = loop.length - 1; a < loop.length; b = a++) {
+    const [xa, ya] = loop[a], [xb, yb] = loop[b];
+    if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) inside = !inside;
+  }
+  return inside;
+}
+let loops = 0;
+function finishLoop(p) {
+  const loop = p.loop;
+  p.loop = null;
+  if (!loop || loop.length < 3) return overlay(p);
+  if (p.kind === 'gen') {
+    const g = genGeom(p), r = Math.floor((loop[0][1] - g.top) / g.row);
+    if (r < 0 || r >= META.chroms.length) return overlay(p);
+    const xs = loop.map((q) => q[0]);
+    const a = Math.max(0, Math.round(p.x0 + (Math.min(...xs) - g.left) * p.bpp)), b = Math.round(p.x0 + (Math.max(...xs) - g.left) * p.bpp);
+    return addChip(placeChip(r, a, b));
+  }
+  const mask = new Uint8Array(N);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of loop) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  for (let i = 0; i < N; i++) {
+    const x = (p.X[i] * p.k + p.ox) / p.dpr, y = (p.Y[i] * p.k + p.oy) / p.dpr;
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    if (insideLoop(loop, x, y)) mask[i] = 1;
+  }
+  loops++;
+  addChip({key: 'loop:' + loops, name: `loop ${loops} on "${p.kind === 'unit' ? 'what the unit is made of' : 'how the array is built'}"`, test: (i) => mask[i] === 1});
+}
+function placeChip(r, a, b) {
+  const c = META.chroms[r];
+  return {key: `place:${r}:${a}:${b}`, name: `${c.name}:${fmt(a)}-${fmt(b)}`, test: (i) => CHROM[i] === r && START[i] <= b && START[i] + C.bp[i] - 1 >= a};
+}
+function zoomBy(p, f, x, y) {        // x, y in CSS pixels: the place that stays put
+  if (p.kind === 'gen') {
+    const g = genGeom(p), at = p.x0 + (x - g.left) * p.bpp;
+    p.bpp = Math.min(p.bpp0, Math.max(0.5, p.bpp / f));
+    p.x0 = at - (x - g.left) * p.bpp;
+  } else {
+    const k = Math.min(p.k0 * 3000, Math.max(p.k0 * 0.5, p.k * f)), wx = (x * p.dpr - p.ox) / p.k, wy = (y * p.dpr - p.oy) / p.k;
+    p.k = k; p.ox = x * p.dpr - wx * k; p.oy = y * p.dpr - wy * k;
+  }
+  $('#tip').style.display = 'none';
+  schedule(p, true);
+}
+function focusLong(k) {              // show one longer unit: ring, box, and the chromosome drawn round it
+  S.ring = k; S.pin = -1; S.placed = -1;
+  const r = META.long[k], p = P.gen, g = genGeom(p);
+  const span = Math.max(4 * r.bp, 2e6);
+  p.bpp = Math.min(p.bpp0, span / (p.cw - g.left));
+  p.x0 = Math.max(0, (r.start + r.end) / 2 - span / 2);
+  showDetail(); schedule(p, true); overlayAll(); drawLong();
+}
+function wire(p) {
+  const cv = p.canvas;
+  let drag = null;
+  const pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  cv.addEventListener('pointerdown', (ev) => {
+    try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* a pointer the browser does not know: go on without capture */ }
+    const [x, y] = pos(ev);
+    drag = {x, y, moved: false, loop: ev.shiftKey};
+    if (ev.shiftKey) p.loop = [[x, y]];
+  });
+  cv.addEventListener('pointermove', (ev) => {
+    const [x, y] = pos(ev);
+    if (drag) {
+      if (Math.abs(x - drag.x) + Math.abs(y - drag.y) > 3) drag.moved = true;
+      if (drag.loop) { p.loop.push(p.kind === 'gen' ? [x, drag.y] : [x, y]); schedule(p, false); return; }
+      if (p.kind === 'gen') p.x0 -= (x - drag.x) * p.bpp;
+      else { p.ox += (x - drag.x) * p.dpr; p.oy += (y - drag.y) * p.dpr; }
+      drag.x = x; drag.y = y;
+      $('#tip').style.display = 'none';
+      schedule(p, true);
+      return;
+    }
+    const ring = nearestRing(p, x, y);
+    if (ring >= 0) { if (S.hover >= 0) { S.hover = -1; overlayAll(); } return showRingTip(ring, ev); }
+    const mark = nearestPlaced(p, x, y);
+    if (mark >= 0) { if (S.hover >= 0) { S.hover = -1; overlayAll(); } return showPlacedTip(mark, ev); }
+    const i = nearest(p, x, y);
+    if (i !== S.hover) { S.hover = i; overlayAll(); }
+    showTip(i, ev);
+  });
+  cv.addEventListener('pointerup', (ev) => {
+    const d = drag; drag = null;
+    if (!d) return;
+    if (d.loop) return finishLoop(p);
+    if (d.moved) return;
+    const [x, y] = pos(ev), ring = nearestRing(p, x, y);
+    if (ring >= 0) return focusLong(ring);
+    const mark = nearestPlaced(p, x, y);
+    if (mark >= 0) return pickPlaced(mark);
+    S.pin = nearest(p, x, y); S.ring = -1; S.placed = -1; showDetail(); overlayAll(); drawLong(); drawPlaced();
+  });
+  cv.addEventListener('pointerleave', () => { if (S.hover >= 0) { S.hover = -1; overlayAll(); } $('#tip').style.display = 'none'; });
+  cv.addEventListener('wheel', (ev) => {
+    if (!ev.ctrlKey && !ev.metaKey) return;            // a plain scroll moves the page; a pinch arrives with ctrlKey set
+    ev.preventDefault();
+    const [x, y] = pos(ev);
+    zoomBy(p, Math.exp(-ev.deltaY * (ev.deltaMode ? 0.05 : 0.012)), x, y);
+  }, {passive: false});
+  cv.addEventListener('dblclick', () => { p.kind === 'gen' ? fitGen(p) : fitScatter(p); schedule(p, true); });
+}
+
+// ---------------------------------------------------------------- placing the dots of the second map
+function placeArr() {
+  const p = P.arr, mx = MEASURES[S.ax], my = MEASURES[S.ay], r = rng(7);
+  const spread = (m, v) => m.whole ? v + (r() - 0.5) * 0.92 : m.tenth ? v + (r() - 0.5) * 0.1 : v;
+  for (let i = 0; i < N; i++) {
+    p.X[i] = norm(mx, Math.max(mx.lo, spread(mx, mx.get(i))));
+    p.Y[i] = 1 - norm(my, Math.max(my.lo, spread(my, my.get(i))));
+  }
+}
+function setShade() {
+  const key = S.shade, box = $('#scale');
+  box.textContent = '';
+  if (key === 'none') { SHADE = null; return; }
+  const m = MEASURES[key], hi = key === 'period' ? 2100 : m.hi, scale = {log: m.log, lo: m.lo, hi};
+  SHADE = SHADE || new Float32Array(N);
+  for (let i = 0; i < N; i++) SHADE[i] = norm(scale, m.get(i));
+  box.append(el('span', '', `${m.name}: ${short(m.lo < 2 ? Math.round(m.lo) : m.lo)}`), el('span', 'bar'),
+             el('span', '', `${short(hi)}${m.unit === '%' ? '%' : ''}${m.log ? ' (each step ×10)' : ''}`));
+}
+
+// ---------------------------------------------------------------- the two tables of the second layer
+function drawElements() {
+  const box = $('#elements-table');
+  if (!box) return;
+  const filter = ($('#elements-filter').value || '').trim().toLowerCase();
+  const rows = META.elements.filter((r) => !filter || r.name.toLowerCase().includes(filter) || r.class.toLowerCase().includes(filter))
+    .sort((a, b) => S.elSort === 'share' ? b.pieces_with / b.pieces - a.pieces_with / a.pieces : S.elSort === 'pieces' ? b.pieces - a.pieces : b.arrays - a.arrays);
+  box.textContent = '';
+  const head = box.insertRow();
+  for (const [h, cls, key] of [['element', '', ''], ['class', '', ''], ['its length', 'n', ''], ['pieces in the genome', 'n', 'pieces'], ['arrays inside one', 'n', 'arrays'],
+                               ['pieces that hold an array', 'n', 'share'], ['unit, middle', 'n', ''], ['where along the element, first base to last', '', ''], ['most are in the family', '', '']]) {
+    const th = el('th', cls + (key ? ' sortable' : ''), h + (key === S.elSort ? ' ▾' : ''));
+    if (key) th.onclick = () => { S.elSort = key; drawElements(); };
+    head.append(th);
+  }
+  const ink = INK.ink.join(',');
+  for (const r of rows.slice(0, $('#elements-all').checked ? 1000 : 40)) {
+    const tr = box.insertRow();
+    tr.className = 'pick';
+    const chip = S.chips.find((c) => c.key === 'el:' + r.k);
+    const key = el('span', 'key'), dot = el('i');
+    if (chip) { dot.style.background = INK.slotCss[chip.slot - 1]; tr.classList.add('on'); } else dot.className = 'off';
+    key.append(dot, el('span', '', r.name));
+    tr.insertCell().append(key);
+    tr.insertCell().textContent = r.class;
+    const num = (v) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = v; };
+    num(fmt(r.length)); num(fmt(r.pieces)); num(fmt(r.arrays));
+    num(`${fmt(r.pieces_with)} (${(100 * r.pieces_with / r.pieces).toFixed(r.pieces_with / r.pieces < 0.1 ? 1 : 0)}%)`);
+    num(fmt(r.unit));
+    const top = Math.max(...r.profile), step = 100 / r.profile.length;
+    const strip = el('div', 'profile');
+    strip.style.background = 'linear-gradient(90deg,' + r.profile.map((v, j) => `rgba(${ink},${(v / top).toFixed(2)}) ${(j * step).toFixed(1)}% ${((j + 1) * step).toFixed(1)}%`).join(',') + ')';
+    strip.title = `most arrays at ${Math.round(100 * r.peak[0])} to ${Math.round(100 * r.peak[1])}% of the element's length`;
+    tr.insertCell().append(strip);
+    tr.insertCell().textContent = r.families.length ? `${r.families[0][0]} (${fmt(r.families[0][1])})` : '';
+    tr.onclick = () => addChip(elementChip(r.k, r.name));
+  }
+}
+function drawLong() {
+  const box = $('#long-table');
+  if (!box) return;
+  box.textContent = '';
+  const head = box.insertRow();
+  for (const [h, cls] of [['place', ''], ['length, bases', 'n'], ['unit, bases', 'n'], ['share of the stretch that repeats at it', 'n'], ['copies', 'n'], ['words that come again', 'n'],
+                          ['copies alike, about', 'n'], ['covered by arrays of tandem.py', 'n'], ['what the tracks have there', '']]) head.append(el('th', cls, h));
+  META.long.slice(0, $('#long-all').checked ? 1000 : 30).forEach((r, k) => {
+    const tr = box.insertRow();
+    tr.className = 'pick' + (k === S.ring ? ' on' : '');
+    tr.insertCell().textContent = `${r.chrom}:${fmt(r.start)}-${fmt(r.end)}`;
+    const num = (v) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = v; };
+    num(fmt(r.bp)); num(fmt(r.unit)); num(Math.round(100 * r.repeating) + '%'); num(fmt1(r.copies)); num(Math.round(100 * r.words_again) + '%'); num(fmt1(100 * r.alike) + '%'); num(Math.round(100 * r.held_by_arrays) + '%');
+    const what = [];
+    if (r.genes.length) what.push('genes ' + r.genes.slice(0, 4).join(', ') + (r.genes_count > 4 ? ` and ${r.genes_count - 4} more` : ''));
+    if (r.censat !== 'none') what.push('centromere annotation ' + r.censat);
+    what.push(`RepeatMasker ${r.rm} ${Math.round(100 * r.rm_share)}%`);
+    tr.insertCell().textContent = what.join('; ');
+    tr.onclick = () => { focusLong(k); $('#c-gen').scrollIntoView({behavior: 'smooth', block: 'center'}); };
+  });
+}
+
+// ---------------------------------------------------------------- a new sequence, placed by place.py
+let PLACED = null, UNIT_AT = null;
+const HOW = {same: 'the same unit', alike: 'alike', none: 'no relative'};
+function unitPlaces() {              // for each unit, the array in the middle of its disc: the longest one
+  if (UNIT_AT) return;
+  UNIT_AT = new Int32Array(META.nUnits).fill(-1);
+  for (let i = 0; i < N; i++) { const u = C.unit[i]; if (UNIT_AT[u] < 0 || C.bp[i] > C.bp[UNIT_AT[u]]) UNIT_AT[u] = i; }
+}
+function showPlaced(data) {
+  if (!data || !Array.isArray(data.arrays) || data.units_on_the_map === undefined) return alert('This is not a file written by place.py --json.');
+  if (data.units_on_the_map !== META.nUnits) return alert(`This file was made with another build of the map: it knows ${fmt(data.units_on_the_map)} units, and this page ${fmt(META.nUnits)}.`);
+  unitPlaces();
+  for (const a of data.arrays) {
+    a.at = a.how === 'none' ? -1 : UNIT_AT[a.ref_unit];
+    a.gc = 100 * [...a.unit].filter((c) => c === 'G' || c === 'C').length / a.unit.length;
+  }
+  PLACED = data; S.placed = -1;
+  drawPlaced(); drawChips(); overlayAll();
+}
+function clearPlaced() { PLACED = null; S.placed = -1; drawPlaced(); drawChips(); showDetail(); overlayAll(); }
+function placedValue(a, key) { return key === 'period' ? a.period : key === 'copies' ? a.copies : key === 'bp' ? a.bp : key === 'ident' ? a.identity : key === 'gc' ? a.gc : null; }
+function placedXY(p, a) {            // where a placed array stands on a map, in CSS pixels, or null where it has no place
+  if (p.kind === 'unit') return a.at < 0 ? null : [(p.X[a.at] * p.k + p.ox) / p.dpr, (p.Y[a.at] * p.k + p.oy) / p.dpr];
+  if (p.kind !== 'arr') return null;
+  const mx = MEASURES[S.ax], my = MEASURES[S.ay], vx = placedValue(a, S.ax), vy = placedValue(a, S.ay);
+  if (vx === null || vy === null) return null;
+  return [(norm(mx, Math.max(mx.lo, vx)) * p.k + p.ox) / p.dpr, ((1 - norm(my, Math.max(my.lo, vy))) * p.k + p.oy) / p.dpr];
+}
+function drawPlacedMarks(p) {
+  if (!PLACED || p.kind === 'gen') return;
+  const ctx = p.ctx;
+  PLACED.arrays.forEach((a, k) => {
+    const at = placedXY(p, a);
+    if (!at || at[0] < -10 || at[1] < -10 || at[0] > p.cw + 10 || at[1] > p.ch + 10) return;
+    const [x, y] = at, r = k === S.placed ? 8 : 5.5;
+    const shape = () => {
+      ctx.beginPath();
+      if (a.how === 'none') { ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); }
+      else { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); }
+    };
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    shape(); ctx.lineWidth = 5; ctx.strokeStyle = INK.surfaceCss; ctx.stroke();
+    shape(); ctx.fillStyle = a.how === 'same' ? INK.inkCss : INK.surfaceCss; if (a.how !== 'none') ctx.fill();
+    ctx.lineWidth = k === S.placed ? 2.5 : 1.7; ctx.strokeStyle = INK.inkCss; ctx.stroke();
+  });
+}
+function nearestPlaced(p, mx, my) {
+  if (!PLACED || p.kind === 'gen') return -1;
+  let best = -1, bd = 10 * 10;
+  PLACED.arrays.forEach((a, k) => { const at = placedXY(p, a); if (!at) return; const d = (at[0] - mx) * (at[0] - mx) + (at[1] - my) * (at[1] - my); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+function placedVerdict(a) {
+  const family = a.family ? META.classes.fam.names[a.family] : 'in no family';
+  if (a.how === 'same') return `the same unit as on the map; family: ${family}`;
+  if (a.how === 'alike') return `${a.alike.toFixed(2)} alike to a unit of the map; family: ${family}`;
+  return `no unit of the map is ${PLACED.linked} alike (the most alike: ${a.alike.toFixed(2)})`;
+}
+function placedChance(a) {
+  const t = a.shuffles, out = [];
+  if (t) out.push(t[0] ? `${t[1] + t[2] + t[3]} of ${t[0]} shuffles placed too` : 'cannot be shuffled');
+  if (a.backwards) {
+    const how = a.backwards[0], there = a.how !== 'none' && a.backwards[2] === a.family;
+    out.push(how === 'again' ? 'reads the same backwards' : how === 'none' ? 'no relative when read backwards'
+      : there ? 'placed in the same family when read backwards' : 'placed elsewhere when read backwards');
+  }
+  return out.join('; ');
+}
+function showPlacedTip(k, ev) {
+  const tip = $('#tip'), a = PLACED.arrays[k];
+  tip.textContent = '';
+  tipLine(tip, `${fmt(a.period)}-base unit × ${fmt1(a.copies)}`, `  ${a.name}:${fmt(a.start)}-${fmt(a.end)}`);
+  tipLine(tip, 'new sequence, placed by place.py', '');
+  tipLine(tip, a.unit.length > 96 ? a.unit.slice(0, 96) + '…' : a.unit, '', 'mono');
+  tipLine(tip, placedVerdict(a), '');
+  if (placedChance(a)) tipLine(tip, placedChance(a), '');
+  placeTip(tip, ev);
+}
+function pickPlaced(k) { S.placed = k; S.pin = -1; S.ring = -1; showDetail(); overlayAll(); drawPlaced(); drawLong(); }
+function placedDetail(box) {
+  const a = PLACED.arrays[S.placed];
+  box.append(el('h3', '', 'One array of the new sequence'));
+  const dl = el('dl');
+  const row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
+  row('place', `${a.name}:${fmt(a.start)}-${fmt(a.end)}`);
+  row('unit', `${fmt(a.period)} bases × ${fmt1(a.copies)} copies = ${fmt(a.bp)} bases`);
+  row('copies alike', `${fmt1(a.identity)}%, bounds ${a.bounds}`);
+  row('placed', placedVerdict(a));
+  if (a.how === 'alike') row('links', `${a.links}, of which ${a.links_family} to that family`);
+  if (placedChance(a)) row('chance', placedChance(a));
+  box.append(dl);
+  box.append(el('div', 'dim', a.reading));
+  box.append(el('div', 'seqbox', a.unit));
+  if (a.how !== 'none') {
+    const u = a.ref_unit;
+    const b = el('button', '', a.how === 'same' ? 'Highlight the map\'s arrays with this unit' : 'Highlight the arrays of the unit it is most alike'); b.style.marginTop = '8px';
+    b.onclick = () => addChip({key: 'unit:' + u, name: 'unit ' + unitText(u, 24), test: (j) => C.unit[j] === u});
+    box.append(b);
+  }
+  if (a.family) {
+    const b = el('button', '', 'Highlight its family'); b.style.margin = '8px 0 0 6px';
+    b.onclick = () => addChip(classChip('fam', a.family));
+    box.append(b);
+  }
+}
+function drawPlaced() {
+  const box = $('#placed');
+  if (!box) return;
+  box.textContent = '';
+  const off = $('#placed-clear');
+  if (off) off.hidden = !PLACED;
+  if (!PLACED) return;
+  const A = PLACED.arrays, count = (how) => A.filter((a) => a.how === how).length;
+  const none = (PLACED.sequences || []).filter((s) => !s.arrays);
+  const records = (PLACED.sequences || []).length;
+  box.append(el('p', '', `${PLACED.label}: ${records ? `${fmt(records)} record${records === 1 ? '' : 's'}, ` : ''}${fmt(A.length)} array${A.length === 1 ? '' : 's'}. ${fmt(count('same'))} have the same unit as an array of the map, ${fmt(count('alike'))} are alike to one, ${fmt(count('none'))} have no relative`
+    + (none.length ? `; ${fmt(none.length)} record${none.length === 1 ? ' has' : 's have'} no array at all (${none.slice(0, 4).map((s) => `${s.name}, ${fmt(s.length)} bases`).join('; ')}${none.length > 4 ? '; …' : ''}).` : '.')));
+  const wrap = el('div', 'scrollx'), t = el('table');
+  const head = t.insertRow();
+  for (const [h, cls] of [['', ''], ['record and place', ''], ['unit, bases', 'n'], ['copies', 'n'], ['copies alike', 'n'], ['placed', ''], ['family', ''], ['its chance level', '']]) head.append(el('th', cls, h));
+  A.slice(0, 300).forEach((a, k) => {
+    const tr = t.insertRow();
+    tr.className = 'pick' + (k === S.placed ? ' on' : '');
+    tr.insertCell().textContent = a.how === 'same' ? '◆' : a.how === 'alike' ? '◇' : '×';
+    tr.insertCell().textContent = `${a.name}:${fmt(a.start)}-${fmt(a.end)}`;
+    const num = (v) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = v; };
+    num(fmt(a.period)); num(fmt1(a.copies)); num(fmt1(a.identity) + '%');
+    tr.insertCell().textContent = a.how === 'same' ? HOW.same : a.how === 'alike' ? `alike, ${a.alike.toFixed(2)}` : `no relative (most alike ${a.alike.toFixed(2)})`;
+    tr.insertCell().textContent = a.family ? META.classes.fam.names[a.family] : 'in no family';
+    tr.insertCell().textContent = placedChance(a);
+    tr.onclick = () => { pickPlaced(k); $('#detail').scrollIntoView({behavior: 'smooth', block: 'nearest'}); };
+  });
+  wrap.append(t); box.append(wrap);
+  if (A.length > 300) box.append(el('p', 'dim', `The first 300 of ${fmt(A.length)} arrays are listed; all are marked on the maps.`));
+}
+
+// ---------------------------------------------------------------- finding
+const COMP = {A: 'T', C: 'G', G: 'C', T: 'A'};
+function canonical(u) {
+  const rc = [...u].reverse().map((c) => COMP[c]).join('');
+  let best = null;
+  for (const s of [u, rc]) { const d = s + s; for (let i = 0; i < s.length; i++) { const t = d.substr(i, s.length); if (best === null || t < best) best = t; } }
+  return best;
+}
+function find() {
+  const raw = $('#find').value.trim();
+  if (!raw) return;
+  const m = raw.replace(/,/g, '').match(/^(chr)?([0-9XYxy]+)(?::(\d+)(?:-(\d+))?)?$/);
+  if (m && !/^[ACGTacgt]+$/.test(raw)) {
+    const r = META.chroms.findIndex((c) => c.name.toLowerCase() === 'chr' + m[2].toLowerCase());
+    if (r < 0) return alert('No chromosome of that name.');
+    const a = m[3] ? +m[3] : 1, b = m[4] ? +m[4] : (m[3] ? +m[3] : META.chroms[r].size);
+    return addChip(placeChip(r, a, b));
+  }
+  const u = raw.toUpperCase().replace(/[^ACGT]/g, '');
+  if (!u) return alert('Type a unit in the letters A, C, G, T, or a place such as chr9:44,000,000-48,000,000.');
+  if (!UNITS) return alert('The sequences of the units are still arriving. Try again in a moment.');
+  const name = canonical(u), want = new TextEncoder().encode(name);
+  let hit = -1;
+  for (let k = 0; k < META.nUnits && hit < 0; k++) {
+    if (C.uoff[k + 1] - C.uoff[k] !== want.length) continue;
+    let same = true;
+    for (let j = 0, a = C.uoff[k]; j < want.length; j++) if (C.useq[a + j] !== want[j]) { same = false; break; }
+    if (same) hit = k;
+  }
+  if (hit < 0) return alert(`No array has the unit ${name} (the unit you typed, turned to its first rotation on either strand).`);
+  addChip({key: 'unit:' + hit, name: 'unit ' + (name.length > 24 ? name.slice(0, 24) + '…' : name), test: (j) => C.unit[j] === hit});
+}
+function fromHash() {
+  const m = location.hash.match(/^#(fam|el)=(.+)$/);
+  if (!m) return;
+  if (m[1] === 'fam' && +m[2] > 0 && +m[2] < META.classes.fam.names.length) addChip(classChip('fam', +m[2]));
+  if (m[1] === 'el') { const r = META.elements.find((e) => e.name === decodeURIComponent(m[2])); if (r) addChip(elementChip(r.k, r.name)); }
+  $('#chips').scrollIntoView({block: 'start'});
+}
+
+// ---------------------------------------------------------------- start
+async function main() {
+  readInk();
+  if (location.protocol === 'file:') throw new Error('this page fetches its data, which a browser allows only from a web server. In the folder that holds index.html run "python3 -m http.server" and open the address it prints.');
+  if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unpack the data (it has no DecompressionStream). Any browser from 2023 or later can.');
+  META = await (await fetch('data/meta.json')).json();
+  N = META.n;
+  const first = Object.keys(META.columns).filter((k) => !k.startsWith('u') || k === 'ux' || k === 'uy' || k === 'unit' || k === 'ugc');
+  toGet = first.reduce((s, k) => s + META.files[k], 0);
+  await Promise.all(first.map(async (k) => { C[k] = await fetchCol(k); }));
+  BINS = C.bins;
+  CHROM = new Uint8Array(N); START = new Uint32Array(N);
+  META.chroms.forEach((c, r) => { let at = 0; for (let i = c.first; i < c.first + c.count; i++) { at += C.dstart[i]; START[i] = at; CHROM[i] = r; } });
+  delete C.dstart;
+  META.classes.chrom = {label: 'Chromosome', names: META.chroms.map((c) => c.name), sorted: false};
+  META.long.forEach((r) => { r.row = META.chroms.findIndex((c) => c.name === r.chrom); });
+  HL = new Uint8Array(N);
+  $('#loading').remove(); $('#app').hidden = false;
+
+  P.unit = {kind: 'unit', canvas: $('#c-unit'), X: new Float32Array(N), Y: new Float32Array(N)};
+  P.arr = {kind: 'arr', canvas: $('#c-arr'), X: new Float32Array(N), Y: new Float32Array(N)};
+  P.gen = {kind: 'gen', canvas: $('#c-gen')};
+  for (let i = 0; i < N; i++) { P.unit.X[i] = C.ux[i] / 65535; P.unit.Y[i] = C.uy[i] / 65535; }
+  $('#c-unit').style.aspectRatio = Math.max(1.1, Math.min(2.2, (META.box[2] - META.box[0]) / (META.box[3] - META.box[1]))) + ' / 1';
+  for (const k in P) { sizeCanvas(P[k]); P[k].kind === 'gen' ? fitGen(P[k]) : fitScatter(P[k]); wire(P[k]); }
+
+  const fill = (sel, items, value) => { for (const [v, text] of items) { const o = el('option', '', text); o.value = v; sel.append(o); } sel.value = value; };
+  fill($('#shade'), Object.entries(SHADES), S.shade);
+  fill($('#by'), Object.entries(META.classes).map(([k, v]) => [k, v.label]), S.by);
+  const axes = Object.entries(MEASURES).map(([k, v]) => [k, v.name]);
+  fill($('#ax'), axes, S.ax); fill($('#ay'), axes, S.ay);
+  fill($('#strip'), [[-1, 'nothing']].concat(META.strips.map((s, k) => [k, 'share of bases in ' + s])), S.strip);
+  $('#shade').onchange = (e) => { S.shade = e.target.value; setShade(); renderAll(); };
+  $('#by').onchange = (e) => { S.by = e.target.value; $('#filter').value = ''; drawTable(); };
+  const reaxis = () => { S.ax = $('#ax').value; S.ay = $('#ay').value; S.longer = $('#longer').checked; placeArr(); schedule(P.arr, true); };
+  $('#ax').onchange = reaxis; $('#ay').onchange = reaxis; $('#longer').onchange = reaxis;
+  $('#strip').onchange = (e) => { S.strip = +e.target.value; schedule(P.gen, true); };
+  $('#filter').oninput = drawTable;
+  $('#go').onclick = find;
+  $('#find').onkeydown = (e) => { if (e.key === 'Enter') find(); };
+  $('#reset').onclick = () => { for (const k in P) P[k].kind === 'gen' ? fitGen(P[k]) : fitScatter(P[k]); renderAll(); };
+  for (const b of document.querySelectorAll('.zoom button')) b.onclick = () => { const p = P[b.parentElement.dataset.for]; zoomBy(p, +b.dataset.z, p.cw / 2, p.ch / 2); };
+  if ($('#elements-filter')) { $('#elements-filter').oninput = drawElements; $('#elements-all').onchange = drawElements; }
+  if ($('#long-all')) $('#long-all').onchange = drawLong;
+  const demo = () => fetch('data/placed.demo.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(showPlaced)
+    .catch((e) => alert('The demonstration could not be fetched: ' + e.message));
+  if ($('#placed-demo')) $('#placed-demo').onclick = () => demo().then(() => $('#chips').scrollIntoView({behavior: 'smooth', block: 'start'}));
+  if ($('#placed-clear')) $('#placed-clear').onclick = clearPlaced;
+  if ($('#placed-file')) $('#placed-file').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    file.text().then((text) => showPlaced(JSON.parse(text))).catch(() => alert('This file could not be read as what place.py --json writes.'));
+  };
+  if (location.hash === '#placed=demo') demo();
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-show]');
+    if (!b) return;
+    e.preventDefault();
+    const [col, k] = b.dataset.show.split(':');
+    const chip = classChip(col, +k);
+    if (!S.chips.some((c) => c.key === chip.key)) addChip(chip);
+    $('#chips').scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+  let resizing = null;
+  addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { for (const k in P) if (sizeCanvas(P[k])) { P[k].kind === 'gen' ? fitGen(P[k]) : fitScatter(P[k]); } renderAll(); }, 120); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readInk(); drawChips(); drawTable(); drawElements(); renderAll(); });
+  addEventListener('hashchange', fromHash);
+
+  placeArr(); setShade(); drawChips(); drawTable(); showDetail(); drawElements(); drawLong(); renderAll();
+  fromHash();
+  // the sequences of the units come last: the maps do not wait for them
+  Promise.all(['useq', 'uoff'].map(async (k) => { C[k] = await fetchCol(k); })).then(() => { UNITS = true; showDetail(); drawSummary(); });
+}
+main().catch((e) => { const note = $('#loading') || document.body.appendChild(el('div')); note.id = 'loading'; note.textContent = 'This page could not fetch its data: ' + e.message; console.error(e); });
+</script>
+</body>
+</html>

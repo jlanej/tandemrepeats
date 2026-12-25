@@ -1,68 +1,68 @@
 sequence arrays before    after     same    went   came Mb in arrays before    after went and not 9/10 inside the new
-chr1            90,950   89,062   87,771   3,179  1,291               26.22    27.97                                9
-chr2            61,508   61,190   60,975     533    215               10.09    10.09                                6
-chr3            47,962   47,877   47,821     141     56               10.25    10.26                                1
-chr4            46,070   46,000   45,936     134     64               10.16    10.16                                2
-chr5            43,446   43,378   43,318     128     60                9.27     9.27                                1
-chr6            42,193   42,135   42,083     110     52                7.83     7.83                                6
-chr7            45,205   45,049   44,924     281    125               11.14    11.15                                4
-chrX            40,027   39,929   39,848     179     81                8.47     8.48                                2
-chr9            33,058   32,276   32,085     973    191               34.22    34.24                                2
-chr8            37,257   37,192   37,132     125     60                6.90     6.90                                3
-chr11           33,524   33,463   33,411     113     52                8.42     8.43                                1
-chr10           36,224   36,152   36,090     134     62                8.30     8.31                                1
-chr12           36,395   36,340   36,289     106     51                8.01     8.02                                1
-chr13           33,160   32,892   32,658     502    234               13.40    14.33                                0
-chr14           27,825   27,707   27,629     196     78               10.31    10.32                                2
-chr15           29,204   28,966   28,844     360    122               16.01    16.26                                0
-chr16           42,117   40,242   39,332   2,785    910               18.58    19.56                               15
-chr17           27,903   27,858   27,822      81     36                9.45     9.45                                0
-chr18           19,067   19,034   19,008      59     26                7.57     7.57                                1
-chr20           18,568   18,522   18,481      87     41                7.60     7.61                                0
-chrY            47,937   47,316   46,924   1,013    392               33.08    33.12                               33
-chr19           27,382   27,321   27,269     113     52               11.38    11.39                                2
-chr22           19,123   18,869   18,735     388    134               13.16    13.17                                3
-chr21           16,810   16,683   16,592     218     91                6.73     6.73                                0
-all            902,915  895,453  890,977  11,938  4,476              306.57   310.61                               95
+chr1            89,062   89,378   88,660     402    718               27.97    28.00                               38
+chr2            61,190   61,244   60,862     328    382               10.09    10.12                               29
+chr3            47,877   48,024   47,831      46    193               10.26    10.45                                8
+chr4            46,000   46,149   45,955      45    194               10.16    10.31                               17
+chr5            43,378   43,499   43,331      47    168                9.27     9.28                                9
+chr6            42,135   42,226   42,080      55    146                7.83     7.84                               17
+chr7            45,049   45,137   44,900     149    237               11.15    11.16                               20
+chrX            39,929   40,032   39,852      77    180                8.48     8.49                               14
+chr9            32,276   32,382   32,220      56    162               34.24    35.09                               10
+chr8            37,192   37,279   37,144      48    135                6.90     6.91                               13
+chr11           33,463   33,566   33,425      38    141                8.43     8.44                                9
+chr10           36,152   36,257   36,097      55    160                8.31     8.32                                8
+chr12           36,340   36,444   36,307      33    137                8.02     8.03                                9
+chr13           32,892   33,132   32,769     123    363               14.33    14.35                               10
+chr14           27,707   27,805   27,671      36    134               10.32    10.42                               11
+chr15           28,966   29,078   28,785     181    293               16.26    16.29                               10
+chr16           40,242   39,943   38,889   1,353  1,054               19.56    19.74                               32
+chr17           27,858   27,931   27,812      46    119                9.45     9.46                               11
+chr18           19,034   19,073   19,005      29     68                7.57     7.58                                8
+chr20           18,522   18,575   18,499      23     76                7.61     7.61                               10
+chrY            47,316   47,536   46,979     337    557               33.12    33.14                                9
+chr19           27,321   27,418   27,279      42    139               11.39    11.40                                4
+chr22           18,869   19,004   18,635     234    369               13.17    13.18                               10
+chr21           16,683   16,776   16,649      34    127                6.73     6.74                                6
+all            895,453  897,888  891,636   3,817  6,252              310.61   312.33                              322
 
-arrays that went and are not nine tenths inside the new arrays: 95 (16,130 bases; 24 sharp)
-   chr6:171543224-171545430 2,207 bp unit 608 85.3% sharp covered now 88%  .
-   chr22:19100332-19102279 1,948 bp unit 460 80.4% loose covered now 54%  .
-   chr9:77560505-77562154 1,650 bp unit 10 81.2% sharp covered now 61%  looser copies reach 77560495-77562154
-   chr6:126576953-126577788 836 bp unit 211 84.9% sharp covered now 81%  looser copies reach 126576702-126577792
-   chr18:22459805-22460486 682 bp unit 270 84.1% loose covered now 82%  .
-   chr19:56722263-56722583 321 bp unit 74 85.0% sharp covered now 87%  .
-   chr7:52350034-52350318 285 bp unit 143 90.6% sharp covered now 85%  .
-   chr2:223256974-223257244 271 bp unit 80 85.6% sharp covered now 85%  looser copies reach 223256930-223257244
-   chr2:88226748-88227000 253 bp unit 70 83.6% loose covered now 82%  .
-   chr14:88678908-88679152 245 bp unit 64 86.9% loose covered now 88%  .
-   chr6:126576953-126577192 240 bp unit 77 87.4% sharp covered now 68%  also repeats every 37; looser copies reach 1265767
-   chr16:44203339-44203576 238 bp unit 23 84.5% loose covered now 89%  .
-   chr16:47861405-47861642 238 bp unit 23 84.5% loose covered now 89%  .
-   chr16:44576331-44576564 234 bp unit 23 84.2% loose covered now 89%  .
-   chr1:4864300-4864529 230 bp unit 75 82.1% loose covered now 84%  .
+arrays that went and are not nine tenths inside the new arrays: 322 (85,998 bases; 7 sharp)
+   chr22:7037471-7043865 6,395 bp unit 460 70.4% loose covered now 72%  .
+   chrY:55959110-55964690 5,581 bp unit 582 72.2% loose covered now 69%  may run further
+   chr22:7086008-7090015 4,008 bp unit 490 72.8% loose covered now 78%  .
+   chr14:3634735-3638679 3,945 bp unit 472 73.1% loose covered now 78%  .
+   chr1:32125496-32127320 1,825 bp unit 318 75.1% loose covered now 77%  .
+   chr20:25740489-25742110 1,622 bp unit 504 82.7% loose covered now 77%  .
+   chr16:41078954-41080521 1,568 bp unit 24 78.3% loose covered now 90%  .
+   chr16:38435765-38436775 1,011 bp unit 70 79.8% loose covered now 81%  also repeats every 35
+   chr17:47765140-47766098 959 bp unit 84 78.2% loose covered now 90%  .
+   chr1:134414986-134415919 934 bp unit 26 83.0% loose covered now 82%  .
+   chr16:50562368-50563241 874 bp unit 25 84.4% sharp covered now 78%  .
+   chr1:3882456-3883317 862 bp unit 273 81.8% loose covered now 86%  .
+   chr16:37923917-37924649 733 bp unit 23 82.9% loose covered now 85%  .
+   chr12:53513534-53514196 663 bp unit 292 80.8% loose covered now 17%  .
+   chrY:18299570-18300214 645 bp unit 166 78.2% loose covered now 82%  .
 
-new arrays by size: {'under 1 kb': 2045, '100 kb-1 Mb': 163, '1-10 kb': 1978, '10-100 kb': 279, '1 Mb or more': 11}
+new arrays by size: {'under 1 kb': 5594, '1-10 kb': 576, '10-100 kb': 61, '100 kb-1 Mb': 21}
 the 20 largest new arrays
-   chr18:15,961,854-20,197,530  4,235,677 bp  unit 338  91.3%  sharp  long: joined from 11 pieces, unit and units from the longest
-   chr19:25,801,750-29,770,420  3,968,671 bp  unit 340  98.0%  sharp  long: joined from 10 pieces, unit and units from the longest
-   chr17:23,738,790-27,415,605  3,676,816 bp  unit 171  85.8%  sharp  long: joined from 9 pieces, unit and units from the longest
-   chr11:51,015,941-54,483,676  3,467,736 bp  unit 850  98.8%  sharp  long: joined from 9 pieces, unit and units from the longest; also repe
-   chr7:60,411,261-63,741,619  3,330,359 bp  unit 340  94.3%  sharp  long: joined from 17 pieces, unit and units from the longest; looser c
-   chr12:34,585,214-37,221,401  2,636,188 bp  unit 340  92.8%  sharp  long: joined from 8 pieces, unit and units from the longest
-   chr1:121,796,056-124,130,517  2,334,462 bp  unit 340  95.8%  sharp  long: joined from 16 pieces, unit and units from the longest
-   chr20:26,925,601-29,064,880  2,139,280 bp  unit 338  91.3%  sharp  long: joined from 9 pieces, unit and units from the longest
-   chr2:92,299,236-94,008,899  1,709,664 bp  unit 338  93.0%  sharp  long: joined from 6 pieces, unit and units from the longest
-   chr13:15,962,194-17,515,815  1,553,622 bp  unit 1190  97.3%  sharp  long: joined from 6 pieces, unit and units from the longest
-   chr3:93,019,479-94,187,950  1,168,472 bp  unit 42  89.1%  sharp  long: joined from 4 pieces, unit and units from the longest
-   chr20:32,026,350-32,969,587  943,238 bp  unit 5  84.0%  sharp  long: joined from 6 pieces, unit and units from the longest; looser co
-   chr1:138,289,377-139,231,674  942,298 bp  unit 75  83.9%  sharp  long: joined from 2 pieces, unit and units from the longest; also repe
-   chr9:50,069,205-50,885,246  816,042 bp  unit 5  84.2%  sharp  long: joined from 4 pieces, unit and units from the longest; looser co
-   chr1:131,631,381-132,414,750  783,370 bp  unit 23  83.5%  sharp  long: joined from 24 pieces, unit and units from the longest; looser c
-   chr9:51,078,595-51,830,525  751,931 bp  unit 5  84.4%  sharp  long: joined from 5 pieces, unit and units from the longest; looser co
-   chr9:68,570,094-69,286,032  715,939 bp  unit 5  84.6%  sharp  long: joined from 4 pieces, unit and units from the longest; looser co
-   chr9:49,067,247-49,755,553  688,307 bp  unit 5  84.1%  sharp  long: joined from 5 pieces, unit and units from the longest; looser co
-   chr4:49,705,157-50,385,696  680,540 bp  unit 1191  91.5%  sharp  long: joined from 4 pieces, unit and units from the longest; also repe
-   chr22:1,249,615-1,884,116  634,502 bp  unit 1906  98.6%  sharp  long: joined from 2 pieces, unit and units from the longest; also repe
-before: arrays of 100 kb or more 329; 1 Mb or more 23; 5 Mb or more 0; the largest 3,875,461
-after: arrays of 100 kb or more 362; 1 Mb or more 24; 5 Mb or more 0; the largest 4,235,677
+   chr1:138,288,166-139,231,674  943,509 bp  unit 75  83.9%  sharp  long: joined from 3 pieces, unit and units from the longest; also repe
+   chr4:49,767,613-50,385,696  618,084 bp  unit 1191  91.0%  sharp  long: joined from 3 pieces, unit and units from the longest; also repe
+   chr9:46,667,632-47,134,046  466,415 bp  unit 1192  91.5%  sharp  long: unit and units from 4,000 bases in the middle; may run further; 
+   chr9:44,901,879-45,308,508  406,630 bp  unit 172  86.8%  sharp  long: joined from 3 pieces, unit and units from the longest; also repe
+   chr16:44,994,871-45,360,366  365,496 bp  unit 26  82.7%  sharp  long: joined from 3 pieces, unit and units from the longest; also repe
+   chr3:91,810,502-92,106,161  295,660 bp  unit 1021  89.1%  sharp  long: unit and units from 4,000 bases in the middle; may run further; 
+   chr16:40,667,518-40,931,191  263,674 bp  unit 26  81.6%  sharp  long: joined from 6 pieces, unit and units from the longest; also repe
+   chr15:7,835,540-8,066,445  230,906 bp  unit 5  81.4%  sharp  looser copies reach 7835327-8066532
+   chr9:45,995,363-46,215,618  220,256 bp  unit 680  91.5%  sharp  long: unit and units from 4,000 bases in the middle; may run further; 
+   chr13:2,800,462-3,011,180  210,719 bp  unit 42  89.5%  sharp  long: joined from 2 pieces, unit and units from the longest
+   chrY:12,389,629-12,599,462  209,834 bp  unit 5  79.2%  sharp  looser copies reach 12389599-12599668
+   chr4:54,203,924-54,388,160  184,237 bp  unit 849  89.3%  sharp  long: unit and units from 4,000 bases in the middle; may run further
+   chr16:44,195,973-44,375,991  180,019 bp  unit 72  82.9%  sharp  long: joined from 11 pieces, unit and units from the longest; also rep
+   chr2:91,221,671-91,385,432  163,762 bp  unit 26  83.1%  sharp  also repeats every 5; looser copies reach 91221651-91385432
+   chr17:23,520,114-23,675,293  155,180 bp  unit 1186  92.9%  sharp  long: joined from 2 pieces, unit and units from the longest; also repe
+   chr15:8,112,303-8,264,148  151,846 bp  unit 5  81.4%  sharp  looser copies reach 8112299-8264178
+   chr1:137,598,713-137,748,435  149,723 bp  unit 49  83.6%  sharp  may run further; also repeats every 10; looser copies reach 137598682-
+   chr16:47,705,519-47,853,962  148,444 bp  unit 72  83.0%  sharp  long: joined from 3 pieces, unit and units from the longest; also repe
+   chr14:7,404,670-7,530,856  126,187 bp  unit 171  88.9%  sharp  long: unit and units from 4,000 bases in the middle; also repeats ever
+   chr16:43,631,343-43,732,978  101,636 bp  unit 23  81.0%  sharp  .
+before: arrays of 100 kb or more 362; 1 Mb or more 24; 5 Mb or more 0; the largest 4,235,677
+after: arrays of 100 kb or more 370; 1 Mb or more 24; 5 Mb or more 0; the largest 4,235,677

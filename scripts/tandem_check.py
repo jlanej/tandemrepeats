@@ -200,6 +200,42 @@ def check_long():
          len(calls) == 2 and all(c['period'] == 340 for c in calls) and abs(calls[0]['end'] - turn) <= 340 and abs(calls[1]['start'] - turn) <= 340)
 
 
+def check_part():
+    """A made-up array in which a shorter unit reads better over a small part: the array must not be given up to that part."""
+    print('\nA made-up array of unit 120 in which a 30-base part of the unit reads better over 2,490 bases')
+    rng = random.Random(120)
+
+    def other(base):
+        return rng.choice([x for x in 'ACGT' if x != base])
+
+    def copies(unit, n, wear=0.10):
+        return ''.join(other(c) if rng.random() < wear else c for _ in range(n) for c in unit)
+
+    def flank():
+        return ''.join(rng.choice('ACGT') for _ in range(3000))
+
+    part = ''.join(rng.choice('ACGT') for _ in range(30))
+    # the unit: four 30-base parts, each two thirds like the first, with no eight bases in a row shared between them
+    unit = part + ''.join(''.join(other(c) if i % 3 == k else c for i, c in enumerate(part)) for k in range(3))
+    # the same four parts with only every eighth base changed: from part to part seven bases in a row match, never eight
+    near = part + ''.join(''.join(other(c) if i % 8 == 2 * k + 1 else c for i, c in enumerate(part)) for k in range(3))
+    # over these 2,490 bases the 30-base part explains more per base than the 120-base unit does over the whole array,
+    # so by the rules for two readings of one stretch it wins, although it reads a thirtieth of the array
+    inner = near * 10 + part * 3 + near * 10
+    array = copies(unit, 130) + inner + copies(unit, 450)
+    seq = flank() + array + flank()
+    calls = T.find_arrays(seq)
+    whole = [c for c in calls if c['end'] - c['start'] > 0.9 * len(array)]
+    need('it is one array of unit 120 from end to end, not given up to the reading of that part',
+         len(whole) == 1 and whole[0]['period'] == 120 and abs(whole[0]['start'] - 3000) <= 120
+         and abs(whole[0]['end'] - 3000 - len(array)) <= 120)
+    held = bytearray(len(seq))
+    for c in calls:
+        held[c['start']:c['end']] = b'\x01' * (c['end'] - c['start'])
+    bare = len(array) - sum(held[3000:3000 + len(array)])
+    need(f'no more than one unit of it lies outside every array (it is {bare} bases)', bare <= 120)
+
+
 # ------------------------------------------------------------ chromosome 21 against TRF
 
 def arrays_for(fasta, out, max_period=T.MAX_PERIOD):
@@ -446,6 +482,7 @@ def main():
         check_col18a1()
         check_dip2a()
         check_long()
+        check_part()
     if args.genes:
         check_genes(args.genes)
     if args.chr21:

@@ -28,6 +28,11 @@ its ends from its seed. Two arrays of one family that touch are then made one
 where a window on the join reads as one array, so that a repeat of megabases
 is one array and not several end to end.
 
+Where two arrays are two readings of the same bases, one is kept. A reading
+of only a part of an array can win that way, so when the seeds are used up
+every array that gave way is looked at again: if most of it is then in no
+array it is put back, and the shorter reading stands beside it.
+
 Coordinates in the output are 1-based and inclusive.
 Python 3.10 or later, standard library only. The alignment loop is also in
 tandem_core.c, beside this file, which is compiled with the system's C
@@ -52,6 +57,7 @@ import sys
 import tempfile
 import time
 from array import array
+from bisect import bisect_right
 from collections import Counter, deque
 from itertools import accumulate
 from math import ceil, floor
@@ -769,6 +775,36 @@ def accept(call):
             and call['copies'] >= MIN_COPIES)
 
 
+def contest(call, c, spare_longer=False):
+    """Which of two arrays is kept, by the rules of rivals(): (the winner, whether the two have the same unit, how the units relate).
+
+    The winner is None when the two are not rivals and both stand.
+    """
+    size = call['end'] - call['start']
+    over = min(call['end'], c['end']) - max(call['start'], c['start'])
+    other = c['end'] - c['start']
+    if over < 0.6 * min(size, other):
+        return None, False, None
+    small, big = (call, c) if size <= other else (c, call)
+    if (small['period'] < big['period'] and small['end'] - small['start'] <= 2 * big['period']
+            and 2 * (small['end'] - small['start']) <= big['end'] - big['start']):
+        return None, False, None             # a small repeat within one or two units of a much longer array
+    kin = related(call['period'], c) or related(c['period'], call)
+    same = kin == 'same' or related(c['period'], call) == 'same'
+    if same:
+        # the same array found again: the first stands, unless this one reaches a tenth further.
+        # A loose reading never displaces a sharp one.
+        winner = call if size > 1.1 * other and (call['sharp'] or not c['sharp']) else c
+    elif kin:
+        short, long_ = (call, c) if call['period'] <= c['period'] else (c, call)
+        winner = short if short['gain'] * SET_GAIN >= long_['gain'] else long_
+    else:
+        winner = call if call['gain'] > c['gain'] else c
+    if spare_longer and winner is small and not same and 2 * over <= big['end'] - big['start']:
+        return None, False, None
+    return winner, same, kin
+
+
 def rivals(call, calls, spare_longer=False):
     """Whether a new array stands beside those already found, and which of them it replaces.
 
@@ -779,34 +815,17 @@ def rivals(call, calls, spare_longer=False):
     another the shorter unit is kept, unless the longer explains a fifth more:
     that is a set of units repeating far better than the units themselves.
 
-    With spare_longer, an array at least twice as long as the other is never
-    displaced by it: the shorter is then a repeat within the longer and stands
-    beside it. That is for arrays already settled which a later join has made
-    overlap. A seed still being settled is judged by the plain rules.
+    With spare_longer, an array is never displaced by one that shares half of
+    it or less: the shorter is then a repeat within the longer and stands
+    beside it. That is for arrays already settled. A seed still being settled
+    is judged by the plain rules, because a better reading often arrives in
+    pieces that take a poorer one apart between them, and find_arrays looks
+    again at what gave way once every seed has had its turn (look_again).
     """
-    size = call['end'] - call['start']
     beaten = []
     for c in calls:
-        over = min(call['end'], c['end']) - max(call['start'], c['start'])
-        other = c['end'] - c['start']
-        if over < 0.6 * min(size, other):
-            continue
-        small, big = (call, c) if size <= other else (c, call)
-        if (small['period'] < big['period'] and small['end'] - small['start'] <= 2 * big['period']
-                and 2 * (small['end'] - small['start']) <= big['end'] - big['start']):
-            continue                         # a small repeat within one or two units of a much longer array
-        kin = related(call['period'], c) or related(c['period'], call)
-        if kin == 'same' or related(c['period'], call) == 'same':
-            # the same array found again: the first stands, unless this one reaches a tenth further.
-            # A loose reading never displaces a sharp one.
-            winner = call if size > 1.1 * other and (call['sharp'] or not c['sharp']) else c
-        elif kin:
-            short, long_ = (call, c) if call['period'] <= c['period'] else (c, call)
-            winner = short if short['gain'] * SET_GAIN >= long_['gain'] else long_
-        else:
-            winner = call if call['gain'] > c['gain'] else c
-        if (spare_longer and winner is small and kin != 'same' and related(c['period'], call) != 'same'
-                and 2 * (small['end'] - small['start']) <= big['end'] - big['start']):
+        winner, _, kin = contest(call, c, spare_longer)
+        if winner is None:
             continue
         if winner is c:
             if kin == 'divisor' or related(call['period'], c) == 'divisor':
@@ -864,6 +883,69 @@ def explained(seq, lo, hi, d, density, calls, k=K):
     return False
 
 
+def merged(spans):
+    """The same bases as spans cover, as sorted stretches that do not touch: two lists, their starts and their ends."""
+    starts, ends = [], []
+    for s, e in sorted(spans):
+        if ends and s <= ends[-1]:
+            ends[-1] = max(ends[-1], e)
+        else:
+            starts.append(s)
+            ends.append(e)
+    return starts, ends
+
+
+def unread(lo, hi, starts, ends):
+    """The stretches of lo..hi that lie in none of the merged stretches."""
+    out, at = [], lo
+    i = bisect_right(ends, lo)
+    while i < len(starts) and starts[i] < hi:
+        if starts[i] > at:
+            out.append((at, starts[i]))
+        at = ends[i]
+        i += 1
+    if at < hi:
+        out.append((at, hi))
+    return out
+
+
+def look_again(seq, calls, gone, k=K, max_period=MAX_PERIOD):
+    """See that nothing which was settled is left unread. Returns seeds for what still is.
+
+    By the rules of rivals() a reading of part of an array can win against the
+    whole of it, and an array can be turned away by one that lies inside it.
+    Often that is right: the better reading arrives in pieces, and between
+    them they cover what the poorer one covered. When they do not, a stretch
+    that was read as an array is left in none. So when every seed has had its
+    turn, each array that gave way to another unit (gone, in the order they
+    went) is looked at again. If most of it is in no array, it is put back
+    whole, and what lies inside it stands beside it. If it once stood and the
+    arrays that stand hold half of it or more, the stretches of it that are in
+    no array are seeded again at its own offset, as what a seed covers beyond
+    its array is.
+    """
+    if not gone:
+        return []
+    starts, ends = merged((c['start'], c['end']) for c in calls)
+    again = []
+    for x, stood in gone:
+        lo, hi = x['start'], x['end']
+        bare = unread(lo, hi, starts, ends)
+        if 2 * sum(b - a for a, b in bare) > hi - lo:
+            x['back'] = True
+            calls.append(x)
+            starts, ends = merged(list(zip(starts, ends)) + [(lo, hi)])
+        elif stood:
+            again.extend((x0, x1, x['seed'], x['sharp']) for x0, x1 in bare)
+    out = []
+    for x0, x1, d, sharp in again:
+        for y0, y1 in unread(x0, x1, starts, ends):         # an array put back since may hold it now
+            if y1 - y0 >= max(25, d + k):
+                for cov, dd, a, b in seeds(seq[y0:y1], k, max_period, lags=[d]):
+                    out.append((-cov / dd, dd, cov, a + y0, b + y0, 'sharp' if sharp else True))
+    return out
+
+
 def find_arrays(seq, k=K, max_period=MAX_PERIOD, cands=None):
     """All tandem arrays in seq, as a list of dicts sorted by start (0-based, end exclusive).
 
@@ -873,7 +955,9 @@ def find_arrays(seq, k=K, max_period=MAX_PERIOD, cands=None):
     that yield none are then tried again for loose arrays in what is left.
     A seed is aligned with only the longer arrays beside it as fences. If the
     result collides with an array already found, it is aligned once more with
-    every neighbour as a fence.
+    every neighbour as a fence. When the seeds of a round are used up, what
+    gave way in it is looked at again, so that no stretch which was read as an
+    array is left in none (look_again).
     """
     seq = seq.upper()
     n = len(seq)
@@ -886,57 +970,73 @@ def find_arrays(seq, k=K, max_period=MAX_PERIOD, cands=None):
         heapq.heapify(heap)
         budget = 20 * len(heap) + 1000
         spent = []      # what alignments in this round came to, kept or not: no need to repeat them
-        while heap and budget:
-            budget -= 1
-            item = heapq.heappop(heap)
-            _, d, cov, a, b, leftover = item
-            lo, hi = a, b + d + 1
-            if explained(seq, lo, hi, d, cov / (b - a + 1), calls, k):
-                continue
-            if any(min(hi, x['end']) - max(lo, x['start']) >= 0.6 * (hi - lo) and tried(d, x) for x in spent):
-                if want == 'sharp':
-                    queue.append(item)
-                continue
-            done = False
-            for every in ((True,) if leftover or want == 'loose' else (False, True)):
-                left, right = fences(lo, hi, calls, n, every)
-                lo2, hi2 = max(lo, left), min(hi, right)
-                if hi2 - lo2 < d + k or right - left < MIN_COPIES * d:
-                    break                    # the room between the fences cannot hold two copies
-                long = (hi2 - lo2 + 4 * d) * d > CELLS
-                call = (refine_long if long else refine)(seq, lo2, hi2, d, left, right, want)
-                for c in calls:
-                    if min(hi, c['end']) - max(lo, c['start']) >= 0.6 * (hi - lo):
-                        c['challenged'] = c.get('challenged', 0) + 1
-                if call:
-                    spent.append(call)
-                if not call or not accept(call):
-                    break
-                call['matched'] = cov
-                keep, beaten = rivals(call, calls)
-                if keep and not every:
-                    for c in calls:
-                        over = min(call['end'], c['end']) - max(call['start'], c['start'])
-                        if 0 < over < 0.6 * min(call['end'] - call['start'], c['end'] - c['start']):
-                            keep = False
-                            break
-                if not keep:
-                    if not every:
-                        tight = fences(lo, hi, calls, n, True)
-                        if tight[0] <= call['start'] and call['end'] <= tight[1]:
-                            break            # every neighbour as a fence would change nothing
+        gone = []       # (array, whether it once stood): what rivals() turned away or displaced in this round
+        while True:
+            while heap and budget:
+                budget -= 1
+                item = heapq.heappop(heap)
+                _, d, cov, a, b, leftover = item
+                lo, hi = a, b + d + 1
+                if explained(seq, lo, hi, d, cov / (b - a + 1), calls, k):
                     continue
-                calls = [c for c in calls if not any(c is x for x in beaten)]
-                calls.append(call)
-                done = True
-                # what the seed covered beyond the array may be another array at the same offset
-                for x0, x1 in ((lo2, call['start']), (call['end'], hi2)):
-                    if x1 - x0 >= max(25, d + k):
-                        for cov2, dd, aa, bb in seeds(seq[x0:x1], k, max_period, lags=[d]):
-                            heapq.heappush(heap, (-cov2 / dd, dd, cov2, aa + x0, bb + x0, True))
+                # what is left of a sharp array is read as sharp in either round; if that yields none, loose in the second
+                reading = 'sharp' if leftover == 'sharp' else want
+                later = item[:5] + (bool(leftover),)
+                if any(min(hi, x['end']) - max(lo, x['start']) >= 0.6 * (hi - lo) and tried(d, x) for x in spent):
+                    if want == 'sharp':
+                        queue.append(later)
+                    continue
+                done = False
+                for every in ((True,) if leftover or want == 'loose' else (False, True)):
+                    left, right = fences(lo, hi, calls, n, every)
+                    lo2, hi2 = max(lo, left), min(hi, right)
+                    if hi2 - lo2 < d + k or right - left < MIN_COPIES * d:
+                        break                    # the room between the fences cannot hold two copies
+                    long = (hi2 - lo2 + 4 * d) * d > CELLS
+                    call = (refine_long if long else refine)(seq, lo2, hi2, d, left, right, reading)
+                    for c in calls:
+                        if min(hi, c['end']) - max(lo, c['start']) >= 0.6 * (hi - lo):
+                            c['challenged'] = c.get('challenged', 0) + 1
+                    if call:
+                        spent.append(call)
+                    if not call or not accept(call):
+                        break
+                    call['matched'] = cov
+                    keep, beaten = rivals(call, calls)
+                    if not keep:
+                        by = next((r for r in (contest(call, c) for c in calls) if r[0] is not None and r[0] is not call), None)
+                        if by and not by[1]:
+                            gone.append((call, False))       # turned away by an array with another unit
+                    if keep and not every:
+                        for c in calls:
+                            over = min(call['end'], c['end']) - max(call['start'], c['start'])
+                            if 0 < over < 0.6 * min(call['end'] - call['start'], c['end'] - c['start']):
+                                keep = False
+                                break
+                    if not keep:
+                        if not every:
+                            tight = fences(lo, hi, calls, n, True)
+                            if tight[0] <= call['start'] and call['end'] <= tight[1]:
+                                break            # every neighbour as a fence would change nothing
+                        continue
+                    gone.extend((x, True) for x in beaten if not contest(call, x)[1])
+                    calls = [c for c in calls if not any(c is x for x in beaten)]
+                    calls.append(call)
+                    done = True
+                    # what the seed covered beyond the array may be another array at the same offset
+                    for x0, x1 in ((lo2, call['start']), (call['end'], hi2)):
+                        if x1 - x0 >= max(25, d + k):
+                            for cov2, dd, aa, bb in seeds(seq[x0:x1], k, max_period, lags=[d]):
+                                heapq.heappush(heap, (-cov2 / dd, dd, cov2, aa + x0, bb + x0, True))
+                    break
+                if not done and want == 'sharp':
+                    queue.append(later)
+            # every seed has had its turn: put back, or seed again, what gave way and is now in no array
+            heap = look_again(seq, calls, gone, k, max_period)
+            gone, spent = [], []
+            if not heap or not budget:
                 break
-            if not done and want == 'sharp':
-                queue.append(item)
+            heapq.heapify(heap)
     # an array made longer by a join may now be a second reading of what another array covers
     return weed(stitch(seq, calls))
 
@@ -1061,8 +1161,10 @@ def stitch(seq, calls):
                 continue                     # inside c, far beyond it, or lapping far over it: not its continuation
             if c['sharp'] != call['sharp']:
                 continue                     # looser copies beside a sharp array stay apart: its bounds are the strict ones
-            if gap > 0 and 2 * sum(max(0, min(x['end'], call['start']) - max(x['start'], c['end'])) for x in live if x is not c) > gap:
-                continue                     # another array lies between the two: they are not one array broken by chance
+            if gap > 0 and 2 * sum(max(0, min(x['end'], call['start']) - max(x['start'], c['end']))
+                                   for x in live if x is not c and not x.get('back')) > gap:
+                continue                     # another array lies between the two: they are not one array broken by chance.
+                #                              One that look_again put back does not count: it is there because the bases were unread
             if same_family(c, call) and reads_on(seq, c, call) and unite(seq, c, call):
                 done = True
                 break

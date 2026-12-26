@@ -19,13 +19,14 @@
   <label>List to pick highlights from
     <select id="by"></select>
   </label>
-  <label>Find a unit or a place
-    <input type="text" id="find" placeholder="AATGG   or   chr9:44,000,000-48,000,000" spellcheck="false">
+  <label>Find or place a unit, or find a place
+    <input type="text" id="find" placeholder="AATGG,  CAGCAGCAG  or  chr9:44,000,000-48,000,000" spellcheck="false">
   </label>
-  <button id="go">Highlight it</button>
+  <button id="go">Go</button>
   <button id="reset">Reset the views</button>
   <span class="scale" id="scale"></span>
 </div>
+<div class="dim" id="find-status" hidden></div>
 <div class="chips" id="chips"></div>
 
 <div id="loading">Fetching 897,888 arrays…</div>
@@ -33,12 +34,12 @@
 <div class="top">
   <figure class="card">
     <div class="title">What the unit is made of</div>
-    <div class="sub">One dot is one array found by <code>tandem.py</code>. Arrays whose units read alike, base against base, lie together; arrays with one and the same unit form a disc, larger the more arrays share it.</div>
+    <div class="sub">One mark is one distinct unit of the arrays that <code>tandem.py</code> found. A unit that many arrays have gets a slightly larger mark; the scale is in the corner. Units that read alike, base against base, lie together.</div>
     <div class="stage"><canvas id="c-unit"></canvas><div class="zoom" data-for="unit"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
-    <figcaption>Drag to move. To zoom, pinch, or hold Ctrl (⌘ on a Mac) and scroll, or use + and −; double-click to reset. Hold Shift and draw a loop to highlight what is inside. How far apart two islands are means nothing; only who is next to whom does.</figcaption>
+    <figcaption>Point at a mark to read its unit and how many arrays have it; click to keep it, and to go on to those arrays. Drag to move. To zoom, pinch, or hold Ctrl (⌘ on a Mac) and scroll, or use + and −; double-click to reset. Hold Shift and draw a loop to highlight what is inside. How far apart two islands are means nothing; only who is next to whom does.</figcaption>
   </figure>
   <div class="side">
-    <div class="card detail" id="detail"><h3>One array</h3><div class="dim">Point at a dot to read it. Click to keep it here.</div></div>
+    <div class="card detail" id="detail"><h3>One unit, or one array</h3><div class="dim">Point at a mark or a dot to read it. Click to keep it here.</div></div>
     <div class="card">
       <h3 id="tabletitle">Groups</h3>
       <div class="dim" style="font-size:12.5px;margin-bottom:6px">Click a row to highlight it in all three views, up to three at a time. Click a column head to sort by it. Mb counts each base once.</div>
@@ -50,7 +51,7 @@
 <div class="bottom">
   <figure class="card">
     <div class="title">How the array is built</div>
-    <div class="sub">The same dots, placed by two things measured on each array:
+    <div class="sub">Here one dot is one array, placed by two things measured on it:
       <select id="ax"></select> across, <select id="ay"></select> up.
       <label class="inline"><input type="checkbox" id="longer" checked> with the longer units, as rings</label></div>
     <div class="stage"><canvas id="c-arr"></canvas><div class="zoom" data-for="arr"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
@@ -68,7 +69,7 @@
 
 <h2 id="shows">What the map shows</h2>
 <p class="dim">Click a family's name to highlight it on the maps. Its counts and three of its arrays drawn base by base are on <a href="families.html">the families page</a>.</p><ul>
-<li><b>Few units, many arrays.</b> The 897,888 arrays have 339,661 distinct units once a unit's starting base and strand are set aside. 576,924 arrays (64%) share their unit with another array, and 387,761 (43%) have one of only 366 units of 6 bases or under: the large discs on the first map.</li>
+<li><b>Few units, many arrays.</b> The 897,888 arrays have 339,661 distinct units once a unit's starting base and strand are set aside. 576,924 arrays (64%) share their unit with another array, and 387,761 (43%) have one of only 366 units of 6 bases or under: 11 of the 12 units that the first map names are among them. The first map therefore has one mark for each unit, not one for each array: a mark stands for all the arrays that have its unit, and pointing at it says how many.</li>
 <li><b>Families.</b> Every unit was laid base against base along its 30 nearest units by word make-up, 8,736,056 pairs, which gives each pair a number for how alike the two are: two units that differ in one base in five are 0.8 alike, and two unrelated units about 0.5 (<a href="#made">how it is measured</a>). Pairs 0.8 alike or more are linked, 2,738,477 links, and a family is a community of that graph of links: units with many links among themselves and few to the rest. That gives 4,868 families; 67 hold 100 distinct units or more and 233 hold 10 or more. A family is not everything its units are linked to: 131,381 links (4.8%) join two families, and a family's card names the families most linked to it. 93,431 units have no link, and the 95,024 arrays with such a unit are in no family.</li>
 <li><b>The largest families.</b> By arrays: <a href="families.html#fam-1" data-show="fam:1">poly-A and A-rich</a>, 145,737; <a href="families.html#fam-2" data-show="fam:2">AAAT, AAT and other A-and-T units</a>, 107,361; <a href="families.html#fam-3" data-show="fam:3">AC</a>, 94,286; <a href="families.html#fam-4" data-show="fam:4">AG, and runs of A that end in G</a>, 68,272; <a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a>, 51,637. By bases, each base counted once: <a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a>, 91.3 Mb; <a href="families.html#fam-24" data-show="fam:24">alpha satellite</a>, 79.4 Mb; <a href="families.html#fam-12" data-show="fam:12">Alu: a whole element as the unit</a>, 15.0 Mb; <a href="families.html#fam-72" data-show="fam:72">HSat1A</a>, 13.3 Mb; <a href="families.html#fam-7" data-show="fam:7">AACTATATAATATATTATATAT and other AT-rich units</a>, 8.09 Mb. The two lists share little, so a family is described when it is among the 50 with most arrays or the 30 with most bases, or was named by hand: 61 families, which hold 782,339 arrays (87%). The other 4,807 families hold 20,525 arrays and 7.12 Mb between them, the largest 0.45 Mb.</li>
 <li><b>The large satellites come out of the sequence alone.</b> The centromere satellite annotation of T2T-CHM13 was made by other people with other methods and took no part here. Starting from it: of the 70.3 Mb it has as alpha satellite in higher-order repeats, 99.9% lies inside arrays, 70.3 Mb of it in the family <a href="families.html#fam-24" data-show="fam:24">alpha satellite</a>; of the 69.3 Mb it has as HSat3, 99.8% lies inside arrays, 62.5 Mb of it in the family <a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a>; of the 28.7 Mb it has as HSat2, 99.8% lies inside arrays, 28.6 Mb of it in the family <a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a>; of the 13.4 Mb it has as HSat1A, 100.0% lies inside arrays, 13.3 Mb of it in the family <a href="families.html#fam-72" data-show="fam:72">HSat1A</a>. Two methods agree there. They differ for HSat1B, alpha satellite as single monomers, ribosomal DNA, other centromeric satellites, beta satellite, alpha satellite in diverged higher-order repeats and gamma satellite, and <a href="#satellites">what the sequence shows where they differ</a> is set out below.</li>
@@ -139,14 +140,19 @@ In about half of these the other part of the cut Alu can be seen on the far side
 </table></div>
 <p>Laid against itself it shows no repeat at any shift up to 10,000 bases, and <code>tandem.py</code> given the stretch alone reports no array. Tandem Repeats Finder and these two tests read it differently, and the sequence is what there is to go by.</p>
 <h2 id="place">Placing a new sequence</h2>
-<p>The map places an array by its unit alone, so sequence it has never seen can be placed on it by the same steps: a read, a contig, an insertion, a whole assembly. <code>scripts/map/place.py</code> does it on the command line, and this page can show what it wrote. Nothing on the map moves.</p>
+<p>The map places an array by its unit alone, so sequence it has never seen can be placed on it by the same steps: a read, a contig, an insertion, a whole assembly. This page does it for what you paste into it, and <code>scripts/map/place.py</code> does it on the command line. Nothing on the map moves.</p>
+<div class="placebox"><label for="place-text"><b>Place a sequence here.</b> Paste a unit or a repeat written out, or any sequence, as plain bases or as FASTA:</label><textarea id="place-text" rows="4" spellcheck="false" placeholder="CAGCAGCAGCAGCAG"></textarea><div><button id="place-unit">Place it as one unit</button> <button id="place-search">Find its repeats and place them</button> <label class="inline">or open a FASTA file: <input type="file" id="place-fasta" accept=".fa,.fasta,.fna,.gz,.txt,text/plain"></label> <button id="place-stop" hidden>Stop</button></div><div class="dim" id="place-status" hidden></div></div>
+<p><b>As one unit.</b> What you paste is taken as the unit of a repeat, and a repeat written out is first read as its unit: CAGCAGCAG is AGC. The box above the maps does the same with a unit typed there. The answer is one of the three below, with the units of the map most alike to yours, how alike each is, and its family; the unit is marked on the maps and listed under this box. To place a unit the page goes through every one of the 339,661 units of the map, as the making of the map did: nothing is estimated, and no smaller index stands in for the map. The first use fetches 1.2 MB more.</p>
+<p><b>Any sequence.</b> <code>tandem.py</code> itself looks for the tandem arrays of what you paste or open, here in your browser: the same file as on the command line, run by Python built for the browser (Pyodide, 13.5 MB, fetched from this site the first time you ask and not before). Each array's unit is then placed as above. It was set beside the command line on 9 inputs, among them the demonstration below and the two test loci of the repository, 635,070 bases in all, and gave the same arrays line for line on every one. It has no compiled part there, so it is slower than on the command line. Ordinary sequence is still quick: under a second for 5,000 and for 20,000 bases, 4 seconds for 100,000 bases of reads. Sequence that is repeat from end to end is not: 41 seconds for 20,000 bases of one satellite, 3 minutes for 200,000 bases of one alpha satellite array, which is as much as the page takes, and 6 minutes for the 132,078 bases of the demonstration, 72% of which lie in arrays. These are the times on the computer it was tried on; the time goes with how much of the sequence is repeat, and with how long its arrays are, not with its length. The page takes up to 200,000 bases, shows the time that has passed and can be stopped; for more, and for many files, the command line is the place.</p>
+<p><b>The page set beside <code>place.py</code>.</b> Both were given the same units, and the page gave the same answer and the same family for all 2,000 units of the map that were taken out and placed as new and for all 1,742 distinct units of the arrays in the real reads. Its measure of how alike two units are gave the number of <code>alike.py</code> for all 165 pairs it was tried on. Beyond that, of the 3,742 units the number for how alike was the same to three decimals for 3,739, the unit of the map it is placed on for 3,738, and the count of links for 3,610. Every one of the 132 with another count of links has a unit of the map on a line that decides which units are read against the new one. The two programs do that sum in different precision and can fall on different sides of such a line; a unit taken out of the map and put back lies on one for every unit that had it as its thirtieth neighbour, so this check shows it more than new sequence does. Read backwards, the 1,742 units of the reads got the same answer and family for all of them, and the same number for 1,739. <code>scripts/map/place_check.py</code> writes the units and what <code>place.py</code> answers, and this page, opened with <code>#check=</code> and that file after its address, counts.</p>
+<p class="dim">What you paste or open stays in your browser and goes nowhere. On the command line, <code>scripts/map/place.py</code> does the same for any amount of sequence, and this page can show what it wrote.</p>
 <ol><li><code>tandem.py</code> finds the tandem arrays of the new sequence. A record with none gets the answer <b>no array</b>: nothing here repeats side by side as <code>tandem.py</code> sees it, and the map has nothing to say about it. It cannot name an interspersed repeat or a piece of a duplication; that takes a library of such elements, which is what RepeatMasker has.</li><li>Each array's unit is read as a circle with no strand. If the map has that very unit, the answer is <b>the same unit</b>, with the arrays of T2T-CHM13 that have it. For a unit found at one place in the genome, that names the place.</li><li>If not, the unit is laid base against base along its 30 nearest units by word make-up, and along every unit that would count it among its own 30 nearest, as when the map was made. Units 0.8 alike or more are its links. With links the answer is <b>alike</b>: its family is the one most of its links go to, and its place on the first map is that of the most alike unit of that family. The layout is not worked out again and nothing is fitted to it: the new array takes the place of a unit that is already there, so it adds no distance to a view on which distances mean nothing.</li><li>With no link the answer is <b>no relative</b>, with the most alike unit and how alike it is.</li></ol>
 <p>Sequence in which two copies of a transposable element lie side by side does get an answer, because that reads as an array: two Alu elements in a row are placed in one of the Alu families, and the family says what its arrays are to the elements (the demonstration has one).</p>
-<p><b>Every placement carries its chance level</b>, made in two ways. The unit's own bases are shuffled 20 times and each shuffle is put through the same steps: a shuffle has the same bases in another order and no relatives. And the unit is read backwards, from its last base to its first on the same strand, and that is placed too: it keeps every simple stretch the unit has, and has no relatives either. If the shuffles are placed about as often as the unit is, or the backward reading lands in the family the unit was placed in, the placement says what the unit is made of and no more. If no shuffle is placed and the backward reading has no relative, it is a statement about sequence. The backward reading is the harder of the two to pass, as the whole chromosome below shows and as is published for other kinds of sequence (<a href="#known">what was known</a>): a shuffle breaks up the simple stretches that a unit shares with its family. Go by the backward reading where the two differ.</p>
+<p><b>Every placement carries its chance level</b>, made in two ways. The unit's own bases are shuffled 20 times and each shuffle is put through the same steps: a shuffle has the same bases in another order and no relatives. And the unit is read backwards, from its last base to its first on the same strand, and that is placed too: it keeps every simple stretch the unit has, and has no relatives either. If the shuffles are placed about as often as the unit is, or the backward reading lands in the family the unit was placed in, the placement says what the unit is made of and no more. If no shuffle is placed and the backward reading has no relative, it is a statement about sequence. The backward reading is the harder of the two to pass, as the whole chromosome below shows and as is published for other kinds of sequence (<a href="#known">what was known</a>): a shuffle breaks up the simple stretches that a unit shares with its family. Go by the backward reading where the two differ. In the page the backward reading is always placed, and a unit of up to 150 bases is shuffled as on the command line; a longer one, and the units of a sequence with many arrays, get the count for units of their length from the check on the whole map instead (<a href="#limits">what it cannot show</a>).</p>
 <pre class="seq">python3 scripts/map/place.py WORK new.fa &gt; placed.tsv              # one line per array, and one per record with no array
 python3 scripts/map/place.py WORK new.fa --json placed.json &gt; placed.tsv   # and a file this page can open</pre>
 <p><button id="placed-demo">Show the demonstration on the maps</button> <label class="inline">or open a file written by <code>place.py --json</code>: <input type="file" id="placed-file" accept=".json,application/json"></label> <button id="placed-clear" hidden>Take it off the maps</button></p>
-<p class="dim">The file is read by your browser and goes nowhere. On the first two maps ◆ is an array with the same unit as an array of the map, ◇ one that is alike, and × (second map only) one with no relative. A new sequence has no place on the chromosomes of T2T-CHM13, so the third map shows it only when you highlight the unit or the family it was placed on.</p>
+<p class="dim">The file is read by your browser and goes nowhere. On the first two maps ◆ is an array with the same unit as an array of the map, ◇ one that is alike, and × (second map only) one with no relative. A unit that was typed in has no copies to count, so it is marked on the first map only. A new sequence has no place on the chromosomes of T2T-CHM13, so the third map shows it only when you highlight the unit or the family it was placed on.</p>
 <div id="placed"></div>
 <h3 style="margin-top:22px">The check: units of the map taken out and placed again</h3>
 <p>2,000 units of the map were taken out one at a time and each was placed as if it were new. Of the 1,475 that are in a family, 1,462 (99.1%) came back to their own; of the 525 in no family, 525 came back with no relative. So the rule for a new unit gives the map's own answer for a unit of the map.</p>
@@ -216,7 +222,7 @@ python3 scripts/map/place.py WORK new.fa --json placed.json &gt; placed.tsv   # 
 <li><b>A placement by chance.</b> A 28-base unit inside the mouse satellite comes out 0.82 alike to a unit of the human family "AAAT, AAT and other A-and-T units". The mouse satellite is not that family. The chance level says as much: 4 of 20 shuffles of the unit are placed too, 4 of them in the same family. Read backwards it lands in the same family, 0.87 alike to one of its units. Two other copies of the same stretch, with a unit one base different, come out 0.79 alike and so with no relative: a threshold cuts somewhere.</li>
 <li><b>A family that says little.</b> The 36-base repeat in the COL18A1 stretch is in the family "AC", a family of short simple units, and 12 of 20 shuffles of its unit are placed as well, 7 in that family. Read backwards it lands in the same family, 0.86 alike to one of its units. What names this repeat is the unit itself, which the map has at one place, chr21:43,866,783-43,869,458; the family adds nothing.</li>
 <li><b>A short unit is placed whatever it comes from.</b> 366 of the 501 units of up to six bases that there can be are on the map, so a repeat of a short unit is nearly always "the same unit", in any sequence of any species, and that says nothing about where it comes from: 20 of 20 shuffles of the 4-base unit in the DIP2A stretch are placed, most as the unit itself.</li>
-<li><b>What it does not do.</b> It does not run in this page: finding a unit's nearest units needs the table of word counts of all units, which is 3.7 GB, and the detector is Python and C. One part of it the page does do: a unit typed into "Find a unit or a place" above the maps is read as a circle with no strand and highlighted if the map has that very unit. It says nothing about a repeat with a unit over 2,000 bases, or about sequence that is not a tandem array. And a placement is only as good as the map's families: everything under <a href="#limits">what this map cannot show</a> holds for a new sequence too.</li>
+<li><b>What it does not do.</b> In this page the detector has no compiled part, so sequence that is repeat from end to end takes it minutes where the command line takes seconds; long sequence and many files belong there. It says nothing about a repeat with a unit over 2,000 bases, or about sequence that is not a tandem array. And a placement is only as good as the map's families: everything under <a href="#limits">what this map cannot show</a> holds for a new sequence too.</li>
 </ul>
 <h2 id="known">What was already known</h2>
 <p>Whether any of this is new was looked into on 25 December 2026, in PubMed, Europe PMC and bioRxiv and by web search. For each thing the map shows, the table says what is published and what, as far as that search went, is not. "Nothing found" is the outcome of a search, not proof that nothing exists. A source marked * was read as an abstract only, and no supplementary table was read.</p>
@@ -278,7 +284,9 @@ python3 scripts/map/place.py WORK new.fa --json placed.json &gt; placed.tsv   # 
 <li><code>elements.py</code>, <code>long.py</code>, <code>satellites.py</code>: the second layer: where arrays lie along transposable elements, the repeats with longer units, and the arrays beside two annotations of satellites.</li>
 <li><code>checks.py</code>, <code>claims.py</code>, <code>twice.py</code>: the searches with units shuffled and read backwards, a recount by separate code of what the families' names say, and the map set beside a second making of it.</li>
 <li><code>place.py</code>, <code>place_demo.py</code>: new sequence placed on the map, and the demonstration on real reads and on sequence the map never saw.</li>
-<li><code>page.py</code>, <code>page.html</code>, <code>map.css</code>: these pages and the data they fetch, and the table behind the map: one row per array with its place, its measures, its unit, its family, its place on the first map and its labels.</li>
+<li><code>placing.js</code>, <code>place_check.py</code>: the same placing done by this page for what is pasted into it, and the units and answers it was set beside the command line on.</li>
+<li><code>pyodide_files.py</code>: the five files of Pyodide in <code>pyodide/</code>, with which the page runs <code>tandem.py</code>, and beside them its licence and that of the Python inside it: each as its source has it, checked against a digest written in the script.</li>
+<li><code>page.py</code>, <code>page.html</code>, <code>map.css</code>: these pages and the data they fetch, and the table behind the map: one row per array with its place, its measures, its unit, its family, its unit's place on the first map and its labels.</li>
 </ul></div>
 <p class="dim">The pages are static files and load nothing from any other site. The table of arrays and the table behind the map are too large for the repository. They are attached to <a href="https://github.com/jlanej/tandemrepeats/releases">its release</a> as <code>hs1.arrays.tsv.gz</code> and <code>map.arrays.tsv.gz</code>, and its README says how to make them again.</p>
 </main>
@@ -326,19 +334,24 @@ function readInk() {
 }
 
 // ---------------------------------------------------------------- state
-const S = {shade: 'period', by: 'fam', sort: 'n', chips: [], hover: -1, pin: -1, ring: -1, ax: 'period', ay: 'copies', longer: true, strip: -1, elSort: 'arrays', placed: -1};
+const S = {shade: 'period', by: 'fam', sort: 'n', chips: [], hover: -1, pin: -1, hoverU: -1, pinU: -1, ring: -1, ax: 'period', ay: 'copies', longer: true, strip: -1, elSort: 'arrays', placed: -1};
 let HL = null;                     // 0, or the slot (1-3) an array is highlighted in
 let SHADE = null;                  // each array's shade, 0 to 1
+// the first map has one mark for each distinct unit: where it stands, how many arrays have it, and which
+let NU = 0, UX = null, UY = null, UN = null, UBP = null, UFIRST = null, BYUNIT = null, UFAM = null;
+let UHL = null;                    // for each unit, how many of its arrays are in no slot and in slots 1 to 3
+let USHADE = null;                 // each unit's shade, 0 to 1
+let BIG = [];                      // the units with so many arrays that their mark gets an outline
 let CHROM = null, START = null, BINS = null;
 let UNITS = false;                 // true once the sequences of the units have arrived
 const P = {};                      // the three panels
 
 const MEASURES = {
-  period: {name: 'unit length', unit: 'bases', log: true, get: (i) => C.period[i], lo: 1, get hi() { return S.longer && S.ax === 'period' && S.ay === 'copies' ? 2.2e6 : 2100; }, whole: true},
+  period: {name: 'unit length', unit: 'bases', log: true, get: (i) => C.period[i], lo: 1, get hi() { return S.longer && S.ax === 'period' && S.ay === 'copies' ? 2.2e6 : 2100; }, whole: true, ofUnit: true},
   copies: {name: 'copies', unit: '', log: true, get: (i) => Math.pow(10, C.lcop[i] / 10000), lo: 1.8, hi: 400000, tenth: true},
   bp: {name: 'array length', unit: 'bases', log: true, get: (i) => C.bp[i], lo: 20, hi: 5e6},
   ident: {name: 'identity of the copies', unit: '%', log: false, get: (i) => C.ident[i] / 10, lo: 65, hi: 100},
-  gc: {name: 'G+C share of the unit', unit: '%', log: false, get: (i) => C.ugc[C.unit[i]] / 2.55, lo: 0, hi: 100},
+  gc: {name: 'G+C share of the unit', unit: '%', log: false, get: (i) => C.ugc[C.unit[i]] / 2.55, lo: 0, hi: 100, ofUnit: true},
   kinds: {name: 'kinds of unit in the array', unit: '', log: true, get: (i) => Math.max(1, C.kinds[i]), lo: 1, hi: 3000, whole: true},
 };
 const SHADES = {
@@ -410,6 +423,8 @@ function applyChips() {
     for (let i = 0; i < N; i++) if (c.test(i)) HL[i] = c.slot;
     [c.n, c.bp] = once(c.test);
   }
+  UHL.fill(0);
+  if (S.chips.length) for (let i = 0; i < N; i++) UHL[4 * C.unit[i] + HL[i]]++;
   drawChips(); drawTable(); drawSummary(); drawElements(); renderAll();
 }
 function drawChips() {
@@ -420,11 +435,11 @@ function drawChips() {
     const x = el('button', '', '×');
     x.title = 'Take the new sequence off the maps';
     x.onclick = clearPlaced;
-    chip.append(el('span', '', `◆ the same unit  ◇ alike  × no relative · ${PLACED.label}: ${fmt(PLACED.arrays.length)} arrays`), x);
+    chip.append(el('span', '', `◆ the same unit  ◇ alike  × no relative · ${PLACED.label}` + (PLACED.arrays[0] && PLACED.arrays[0].typed ? '' : `: ${fmt(PLACED.arrays.length)} array${PLACED.arrays.length === 1 ? '' : 's'}`)), x);
     box.append(chip);
   }
   if (!S.chips.length) {
-    box.append(el('span', 'hint', 'Nothing is highlighted. Click a row of a list, a "Show on the map" link, or Shift-draw a loop on a map. Highlighted arrays take a colour and everything else goes grey.'));
+    box.append(el('span', 'hint', 'Nothing is highlighted. Click a row of a list, a "Show on the map" link, or Shift-draw a loop on a map. Highlighted arrays take a colour and everything else goes grey; on the first map a mark takes the colour for as many of its arrays as are highlighted.'));
     return;
   }
   for (const c of S.chips) {
@@ -603,7 +618,65 @@ function paint(p) {
     px[q] = 0xff000000 | (B << 16) | (G << 8) | R;
   }
 }
+// ---------------------------------------------------------------- the first map: one mark for each distinct unit
+const GROW = 0.8;                  // for every tenfold more arrays a mark's radius grows by this much of the width of a lone mark
+function markRadius(sz, n) { return sz * (0.5 + GROW * Math.log10(n)); }       // device pixels; sz is the width of the mark of a unit with one array
+function markInk(n) { return 1 + Math.round(3 * Math.log10(n)); }              // a unit of many arrays is drawn solid, a unit of one array faint
+function groupByUnit() {
+  UN = new Uint32Array(NU); UBP = new Float64Array(NU); UFAM = new Uint16Array(NU);
+  for (let i = 0; i < N; i++) { const u = C.unit[i]; UN[u]++; UBP[u] += C.bp[i]; UFAM[u] = C.fam[i]; }
+  UFIRST = new Uint32Array(NU + 1);
+  for (let u = 0; u < NU; u++) UFIRST[u + 1] = UFIRST[u] + UN[u];
+  BYUNIT = new Uint32Array(N);
+  const at = UFIRST.slice(0, NU);
+  for (let i = 0; i < N; i++) BYUNIT[at[C.unit[i]]++] = i;
+  UHL = new Uint32Array(4 * NU);
+  BIG = [];
+  for (let u = 0; u < NU; u++) if (UN[u] >= 1000) BIG.push(u);
+}
+function stampSquare(buf, sum, w, h, cx, cy, sz, v) {
+  const x = (cx - (sz >> 1)) | 0, y = (cy - (sz >> 1)) | 0;
+  if (cx < (sz >> 1) || cy < (sz >> 1) || x >= w - sz || y >= h - sz) return;
+  for (let dy = 0; dy < sz; dy++) {
+    let q = (y + dy) * w + x;
+    for (let dx = 0; dx < sz; dx++, q++) { buf[q]++; if (sum) sum[q] += v; }
+  }
+}
+function stampDisc(buf, sum, w, h, cx, cy, r, ink, v) {
+  const y0 = Math.max(0, Math.ceil(cy - r)), y1 = Math.min(h - 1, Math.floor(cy + r));
+  for (let y = y0; y <= y1; y++) {
+    const dy = y - cy, half = Math.sqrt(r * r - dy * dy);
+    const x0 = Math.max(0, Math.ceil(cx - half)), x1 = Math.min(w - 1, Math.floor(cx + half));
+    let q = y * w + x0;
+    for (let x = x0; x <= x1; x++, q++) { buf[q] += ink; if (sum) sum[q] += ink * v; }
+  }
+}
+function rasterUnits(p) {
+  const {w, h, cnt, sum, h1, h2, h3, k, ox, oy} = p;
+  cnt.fill(0); sum.fill(0); h1.fill(0); h2.fill(0); h3.fill(0);
+  const sz = pointSize(p), any = S.chips.length > 0, shade = USHADE, slots = [cnt, h1, h2, h3], reach = markRadius(sz, 1e6);
+  setAlpha(sz);
+  for (let u = 0; u < NU; u++) {
+    const cx = UX[u] * k + ox, cy = UY[u] * k + oy;
+    if (cx < -reach || cy < -reach || cx > w + reach || cy > h + reach) continue;
+    const v = shade ? shade[u] : 0;
+    if (!any) {
+      const n = UN[u];
+      if (n === 1) stampSquare(cnt, sum, w, h, cx, cy, sz, v); else stampDisc(cnt, sum, w, h, cx, cy, markRadius(sz, n), markInk(n), v);
+      continue;
+    }
+    for (let slot = 0, b = 4 * u; slot < 4; slot++) {          // the arrays of this unit that are not highlighted, then those of each highlight
+      const n = UHL[b + slot];
+      if (!n) continue;
+      if (n === 1) stampSquare(slots[slot], slot ? null : sum, w, h, cx, cy, sz, v);
+      else stampDisc(slots[slot], slot ? null : sum, w, h, cx, cy, markRadius(sz, n), markInk(n), v);
+    }
+  }
+  paint(p);
+}
+function unitXY(p, u) { return [(UX[u] * p.k + p.ox) / p.dpr, (UY[u] * p.k + p.oy) / p.dpr]; }      // in CSS pixels
 function rasterScatter(p) {
+  if (p.kind === 'unit') return rasterUnits(p);
   const {w, h, cnt, sum, h1, h2, h3, X, Y, k, ox, oy} = p;
   cnt.fill(0); sum.fill(0); h1.fill(0); h2.fill(0); h3.fill(0);
   const sz = pointSize(p), half = sz >> 1, shade = SHADE;
@@ -624,6 +697,7 @@ function rasterScatter(p) {
 }
 function screenOf(p, i) {            // in CSS pixels
   if (p.kind === 'gen') { const g = genGeom(p); return [g.left + (START[i] - p.x0) / p.bpp, g.top + CHROM[i] * g.row + g.bar / 2]; }
+  if (p.kind === 'unit') return unitXY(p, C.unit[i]);
   return [(p.X[i] * p.k + p.ox) / p.dpr, (p.Y[i] * p.k + p.oy) / p.dpr];
 }
 function ringAt(p, r) {              // where a longer unit stands on the second map, in CSS pixels
@@ -640,14 +714,22 @@ function overlay(p) {
   if (p.kind === 'arr') arrAxes(p);
   if (p.kind === 'gen') genAxes(p);
   drawPlacedMarks(p);
-  for (const [i, big] of [[S.pin, true], [S.hover, false]]) {
-    if (i < 0) continue;
-    const [x, y] = screenOf(p, i);
+  for (const [i, u, big] of [[S.pin, S.pinU, true], [S.hover, S.hoverU, false]]) {
+    let x, y, r = big ? 8 : 6;
+    if (p.kind === 'unit') {                           // the mark of the unit, or of the unit of the array that is read on another map
+      const unit = u >= 0 ? u : i >= 0 ? C.unit[i] : -1;
+      if (unit < 0) continue;
+      [x, y] = unitXY(p, unit);
+      r += markRadius(pointSize(p), UN[unit]) / p.dpr - 2;
+    } else {
+      if (i < 0) continue;
+      [x, y] = screenOf(p, i);
+    }
     if (x < -20 || y < -20 || x > p.cw + 20 || y > p.ch + 20) continue;
     ctx.lineWidth = 4; ctx.strokeStyle = INK.surfaceCss;
-    ctx.beginPath(); ctx.arc(x, y, big ? 8 : 6, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke();
     ctx.lineWidth = 2; ctx.strokeStyle = INK.inkCss;
-    ctx.beginPath(); ctx.arc(x, y, big ? 8 : 6, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke();
   }
   if (p.loop && p.loop.length > 1) {
     ctx.lineWidth = 1.5; ctx.strokeStyle = INK.inkCss; ctx.setLineDash([5, 4]);
@@ -662,19 +744,63 @@ function haloText(ctx, text, x, y) {
   ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK.surfaceCss; ctx.strokeText(text, x, y);
   ctx.fillStyle = INK.inkCss; ctx.fillText(text, x, y);
 }
+function labelAt(ctx, text, x, y, gap, placed, p) {       // beside its place where there is room: above, right, left, below
+  const w = ctx.measureText(text).width + 10;
+  for (const [dx, dy] of [[0, -gap - 9], [gap + w / 2, 0], [-gap - w / 2, 0], [0, gap + 9]]) {
+    const cx = Math.max(w / 2 + 2, Math.min(p.cw - w / 2 - 2, x + dx)), cy = y + dy, box = [cx - w / 2, cy - 9, cx + w / 2, cy + 9];
+    if (cy < 10 || cy > p.ch - 30 || placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+    placed.push(box);
+    haloText(ctx, text, cx, cy);
+    return true;
+  }
+  return false;
+}
 function unitLabels(p) {
-  const ctx = p.ctx, placed = [];
+  const ctx = p.ctx, placed = [[p.cw - 44, 0, p.cw, 76]], sz = pointSize(p);       // no name goes under the two buttons in the corner
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // an outline round the mark of every unit that a thousand arrays or more have, so that it reads as one mark
+  ctx.lineWidth = 1; ctx.strokeStyle = INK.inkCss; ctx.globalAlpha = 0.75;
+  for (const u of BIG) {
+    const [x, y] = unitXY(p, u);
+    if (x < -20 || y < -20 || x > p.cw + 20 || y > p.ch + 20) continue;
+    ctx.beginPath(); ctx.arc(x, y, markRadius(sz, UN[u]) / p.dpr + 1, 0, 6.2832); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // the units with most arrays, each named with its count
+  ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+  for (const L of META.namedUnits) {
+    const [x, y] = unitXY(p, L.u);
+    if (x < 10 || y < 10 || x > p.cw - 10 || y > p.ch - 10) continue;
+    labelAt(ctx, `${L.unit} · ${fmt(L.arrays)}`, x, y, markRadius(sz, L.arrays) / p.dpr + 4, placed, p);
+  }
+  // the families
   ctx.font = '600 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
   for (const L of META.labels) {
-    const x = (L.x * p.k + p.ox) / p.dpr, y = (L.y * p.k + p.oy) / p.dpr - 13;     // above its place, so that it does not hide it
+    const x = (L.x * p.k + p.ox) / p.dpr, y = (L.y * p.k + p.oy) / p.dpr;
     if (x < 10 || y < 10 || x > p.cw - 10 || y > p.ch - 10) continue;
-    const w = ctx.measureText(L.name).width + 10;
-    const lx = Math.max(w / 2 + 2, Math.min(p.cw - w / 2 - 2, x)), box = [lx - w / 2, y - 9, lx + w / 2, y + 9];
-    if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
-    placed.push(box);
-    haloText(ctx, L.name, lx, y);
+    labelAt(ctx, L.name, x, y, 4, placed, p);
   }
+  // what a mark is, said on the map itself: as much of it as the map is wide enough for
+  ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.textAlign = 'left';
+  const y = p.ch - 14, sizes = [1, 100, 10000], radius = (n) => Math.max(0.8, markRadius(sz, n) / p.dpr);
+  const samples = sizes.reduce((w, n) => w + 2 * radius(n) + (n >= 1000 ? 8 : 4) + ctx.measureText(fmt(n)).width + 10, 0);
+  const said = ['one mark, one unit · arrays that have it:', 'arrays that have the unit:', ''].find((t) => ctx.measureText(t).width + 8 + samples <= p.cw - 20) || '';
+  const ringed = '· outlined from 1,000';
+  let x = 10;
+  if (said) { haloText(ctx, said, x, y); x += ctx.measureText(said).width + 8; }
+  for (const n of sizes) {
+    const r = radius(n);
+    x += r + (n >= 1000 ? 2 : 0);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+    ctx.lineWidth = 2.5; ctx.strokeStyle = INK.surfaceCss; ctx.stroke();
+    ctx.fillStyle = INK.ink2Css; ctx.fill();
+    if (n >= 1000) { ctx.beginPath(); ctx.arc(x, y, r + 1, 0, 6.2832); ctx.lineWidth = 1; ctx.strokeStyle = INK.inkCss; ctx.stroke(); }
+    x += r + (n >= 1000 ? 6 : 4);
+    haloText(ctx, fmt(n), x, y);
+    x += ctx.measureText(fmt(n)).width + 10;
+  }
+  if (x + ctx.measureText(ringed).width <= p.cw - 10) haloText(ctx, ringed, x, y);
 }
 function ticksFor(m) {
   if (!m.log) { const out = []; const step = (m.hi - m.lo) > 60 ? 20 : 5; for (let v = Math.ceil(m.lo / step) * step; v <= m.hi; v += step) out.push(v); return out; }
@@ -891,6 +1017,39 @@ function showTip(i, ev) {
   if (d.gene) tipLine(tip, d.gene, '  RefSeq gene');
   placeTip(tip, ev);
 }
+function showUnitTip(u, ev) {
+  const tip = $('#tip'), n = UN[u];
+  tip.textContent = '';
+  tipLine(tip, `${fmt(C.period[BYUNIT[UFIRST[u]]])}-base unit`, `  ${fmt(n)} arrays have it, ${UBP[u] < 1e5 ? fmt(UBP[u]) + ' bases' : mb(UBP[u]) + ' Mb'} in all`);
+  tipLine(tip, unitText(u, 96), '', 'mono');
+  tipLine(tip, META.classes.fam.names[UFAM[u]], '  family');
+  tipLine(tip, '', 'click to keep it and go on to its arrays');
+  placeTip(tip, ev);
+}
+function unitChip(u) { return {key: 'unit:' + u, name: 'unit ' + unitText(u, 24), test: (j) => C.unit[j] === u}; }
+function unitDetail(box, u) {
+  const n = UN[u], mine = Array.from(BYUNIT.subarray(UFIRST[u], UFIRST[u + 1])).sort((a, b) => C.bp[b] - C.bp[a]);
+  box.append(el('h3', '', 'One unit'));
+  const dl = el('dl');
+  const row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
+  row('unit', `${fmt(C.period[mine[0]])} base${C.period[mine[0]] === 1 ? '' : 's'}, ${Math.round(C.ugc[u] / 2.55)}% G+C`);
+  row('arrays', `${fmt(n)} arrays have this unit; their lengths add up to ${UBP[u] < 1e5 ? fmt(UBP[u]) + ' bases' : mb(UBP[u]) + ' Mb'}`);
+  row('family', META.classes.fam.names[UFAM[u]]);
+  box.append(dl, el('div', 'seqbox', unitText(u)));
+  const b = el('button', '', `Highlight its ${fmt(n)} arrays in all three views`); b.style.margin = '8px 0';
+  b.onclick = () => addChip(unitChip(u));
+  box.append(b);
+  box.append(el('div', 'dim', (n > 6 ? 'Its six longest arrays' : 'Its arrays') + ' (click one to read it):'));
+  const t = el('table');
+  for (const i of mine.slice(0, 6)) {
+    const tr = t.insertRow();
+    tr.className = 'pick';
+    tr.insertCell().textContent = where(i);
+    const cell = tr.insertCell(); cell.className = 'n'; cell.textContent = `× ${fmt1(Math.pow(10, C.lcop[i] / 10000))}`;
+    tr.onclick = () => { S.pin = i; S.pinU = -1; showDetail(); overlayAll(); };
+  }
+  box.append(t);
+}
 function longFacts(r) {
   return [['place', `${r.chrom}:${fmt(r.start)}-${fmt(r.end)}, ${fmt(r.bp)} bases`],
           ['unit', `${fmt(r.unit)} bases × ${fmt1(r.copies)} copies` + (r.repeating < 0.95 ? `; ${Math.round(100 * r.repeating)}% of the stretch repeats at this unit` : '')],
@@ -913,6 +1072,7 @@ function showDetail() {
   const box = $('#detail'), i = S.pin;
   box.textContent = '';
   if (S.placed >= 0 && PLACED) return placedDetail(box);
+  if (S.pinU >= 0) return unitDetail(box, S.pinU);
   if (S.ring >= 0) {
     const r = META.long[S.ring];
     box.append(el('h3', '', 'One longer unit'));
@@ -926,8 +1086,8 @@ function showDetail() {
     box.append(b);
     return;
   }
-  box.append(el('h3', '', 'One array'));
-  if (i < 0) { box.append(el('div', 'dim', 'Point at a dot to read it. Click to keep it here.')); return; }
+  box.append(el('h3', '', i < 0 ? 'One unit, or one array' : 'One array'));
+  if (i < 0) { box.append(el('div', 'dim', 'Point at a mark or a dot to read it. Click to keep it here.')); return; }
   const d = describe(i);
   const dl = el('dl');
   const row = (k, v) => { const dd = el('dd'); if (v instanceof Node) dd.append(v); else dd.textContent = v; dl.append(el('dt', '', k), dd); };
@@ -947,8 +1107,9 @@ function showDetail() {
   box.append(dl);
   box.append(el('div', 'seqbox', unitText(C.unit[i])));
   const u = C.unit[i];
-  const b = el('button', '', 'Highlight every array with this unit'); b.style.marginTop = '8px';
-  b.onclick = () => addChip({key: 'unit:' + u, name: 'unit ' + unitText(u, 24), test: (j) => C.unit[j] === u});
+  const b = el('button', '', UN[u] === 1 ? 'No other array has this unit' : `Highlight all ${fmt(UN[u])} arrays with this unit`); b.style.marginTop = '8px';
+  b.disabled = UN[u] === 1;
+  b.onclick = () => addChip(unitChip(u));
   box.append(b);
 }
 
@@ -957,6 +1118,21 @@ function nearestRing(p, mx, my) {
   if (p.kind !== 'arr' || !ringsOn()) return -1;
   let best = -1, bd = 9 * 9;
   META.long.forEach((r, k) => { const [x, y] = ringAt(p, r), d = (x - mx) * (x - mx) + (y - my) * (y - my); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+function nearestUnit(p, mx, my) {     // the unit whose mark is under the pointer, or the nearest one within a few pixels
+  const {k, ox, oy, dpr} = p, x0 = mx * dpr, y0 = my * dpr, sz = pointSize(p), lim = 12 * dpr, any = S.chips.length > 0;
+  let best = -1, bd = lim;
+  for (let u = 0; u < NU; u++) {
+    const dx = UX[u] * k + ox - x0;
+    if (dx > 80 * dpr || dx < -80 * dpr) continue;
+    const dy = UY[u] * k + oy - y0;
+    if (dy > 80 * dpr || dy < -80 * dpr) continue;
+    let d = Math.sqrt(dx * dx + dy * dy) - markRadius(sz, UN[u]);            // how far outside the mark; under zero, inside it
+    if (d < 0) d = d / 1000;                                                 // inside two marks: the one whose middle is nearer
+    if (any && UHL[4 * u] === UN[u]) d += 6 * dpr;                            // a highlighted mark is easier to catch
+    if (d < bd) { bd = d; best = u; }
+  }
   return best;
 }
 function nearest(p, mx, my) {
@@ -1010,7 +1186,13 @@ function finishLoop(p) {
   const mask = new Uint8Array(N);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const [x, y] of loop) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-  for (let i = 0; i < N; i++) {
+  if (p.kind === 'unit') {                             // every array of the units whose marks stand inside the loop
+    for (let u = 0; u < NU; u++) {
+      const [x, y] = unitXY(p, u);
+      if (x < x0 || x > x1 || y < y0 || y > y1 || !insideLoop(loop, x, y)) continue;
+      for (let j = UFIRST[u]; j < UFIRST[u + 1]; j++) mask[BYUNIT[j]] = 1;
+    }
+  } else for (let i = 0; i < N; i++) {
     const x = (p.X[i] * p.k + p.ox) / p.dpr, y = (p.Y[i] * p.k + p.oy) / p.dpr;
     if (x < x0 || x > x1 || y < y0 || y > y1) continue;
     if (insideLoop(loop, x, y)) mask[i] = 1;
@@ -1035,7 +1217,7 @@ function zoomBy(p, f, x, y) {        // x, y in CSS pixels: the place that stays
   schedule(p, true);
 }
 function focusLong(k) {              // show one longer unit: ring, box, and the chromosome drawn round it
-  S.ring = k; S.pin = -1; S.placed = -1;
+  S.ring = k; S.pin = -1; S.pinU = -1; S.placed = -1;
   const r = META.long[k], p = P.gen, g = genGeom(p);
   const span = Math.max(4 * r.bp, 2e6);
   p.bpp = Math.min(p.bpp0, span / (p.cw - g.left));
@@ -1065,11 +1247,17 @@ function wire(p) {
       return;
     }
     const ring = nearestRing(p, x, y);
-    if (ring >= 0) { if (S.hover >= 0) { S.hover = -1; overlayAll(); } return showRingTip(ring, ev); }
+    if (ring >= 0) { if (S.hover >= 0 || S.hoverU >= 0) { S.hover = -1; S.hoverU = -1; overlayAll(); } return showRingTip(ring, ev); }
     const mark = nearestPlaced(p, x, y);
-    if (mark >= 0) { if (S.hover >= 0) { S.hover = -1; overlayAll(); } return showPlacedTip(mark, ev); }
+    if (mark >= 0) { if (S.hover >= 0 || S.hoverU >= 0) { S.hover = -1; S.hoverU = -1; overlayAll(); } return showPlacedTip(mark, ev); }
+    if (p.kind === 'unit') {                           // a mark: its unit, and if one array alone has that unit, that array
+      const u = nearestUnit(p, x, y), i = u >= 0 && UN[u] === 1 ? BYUNIT[UFIRST[u]] : -1;
+      if (u !== S.hoverU || i !== S.hover) { S.hoverU = u; S.hover = i; overlayAll(); }
+      if (u >= 0 && i < 0) return showUnitTip(u, ev);
+      return showTip(i, ev);
+    }
     const i = nearest(p, x, y);
-    if (i !== S.hover) { S.hover = i; overlayAll(); }
+    if (i !== S.hover || S.hoverU >= 0) { S.hover = i; S.hoverU = -1; overlayAll(); }
     showTip(i, ev);
   });
   cv.addEventListener('pointerup', (ev) => {
@@ -1081,9 +1269,13 @@ function wire(p) {
     if (ring >= 0) return focusLong(ring);
     const mark = nearestPlaced(p, x, y);
     if (mark >= 0) return pickPlaced(mark);
-    S.pin = nearest(p, x, y); S.ring = -1; S.placed = -1; showDetail(); overlayAll(); drawLong(); drawPlaced();
+    if (p.kind === 'unit') {
+      const u = nearestUnit(p, x, y), lone = u >= 0 && UN[u] === 1;
+      S.pin = lone ? BYUNIT[UFIRST[u]] : -1; S.pinU = lone ? -1 : u;
+    } else { S.pin = nearest(p, x, y); S.pinU = -1; }
+    S.ring = -1; S.placed = -1; showDetail(); overlayAll(); drawLong(); drawPlaced();
   });
-  cv.addEventListener('pointerleave', () => { if (S.hover >= 0) { S.hover = -1; overlayAll(); } $('#tip').style.display = 'none'; });
+  cv.addEventListener('pointerleave', () => { if (S.hover >= 0 || S.hoverU >= 0) { S.hover = -1; S.hoverU = -1; overlayAll(); } $('#tip').style.display = 'none'; });
   cv.addEventListener('wheel', (ev) => {
     if (!ev.ctrlKey && !ev.metaKey) return;            // a plain scroll moves the page; a pinch arrives with ctrlKey set
     ev.preventDefault();
@@ -1105,10 +1297,22 @@ function placeArr() {
 function setShade() {
   const key = S.shade, box = $('#scale');
   box.textContent = '';
-  if (key === 'none') { SHADE = null; return; }
+  if (key === 'none') { SHADE = null; USHADE = null; return; }
   const m = MEASURES[key], hi = key === 'period' ? 2100 : m.hi, scale = {log: m.log, lo: m.lo, hi};
   SHADE = SHADE || new Float32Array(N);
   for (let i = 0; i < N; i++) SHADE[i] = norm(scale, m.get(i));
+  // a mark takes what is measured on the unit itself, or, for a thing measured on arrays, the middle value over the unit's arrays
+  USHADE = USHADE || new Float32Array(NU);
+  let room = new Float32Array(1024);
+  for (let u = 0; u < NU; u++) {
+    const a = UFIRST[u], n = UN[u];
+    if (n === 1 || m.ofUnit) { USHADE[u] = SHADE[BYUNIT[a]]; continue; }
+    if (n > room.length) room = new Float32Array(2 * n);
+    const vals = room.subarray(0, n);
+    for (let j = 0; j < n; j++) vals[j] = SHADE[BYUNIT[a + j]];
+    vals.sort();
+    USHADE[u] = vals[n >> 1];
+  }
   box.append(el('span', '', `${m.name}: ${short(m.lo < 2 ? Math.round(m.lo) : m.lo)}`), el('span', 'bar'),
              el('span', '', `${short(hi)}${m.unit === '%' ? '%' : ''}${m.log ? ' (each step ×10)' : ''}`));
 }
@@ -1174,29 +1378,204 @@ function drawLong() {
 }
 
 // ---------------------------------------------------------------- a new sequence, placed by place.py
-let PLACED = null, UNIT_AT = null;
+let PLACED = null;
 const HOW = {same: 'the same unit', alike: 'alike', none: 'no relative'};
-function unitPlaces() {              // for each unit, the array in the middle of its disc: the longest one
-  if (UNIT_AT) return;
-  UNIT_AT = new Int32Array(META.nUnits).fill(-1);
-  for (let i = 0; i < N; i++) { const u = C.unit[i]; if (UNIT_AT[u] < 0 || C.bp[i] > C.bp[UNIT_AT[u]]) UNIT_AT[u] = i; }
-}
 function showPlaced(data) {
   if (!data || !Array.isArray(data.arrays) || data.units_on_the_map === undefined) return alert('This is not a file written by place.py --json.');
   if (data.units_on_the_map !== META.nUnits) return alert(`This file was made with another build of the map: it knows ${fmt(data.units_on_the_map)} units, and this page ${fmt(META.nUnits)}.`);
-  unitPlaces();
   for (const a of data.arrays) {
-    a.at = a.how === 'none' ? -1 : UNIT_AT[a.ref_unit];
+    a.at = a.how === 'none' ? -1 : a.ref_unit;                 // the unit whose mark it shares
     a.gc = 100 * [...a.unit].filter((c) => c === 'G' || c === 'C').length / a.unit.length;
   }
   PLACED = data; S.placed = -1;
   drawPlaced(); drawChips(); overlayAll();
 }
 function clearPlaced() { PLACED = null; S.placed = -1; drawPlaced(); drawChips(); showDetail(); overlayAll(); }
+// ---------------------------------------------------------------- placing in the page: a worker goes through every unit of the map
+const PLACER = {worker: null, ready: null, next: 1, waiting: new Map()};
+let UNITS_COME = null;             // settles when the sequences of the units have arrived
+function ask(message, say) {
+  return new Promise((resolve, reject) => {
+    const id = PLACER.next++;
+    PLACER.waiting.set(id, {resolve, reject, say});
+    PLACER.worker.postMessage(Object.assign({id}, message));
+  });
+}
+function placer(say) {             // the worker, started and given the map the first time it is wanted
+  if (PLACER.ready) return PLACER.ready;
+  PLACER.ready = (async () => {
+    if (say) say('fetching what placing needs, once');
+    await UNITS_COME;
+    if (!C.ufar) C.ufar = await fetchCol('ufar');
+    const w = new Worker('placing.js', {type: 'module'});          // a module, because the Python it may fetch later is one
+    w.onmessage = (ev) => {
+      const m = ev.data, job = PLACER.waiting.get(m.id);
+      if (!job) return;
+      if (m.type === 'progress') { if (job.say) job.say(m.text); return; }
+      PLACER.waiting.delete(m.id);
+      if (m.type === 'failed') job.reject(new Error(m.message)); else job.resolve(m);
+    };
+    w.onerror = (e) => { for (const job of PLACER.waiting.values()) job.reject(new Error(e.message || 'the worker stopped')); PLACER.waiting.clear(); };
+    PLACER.worker = w;
+    await ask({type: 'map', useq: C.useq, uoff: C.uoff, far: C.ufar, norm2: META.placing.norm2, ufam: UFAM, linked: META.placing.linked, k: META.placing.candidates, reverse: META.placing.reverse});
+  })();
+  PLACER.ready.catch(() => { PLACER.ready = null; });
+  return PLACER.ready;
+}
+function stopPlacer(why) {         // the worker is ended and whoever waits for it is told; the next use starts a new one
+  if (PLACER.worker) PLACER.worker.terminate();
+  for (const job of PLACER.waiting.values()) job.reject(new Error(why));
+  PLACER.waiting.clear();
+  PLACER.worker = null; PLACER.ready = null;
+}
+function basesOf(text) {           // what was typed or pasted, as bases: spaces, digits and line ends are dropped, and any other letter is said
+  const typed = text.toUpperCase().replace(/[\s\d.,;:*-]/g, '');
+  const other = Array.from(new Set(typed.replace(/[ACGT]/g, ''))).slice(0, 6).join(' ');
+  if (other) throw new Error(`it has letters other than A, C, G and T (${other}), and a unit with those cannot be placed`);
+  if (!typed) throw new Error('there is no base in it: a unit is written in the letters A, C, G, T');
+  return typed;
+}
+function unitOfRepeat(s) {         // a repeat written out is read as its unit: the shortest stretch that, written end to end, spells it
+  for (let p = 1; 2 * p <= s.length; p++) {
+    let ok = true;
+    for (let i = p; i < s.length; i++) if (s[i] !== s[i - p]) { ok = false; break; }
+    if (ok) return s.slice(0, p);
+  }
+  return s;
+}
+const SHUFFLES = 20, SHUFFLED_UP_TO = 150;       // as place.py: twenty shuffles; in the page only for units up to this many bases
+function chanceByLength(n) {
+  const c = (META.placing.chance || []).find((r) => r.unit_length[0] <= n && n <= r.unit_length[1]);
+  return c ? `Of ${fmt(c.units)} units of the map of ${fmt(c.unit_length[0])} ${c.unit_length[1] > 9999 ? 'bases and over' : 'to ' + fmt(c.unit_length[1]) + ' bases'}, ${fmt(c.shuffled_linked)} got a link when shuffled and ${fmt(c.backwards_linked)} when read backwards.` : '';
+}
+function placedRecord(r, more) {    // what the worker says of one unit, as one array of a placed sequence
+  return Object.assign({how: r.how, alike: r.alike, family: r.family, ref_unit: r.unit, links: r.links, links_family: r.links_family, others: r.others,
+                        shuffles: r.shuffles, backwards: r.backwards, unit: r.query, most: r.most, nearest_family: r.nearest_family, inPage: true}, more);
+}
+async function placeTyped(text, say) {       // a unit, or a short repeat written out, typed or pasted
+  const typed = basesOf(text);
+  if (typed.length > 4000) throw new Error(`it is ${fmt(typed.length)} bases long, and a unit is at most a few thousand bases. ` + ($('#place-search') ? 'For a longer sequence use "Find its repeats and place them"' : 'A longer sequence is for scripts/map/place.py, on the command line'));
+  const unit = unitOfRepeat(typed);
+  await placer(say);
+  say('going through the units of the map');
+  const got = await ask({type: 'place', units: [unit], shuffles: unit.length <= SHUFFLED_UP_TO ? SHUFFLES : 0}, say);
+  const r = got.placed[0], copies = typed.length / unit.length;
+  const read = unit.length < typed.length ? `Read as the unit ${unit.length > 40 ? unit.slice(0, 40) + '…' : unit}, written ${fmt1(copies)} times.` : `Read as one unit of ${fmt(unit.length)} bases.`;
+  showPlaced({label: 'What was typed in', units_on_the_map: META.nUnits, linked: META.placing.linked, inPage: true,
+              sequences: [{name: 'typed', length: typed.length, arrays: 1, note: read}],
+              arrays: [placedRecord(r, {name: 'typed', start: 1, end: typed.length, bp: typed.length, period: unit.length, copies, identity: null, bounds: '', typed: true, reading: read})]});
+  S.placed = 0; S.pin = -1; S.pinU = -1; S.ring = -1;
+  showDetail(); overlayAll(); drawPlaced();
+  return PLACED.arrays[0];
+}
+const SEARCHED_UP_TO = 200000, SEARCH_SLOW_FROM = 30000;       // bases that tandem.py is given in the page, and from where it is said to take long
+async function placeSequence(fasta, label, say) {          // any sequence: tandem.py finds its arrays, here in the page, and each array's unit is placed
+  const bases = fasta.split('\n').filter((line) => !line.startsWith('>')).join('').replace(/\s/g, '').length;
+  if (!bases) throw new Error('there is no sequence in it');
+  if (bases > SEARCHED_UP_TO) throw new Error(`it is ${fmt(bases)} bases long, and in a browser tandem.py is given at most ${fmt(SEARCHED_UP_TO)}: it runs in plain Python here. For more, run scripts/map/place.py and open what it writes`);
+  await placer(say);
+  const {found} = await ask({type: 'arrays', fasta}, (text) => say(text + (bases >= SEARCH_SLOW_FROM ? ` (${fmt(bases)} bases: minutes, if much of it is repeat)` : '')));
+  const col = {};
+  found.columns.forEach((c, i) => { col[c] = i; });
+  const rows = found.rows.filter((r) => /^[ACGT]+$/.test(r[col.consensus]));
+  say(`${fmt(found.rows.length)} arrays found in ${fmt1(found.seconds)} seconds; placing their units`);
+  const asked = Array.from(new Set(rows.map((r) => r[col.consensus])));
+  const named = asked.length ? (await ask({type: 'canonical', units: asked})).units : [];
+  const name = new Map(asked.map((u, i) => [u, named[i]])), distinct = Array.from(new Set(named));
+  const short = distinct.filter((u) => u.length <= SHUFFLED_UP_TO).length;
+  const got = distinct.length ? (await ask({type: 'place', units: distinct, raw: true, shuffles: distinct.length <= 12 && short === distinct.length ? SHUFFLES : 0}, say)).placed : [];
+  const by = new Map(distinct.map((u, i) => [u, got[i]]));
+  const count = new Map();
+  const arrays = rows.map((r) => {
+    count.set(r[col.name], (count.get(r[col.name]) || 0) + 1);
+    return placedRecord(by.get(name.get(r[col.consensus])), {name: r[col.name], start: +r[col.start], end: +r[col.end], bp: +r[col.bp], period: +r[col.period], copies: +r[col.copies],
+                                                             identity: +r[col.identity], bounds: r[col.bounds], reading: ''});
+  });
+  showPlaced({label, units_on_the_map: META.nUnits, linked: META.placing.linked, inPage: true, seconds: found.seconds, left_out: found.rows.length - rows.length,
+              sequences: found.lengths.map(([n, length]) => ({name: n, length, arrays: count.get(n) || 0, note: ''})), arrays});
+  S.placed = -1; showDetail(); overlayAll(); drawPlaced();
+  return PLACED;
+}
+// #check=FILE after the page's address: the page's placing set beside what place.py answered for the same units, and tandem.py in the
+// page beside the command line on the same sequences (place_check.py writes FILE). What is counted can be saved, for page.py to read.
+async function checkPlacing(file) {
+  const note = $('#find-status'), want = await (await fetch(file)).json();
+  if (want.units_on_the_map !== META.nUnits) throw new Error('the file was made with another build of the map');
+  await placer((text) => status(note, text + '…'));
+  const out = {units_on_the_map: META.nUnits}, said = [];
+  for (const key of ['put_back', 'reads']) {
+    const list = want[key], t0 = performance.now();
+    if (!list) continue;
+    const tally = {units: list.length, searched: 0, answer: 0, family: 0, both: 0, number: 0, stands_on: 0, links: 0, backwards: 0, backwards_answer: 0, differ: [],
+                   at_the_line: 0, links_differ_at_the_line: 0, number_differs_at_the_line: 0, backwards_differ_at_the_line: 0, links_off_by: {},
+                   examples: {number: [], stands_on: [], links: [], backwards: []}};
+    for (let a = 0; a < list.length; a += 40) {
+      const part = list.slice(a, a + 40);
+      const got = (await ask({type: 'place', units: part.map((e) => e.unit), raw: true, shuffles: 0, backwards: key === 'reads', skip: key === 'put_back' ? part.map((e) => e.skip) : undefined})).placed;
+      got.forEach((r, i) => {
+        const e = part[i], answer = r.how === e.how, family = r.family === e.family;
+        tally.searched += e.how !== 'same'; tally.answer += answer; tally.family += family; tally.both += answer && family;
+        tally.number += Math.abs(r.alike - e.alike) < 0.0005; tally.stands_on += r.unit === e.ref; tally.links += r.links === e.links && r.links_family === e.links_family;
+        const back = !e.backwards || (r.backwards[0] === e.backwards[0] && r.backwards[2] === e.backwards[2] && Math.abs(r.backwards[1] - e.backwards[1]) < 0.0005);
+        if (e.backwards) { tally.backwards += back; tally.backwards_answer += r.backwards[0] === e.backwards[0] && r.backwards[2] === e.backwards[2]; tally.backwards_differ_at_the_line += !back && r.back_edge > 0; }
+        const links = r.links === e.links && r.links_family === e.links_family, number = Math.abs(r.alike - e.alike) < 0.0005;
+        tally.at_the_line += r.edge > 0;                   // units for which a unit of the map lay on the line that decides whether it is read
+        if (!links) { tally.links_differ_at_the_line += r.edge > 0; const by = Math.abs(r.links - e.links); tally.links_off_by[by] = (tally.links_off_by[by] || 0) + 1; }
+        if (!number) tally.number_differs_at_the_line += r.edge > 0;
+        const shown = {length: e.unit.length, edge: r.edge || 0, back_edge: r.back_edge || 0, read: r.read || 0, page: [r.how, r.alike, r.family, r.unit, r.links, r.links_family, r.backwards], place_py: [e.how, e.alike, e.family, e.ref, e.links, e.links_family, e.backwards || null]};
+        for (const [key, same] of [['number', number], ['stands_on', r.unit === e.ref], ['links', links], ['backwards', back]]) if (!same && tally.examples[key].length < 12) tally.examples[key].push(shown);
+        if (!(answer && family) && tally.differ.length < 25) tally.differ.push({unit: e.unit.length > 60 ? e.unit.slice(0, 60) + '…' : e.unit, length: e.unit.length, page: [r.how, r.alike, r.family, r.links], place_py: [e.how, e.alike, e.family, e.links]});
+      });
+      status(note, `Checking the page's placing against place.py: ${key === 'put_back' ? 'units put back' : 'units of the reads'}, ${fmt(Math.min(list.length, a + 40))} of ${fmt(list.length)}…`);
+    }
+    tally.seconds = Math.round((performance.now() - t0) / 1000);
+    out[key] = tally;
+    said.push(`${key === 'put_back' ? 'units put back' : 'units of the reads'}: answer and family the same for ${fmt(tally.both)} of ${fmt(tally.units)}`);
+  }
+  if (want.pairs) {                                    // the page's measure of two units beside alike.py's, and its name of a unit beside features.py's
+    const t = out.pairs = {pairs: want.pairs.alike.length, same: 0, furthest: 0, names: want.pairs.names.length, same_names: 0};
+    for (const [a, b, there, back] of want.pairs.alike) {
+      const got = (await ask({type: 'alike', a, b})).share, off = Math.max(Math.abs(got[0] - there), Math.abs(got[1] - back));
+      t.same += off < 1e-12; t.furthest = Math.max(t.furthest, off);
+    }
+    const names = (await ask({type: 'canonical', units: want.pairs.names.map((e) => e[0])})).units;
+    t.same_names = names.filter((name, i) => name === want.pairs.names[i][1]).length;
+    if (want.pairs.rounded) {                          // a number written to three places, beside Python's writing of it
+      const mine = (await ask({type: 'round', numbers: want.pairs.rounded.map((e) => e[0])})).rounded;
+      t.rounded = mine.length; t.same_rounded = mine.filter((v, i) => v === want.pairs.rounded[i][1]).length;
+    }
+    said.push(`the measure of two units: alike.py's number for ${fmt(t.same)} of ${fmt(t.pairs)} pairs, and the same name for ${fmt(t.same_names)} of ${fmt(t.names)} units`);
+  }
+  if (want.sequences) {
+    const d = out.detector = {sequences: [], differ: []};
+    for (const q of want.sequences) {
+      status(note, `Checking tandem.py in the page against the command line: ${q.name}, ${fmt(q.bases)} bases…`);
+      let found;
+      try { found = (await ask({type: 'arrays', fasta: q.fasta})).found; } catch (e) { d.failed = e.message; break; }
+      d.python = found.python; d.compiled = found.compiled; d.stood_in = found.stood_in;
+      const mine = found.rows.map((r) => r.join('\t')), theirs = q.rows.map((r) => r.join('\t'));
+      const same = mine.length === theirs.length && mine.every((r, i) => r === theirs[i]);
+      d.sequences.push({name: q.name, bases: q.bases, records: found.lengths.length, arrays: mine.length, command_line: theirs.length, same, seconds: found.seconds});
+      if (!same && d.differ.length < 10) { const at = mine.findIndex((r, i) => r !== theirs[i]); d.differ.push({name: q.name, page: mine[at] || null, command_line: theirs[at < 0 ? mine.length : at] || null}); }
+    }
+    if (!d.failed) {                                   // what the worker fetched, and from where: its own files, and nothing of another site
+      const fetched = (await ask({type: 'fetched'})).fetched.map((name) => new URL(name));
+      d.fetched = fetched.filter((u) => u.origin === location.origin).map((u) => u.pathname.replace(new URL('.', location.href).pathname, ''));
+      d.fetched_elsewhere = fetched.filter((u) => u.origin !== location.origin).map((u) => u.origin);
+    }
+    said.push(d.failed ? `tandem.py could not be run in the page (${d.failed})` : `tandem.py in the page: the command line's arrays for ${d.sequences.filter((q) => q.same).length} of ${d.sequences.length} sequences`);
+  }
+  window.CHECK = out;
+  status(note, 'The page set beside the command line. ' + said.join('; ') + '. ');
+  const keep = el('a', '', 'Save what was counted');
+  keep.href = URL.createObjectURL(new Blob([JSON.stringify(out)], {type: 'application/json'})); keep.download = 'place_check.json';
+  note.append(keep);
+  return out;
+}
 function placedValue(a, key) { return key === 'period' ? a.period : key === 'copies' ? a.copies : key === 'bp' ? a.bp : key === 'ident' ? a.identity : key === 'gc' ? a.gc : null; }
 function placedXY(p, a) {            // where a placed array stands on a map, in CSS pixels, or null where it has no place
-  if (p.kind === 'unit') return a.at < 0 ? null : [(p.X[a.at] * p.k + p.ox) / p.dpr, (p.Y[a.at] * p.k + p.oy) / p.dpr];
-  if (p.kind !== 'arr') return null;
+  if (p.kind === 'unit') return a.at < 0 ? null : unitXY(p, a.at);
+  if (p.kind !== 'arr' || a.typed) return null;          // what was typed in has no copies to speak of: it stands on the first map only
   const mx = MEASURES[S.ax], my = MEASURES[S.ay], vx = placedValue(a, S.ax), vy = placedValue(a, S.ay);
   if (vx === null || vy === null) return null;
   return [(norm(mx, Math.max(mx.lo, vx)) * p.k + p.ox) / p.dpr, ((1 - norm(my, Math.max(my.lo, vy))) * p.k + p.oy) / p.dpr];
@@ -1244,38 +1623,52 @@ function placedChance(a) {
 function showPlacedTip(k, ev) {
   const tip = $('#tip'), a = PLACED.arrays[k];
   tip.textContent = '';
-  tipLine(tip, `${fmt(a.period)}-base unit × ${fmt1(a.copies)}`, `  ${a.name}:${fmt(a.start)}-${fmt(a.end)}`);
-  tipLine(tip, 'new sequence, placed by place.py', '');
+  tipLine(tip, `${fmt(a.period)}-base unit × ${fmt1(a.copies)}`, a.typed ? '  typed in' : `  ${a.name}:${fmt(a.start)}-${fmt(a.end)}`);
+  tipLine(tip, a.inPage ? 'new sequence, placed by this page' : 'new sequence, placed by place.py', '');
   tipLine(tip, a.unit.length > 96 ? a.unit.slice(0, 96) + '…' : a.unit, '', 'mono');
   tipLine(tip, placedVerdict(a), '');
   if (placedChance(a)) tipLine(tip, placedChance(a), '');
   placeTip(tip, ev);
 }
-function pickPlaced(k) { S.placed = k; S.pin = -1; S.ring = -1; showDetail(); overlayAll(); drawPlaced(); drawLong(); }
+function pickPlaced(k) { S.placed = k; S.pin = -1; S.pinU = -1; S.ring = -1; showDetail(); overlayAll(); drawPlaced(); drawLong(); }
 function placedDetail(box) {
   const a = PLACED.arrays[S.placed];
-  box.append(el('h3', '', 'One array of the new sequence'));
+  box.append(el('h3', '', a.typed ? 'What was typed in' : 'One array of the new sequence'));
   const dl = el('dl');
   const row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
-  row('place', `${a.name}:${fmt(a.start)}-${fmt(a.end)}`);
-  row('unit', `${fmt(a.period)} bases × ${fmt1(a.copies)} copies = ${fmt(a.bp)} bases`);
-  row('copies alike', `${fmt1(a.identity)}%, bounds ${a.bounds}`);
+  if (!a.typed) row('place', `${a.name}:${fmt(a.start)}-${fmt(a.end)}`);
+  row('unit', a.typed ? `${fmt(a.period)} base${a.period === 1 ? '' : 's'}` + (a.copies > 1 ? `, written ${fmt1(a.copies)} times` : '') : `${fmt(a.period)} bases × ${fmt1(a.copies)} copies = ${fmt(a.bp)} bases`);
+  if (!a.typed) row('copies alike', `${fmt1(a.identity)}%, bounds ${a.bounds}`);
   row('placed', placedVerdict(a));
   if (a.how === 'alike') row('links', `${a.links}, of which ${a.links_family} to that family`);
   if (placedChance(a)) row('chance', placedChance(a));
   box.append(dl);
-  box.append(el('div', 'dim', a.reading));
+  if (a.inPage && !a.shuffles) box.append(el('div', 'dim', 'Not shuffled here. ' + chanceByLength(a.unit.length)));
+  if (a.reading) box.append(el('div', 'dim', a.reading));
   box.append(el('div', 'seqbox', a.unit));
   if (a.how !== 'none') {
     const u = a.ref_unit;
-    const b = el('button', '', a.how === 'same' ? 'Highlight the map\'s arrays with this unit' : 'Highlight the arrays of the unit it is most alike'); b.style.marginTop = '8px';
-    b.onclick = () => addChip({key: 'unit:' + u, name: 'unit ' + unitText(u, 24), test: (j) => C.unit[j] === u});
+    const b = el('button', '', a.how === 'same' ? `Highlight the map's ${fmt(UN[u])} array${UN[u] === 1 ? '' : 's'} with this unit` : 'Highlight the arrays of the unit it is most alike'); b.style.marginTop = '8px';
+    b.onclick = () => addChip(unitChip(u));
     box.append(b);
   }
   if (a.family) {
     const b = el('button', '', 'Highlight its family'); b.style.margin = '8px 0 0 6px';
     b.onclick = () => addChip(classChip('fam', a.family));
     box.append(b);
+  }
+  if (a.most && a.most.length) {                       // the units of the map it is most alike, each with how alike and its family
+    box.append(el('div', 'dim', 'The units of the map most alike to it (click one to highlight its arrays):'));
+    const t = el('table');
+    for (const m of a.most) {
+      const tr = t.insertRow();
+      tr.className = 'pick';
+      const seq = tr.insertCell(); seq.className = 'mono'; seq.textContent = unitText(m.unit, 22);
+      const how = tr.insertCell(); how.className = 'n'; how.textContent = m.alike.toFixed(2);
+      tr.insertCell().textContent = !m.family ? 'in no family' : m.family === a.family ? 'that family' : META.classes.fam.names[m.family];
+      tr.onclick = () => addChip(unitChip(m.unit));
+    }
+    box.append(t);
   }
 }
 function drawPlaced() {
@@ -1288,8 +1681,12 @@ function drawPlaced() {
   const A = PLACED.arrays, count = (how) => A.filter((a) => a.how === how).length;
   const none = (PLACED.sequences || []).filter((s) => !s.arrays);
   const records = (PLACED.sequences || []).length;
-  box.append(el('p', '', `${PLACED.label}: ${records ? `${fmt(records)} record${records === 1 ? '' : 's'}, ` : ''}${fmt(A.length)} array${A.length === 1 ? '' : 's'}. ${fmt(count('same'))} have the same unit as an array of the map, ${fmt(count('alike'))} are alike to one, ${fmt(count('none'))} have no relative`
+  if (!(A[0] && A[0].typed)) box.append(el('p', '', `${PLACED.label}: ${records ? `${fmt(records)} record${records === 1 ? '' : 's'}, ` : ''}${fmt(A.length)} array${A.length === 1 ? '' : 's'}`
+    + (PLACED.inPage && PLACED.seconds !== undefined ? `, found by tandem.py in this page in ${fmt1(PLACED.seconds)} seconds` : '')
+    + (A.length ? `. ${fmt(count('same'))} ${count('same') === 1 ? 'has' : 'have'} the same unit as an array of the map, ${fmt(count('alike'))} ${count('alike') === 1 ? 'is' : 'are'} alike to one, ${fmt(count('none'))} ${count('none') === 1 ? 'has' : 'have'} no relative` : '')
     + (none.length ? `; ${fmt(none.length)} record${none.length === 1 ? ' has' : 's have'} no array at all (${none.slice(0, 4).map((s) => `${s.name}, ${fmt(s.length)} bases`).join('; ')}${none.length > 4 ? '; …' : ''}).` : '.')));
+  const leftOut = () => { if (PLACED.left_out) box.append(el('p', 'dim', `${fmt(PLACED.left_out)} array${PLACED.left_out === 1 ? ' was' : 's were'} left out: the unit holds a base that is not A, C, G or T.`)); };
+  if (!A.length) return leftOut();                     // nothing to list: the sentence above has said so
   const wrap = el('div', 'scrollx'), t = el('table');
   const head = t.insertRow();
   for (const [h, cls] of [['', ''], ['record and place', ''], ['unit, bases', 'n'], ['copies', 'n'], ['copies alike', 'n'], ['placed', ''], ['family', ''], ['its chance level', '']]) head.append(el('th', cls, h));
@@ -1297,15 +1694,17 @@ function drawPlaced() {
     const tr = t.insertRow();
     tr.className = 'pick' + (k === S.placed ? ' on' : '');
     tr.insertCell().textContent = a.how === 'same' ? '◆' : a.how === 'alike' ? '◇' : '×';
-    tr.insertCell().textContent = `${a.name}:${fmt(a.start)}-${fmt(a.end)}`;
+    tr.insertCell().textContent = a.typed ? 'typed in' : `${a.name}:${fmt(a.start)}-${fmt(a.end)}`;
     const num = (v) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = v; };
-    num(fmt(a.period)); num(fmt1(a.copies)); num(fmt1(a.identity) + '%');
+    num(fmt(a.period)); num(fmt1(a.copies)); num(a.identity === null ? '' : fmt1(a.identity) + '%');
     tr.insertCell().textContent = a.how === 'same' ? HOW.same : a.how === 'alike' ? `alike, ${a.alike.toFixed(2)}` : `no relative (most alike ${a.alike.toFixed(2)})`;
     tr.insertCell().textContent = a.family ? META.classes.fam.names[a.family] : 'in no family';
     tr.insertCell().textContent = placedChance(a);
     tr.onclick = () => { pickPlaced(k); $('#detail').scrollIntoView({behavior: 'smooth', block: 'nearest'}); };
   });
   wrap.append(t); box.append(wrap);
+  if (PLACED.sequences && PLACED.sequences[0] && PLACED.sequences[0].note && PLACED.arrays[0] && PLACED.arrays[0].typed) box.append(el('p', 'dim', PLACED.sequences[0].note));
+  leftOut();
   if (A.length > 300) box.append(el('p', 'dim', `The first 300 of ${fmt(A.length)} arrays are listed; all are marked on the maps.`));
 }
 
@@ -1317,9 +1716,21 @@ function canonical(u) {
   for (const s of [u, rc]) { const d = s + s; for (let i = 0; i < s.length; i++) { const t = d.substr(i, s.length); if (best === null || t < best) best = t; } }
   return best;
 }
-function find() {
-  const raw = $('#find').value.trim();
+function findUnit(name) {          // the unit of the map that is this very sequence, or -1
+  const want = new TextEncoder().encode(name);
+  for (let k = 0; k < META.nUnits; k++) {
+    if (C.uoff[k + 1] - C.uoff[k] !== want.length) continue;
+    let same = true;
+    for (let j = 0, a = C.uoff[k]; j < want.length; j++) if (C.useq[a + j] !== want[j]) { same = false; break; }
+    if (same) return k;
+  }
+  return -1;
+}
+function status(box, text) { box.hidden = !text; box.textContent = text || ''; }
+async function find() {
+  const raw = $('#find').value.trim(), note = $('#find-status');
   if (!raw) return;
+  status(note, '');
   const m = raw.replace(/,/g, '').match(/^(chr)?([0-9XYxy]+)(?::(\d+)(?:-(\d+))?)?$/);
   if (m && !/^[ACGTacgt]+$/.test(raw)) {
     const r = META.chroms.findIndex((c) => c.name.toLowerCase() === 'chr' + m[2].toLowerCase());
@@ -1327,21 +1738,27 @@ function find() {
     const a = m[3] ? +m[3] : 1, b = m[4] ? +m[4] : (m[3] ? +m[3] : META.chroms[r].size);
     return addChip(placeChip(r, a, b));
   }
-  const u = raw.toUpperCase().replace(/[^ACGT]/g, '');
-  if (!u) return alert('Type a unit in the letters A, C, G, T, or a place such as chr9:44,000,000-48,000,000.');
+  let typed;
+  try { typed = basesOf(raw); } catch (e) { return alert('Type a unit in the letters A, C, G, T, or a place such as chr9:44,000,000-48,000,000.'); }
   if (!UNITS) return alert('The sequences of the units are still arriving. Try again in a moment.');
-  const name = canonical(u), want = new TextEncoder().encode(name);
-  let hit = -1;
-  for (let k = 0; k < META.nUnits && hit < 0; k++) {
-    if (C.uoff[k + 1] - C.uoff[k] !== want.length) continue;
-    let same = true;
-    for (let j = 0, a = C.uoff[k]; j < want.length; j++) if (C.useq[a + j] !== want[j]) { same = false; break; }
-    if (same) hit = k;
+  const unit = unitOfRepeat(typed), name = canonical(unit), hit = findUnit(name);
+  const read = unit.length < typed.length ? `Read as the unit ${name.length > 40 ? name.slice(0, 40) + '…' : name}, written ${fmt1(typed.length / unit.length)} times. ` : '';
+  if (hit >= 0) {                                      // the map has this very unit: its mark, and its arrays in all three views
+    status(note, `${read}The map has this unit: ${fmt(UN[hit])} array${UN[hit] === 1 ? ' has' : 's have'} it.`);
+    S.placed = -1; S.ring = -1;
+    if (UN[hit] === 1) { S.pin = BYUNIT[UFIRST[hit]]; S.pinU = -1; } else { S.pin = -1; S.pinU = hit; }
+    showDetail();
+    if (!S.chips.some((c) => c.key === 'unit:' + hit)) addChip(unitChip(hit)); else overlayAll();
+    return;
   }
-  if (hit < 0) return alert(`No array has the unit ${name} (the unit you typed, turned to its first rotation on either strand).`);
-  addChip({key: 'unit:' + hit, name: 'unit ' + (name.length > 24 ? name.slice(0, 24) + '…' : name), test: (j) => C.unit[j] === hit});
+  try {                                                // it does not: place it, as place.py would
+    const a = await placeTyped(typed, (text) => status(note, `${read}No array has this unit; placing it: ${text}…`));
+    status(note, `${read}No array has this unit. ${a.how === 'alike' ? `It is ${a.alike.toFixed(2)} alike to a unit of the map, in the family "${META.classes.fam.names[a.family]}"` : `No unit of the map is ${META.placing.linked} alike to it (the most alike: ${a.alike.toFixed(2)})`}: see "What was typed in", beside the first map.`);
+  } catch (e) { status(note, `${read}It could not be placed: ${e.message}.`); }
 }
 function fromHash() {
+  const check = location.hash.match(/^#check=([\w.-]+)$/);       // a file beside the page and no other: no slash, so no other folder and no other site
+  if (check) return checkPlacing(check[1]).catch((e) => status($('#find-status'), 'The check could not be run: ' + e.message + '.'));
   const m = location.hash.match(/^#(fam|el)=(.+)$/);
   if (!m) return;
   if (m[1] === 'fam' && +m[2] > 0 && +m[2] < META.classes.fam.names.length) addChip(classChip('fam', +m[2]));
@@ -1368,10 +1785,14 @@ async function main() {
   HL = new Uint8Array(N);
   $('#loading').remove(); $('#app').hidden = false;
 
-  P.unit = {kind: 'unit', canvas: $('#c-unit'), X: new Float32Array(N), Y: new Float32Array(N)};
+  NU = META.nUnits;
+  UX = new Float32Array(NU); UY = new Float32Array(NU);
+  for (let u = 0; u < NU; u++) { UX[u] = C.ux[u] / 65535; UY[u] = C.uy[u] / 65535; }
+  delete C.ux; delete C.uy;
+  groupByUnit();
+  P.unit = {kind: 'unit', canvas: $('#c-unit')};
   P.arr = {kind: 'arr', canvas: $('#c-arr'), X: new Float32Array(N), Y: new Float32Array(N)};
   P.gen = {kind: 'gen', canvas: $('#c-gen')};
-  for (let i = 0; i < N; i++) { P.unit.X[i] = C.ux[i] / 65535; P.unit.Y[i] = C.uy[i] / 65535; }
   $('#c-unit').style.aspectRatio = Math.max(1.1, Math.min(2.2, (META.box[2] - META.box[0]) / (META.box[3] - META.box[1]))) + ' / 1';
   for (const k in P) { sizeCanvas(P[k]); P[k].kind === 'gen' ? fitGen(P[k]) : fitScatter(P[k]); wire(P[k]); }
 
@@ -1397,6 +1818,40 @@ async function main() {
     .catch((e) => alert('The demonstration could not be fetched: ' + e.message));
   if ($('#placed-demo')) $('#placed-demo').onclick = () => demo().then(() => $('#chips').scrollIntoView({behavior: 'smooth', block: 'start'}));
   if ($('#placed-clear')) $('#placed-clear').onclick = clearPlaced;
+  const pasted = $('#place-text'), told = $('#place-status');
+  if (pasted) {                                        // the box where a sequence is pasted
+    let busy = false;
+    const run = (make) => {                            // one job at a time, with the time it has taken and a way to stop it
+      if (busy) return;
+      busy = true;
+      if (PLACED && PLACED.inPage) clearPlaced();      // what the page placed before goes, so that nothing old stands under a new answer
+      const started = performance.now();
+      let said = 'starting';
+      const show = () => status(told, `${said}… ${Math.round((performance.now() - started) / 1000)} s`);
+      const tick = setInterval(show, 1000);
+      $('#place-stop').hidden = false;
+      make((text) => { said = text; show(); })
+        .then(() => { status(told, 'Placed: listed below and marked on the maps.'); $('#chips').scrollIntoView({behavior: 'smooth', block: 'start'}); })
+        .catch((e) => status(told, 'It could not be placed: ' + e.message + '.'))
+        .finally(() => { clearInterval(tick); $('#place-stop').hidden = true; busy = false; });
+    };
+    const fasta = (text, name) => text.trim().startsWith('>') ? text : `>${name}\n${text.replace(/[^A-Za-z]/g, '')}\n`;
+    $('#place-stop').onclick = () => stopPlacer('it was stopped');
+    $('#place-unit').onclick = () => { if (pasted.value.trim()) run((say) => placeTyped(pasted.value.split('\n').filter((line) => !line.startsWith('>')).join(''), say)); };
+    if ($('#place-search')) {
+      $('#place-search').onclick = () => { if (pasted.value.trim()) run((say) => placeSequence(fasta(pasted.value, 'pasted'), 'What was pasted', say)); };
+      $('#place-fasta').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        run(async (say) => {
+          if (file.size > 20 * SEARCHED_UP_TO) throw new Error(`the file is ${fmt1(file.size / 1e6)} MB, far more than the ${fmt(SEARCHED_UP_TO)} bases the page takes. Run scripts/map/place.py on it and open what that writes`);
+          const text = file.name.endsWith('.gz') ? await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text() : await file.text();
+          return placeSequence(fasta(text, file.name), file.name, say);
+        });
+        e.target.value = '';
+      };
+    }
+  }
   if ($('#placed-file')) $('#placed-file').onchange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1418,9 +1873,9 @@ async function main() {
   addEventListener('hashchange', fromHash);
 
   placeArr(); setShade(); drawChips(); drawTable(); showDetail(); drawElements(); drawLong(); renderAll();
-  fromHash();
   // the sequences of the units come last: the maps do not wait for them
-  Promise.all(['useq', 'uoff'].map(async (k) => { C[k] = await fetchCol(k); })).then(() => { UNITS = true; showDetail(); drawSummary(); });
+  UNITS_COME = Promise.all(['useq', 'uoff'].map(async (k) => { C[k] = await fetchCol(k); })).then(() => { UNITS = true; showDetail(); drawSummary(); });
+  fromHash();
 }
 main().catch((e) => { const note = $('#loading') || document.body.appendChild(el('div')); note.id = 'loading'; note.textContent = 'This page could not fetch its data: ' + e.message; console.error(e); });
 </script>

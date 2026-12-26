@@ -4,7 +4,7 @@ Every tandem repeat in a complete human genome, found from the sequence alone, s
 
 **The map is a web page: <https://jlanej.github.io/tandemrepeats/>**
 
-![Every tandem repeat array of T2T-CHM13, placed by what its unit is made of](docs/repeat_map/map_units.png)
+![Every distinct unit of the tandem repeat arrays of T2T-CHM13, placed by what it is made of](docs/repeat_map/map_units.png)
 
 Its files are in `docs/`. To open it from a copy of this repository:
 
@@ -17,7 +17,7 @@ A tandem repeat is a stretch of DNA in which one unit of bases comes again and a
 1. **A detector**, `scripts/tandem.py`, that finds tandem repeat arrays in any FASTA file whether or not their copies are exact.
 2. **Its run on a whole genome**, T2T-CHM13v2.0: <!--map:arrays-->897,888<!--/map--> arrays over a tenth of the genome.
 3. **A map of all of those arrays**: three linked views, the families the arrays fall into with real sequence drawn for each, and a second layer that sets them beside the transposable elements, segmental duplications, genes and annotated satellites of the same genome.
-4. **A way to place new sequence on the map**: `scripts/map/place.py` finds the repeats of any sequence and says what the map has that is like each, and how much that is worth.
+4. **A way to place new sequence on the map**: the page places a repeat you paste into it, and `scripts/map/place.py` finds the repeats of any sequence; both say what the map has that is like each, and how much that is worth.
 
 It is exploratory work, not finished software. Each part says what it was checked against and where it is still weak.
 
@@ -34,6 +34,12 @@ The page and the write-up are written by one script from the same files, so thei
 
 ## Placing new sequence on it
 
+<!--map:inpage-->
+The page itself places what is pasted into it. A unit, or a repeat written out, is placed by the page's own script, `scripts/map/placing.js`, which goes through every one of the 339,661 units of the map as the making of the map did, so nothing is estimated. Given the same units as `place.py`, it gave the same answer and the same family for all 2,000 units of the map that were taken out and placed as new and for all 1,742 distinct units of the arrays in the real reads. For any sequence, the page runs `tandem.py` itself in the browser, by Python built for it (Pyodide, kept in `docs/pyodide/` so that nothing is fetched from another site), and it gave the command line's arrays line for line on all 9 test inputs. It takes up to 200,000 bases. It has no compiled part there: 4 seconds for 100,000 bases of reads, 41 seconds for 20,000 bases of one satellite.
+<!--/map-->
+
+On the command line:
+
 ```bash
 python3 scripts/map/place.py WORK new.fa --json placed.json > placed.tsv
 ```
@@ -43,7 +49,7 @@ python3 scripts/map/place.py WORK new.fa --json placed.json > placed.tsv
 <!--map:placing-->
 It was checked on real reads of the map's own genome, the one input with a known answer: of 3,423 arrays in 619 long accurate reads, 84% have the very unit of the map's own array at the place the read comes from and 12% more a unit alike to it. The same stretches cut from the assembly, with a read's ends and none of its errors, give 97%, so the method is steady and most of the difference is in the reads' own bases.
 
-It was also tried on sequence the map never saw: two loci in both haplotypes of ten people, chr21 of GRCh38 (11,336 arrays found and placed in about 70 seconds, 92% with the very unit of an array of the map), and a stretch of mouse satellite, which comes out with no relative, as it should. It also goes wrong in ways the write-up shows with examples: a repeat whose copies are far apart is read at different unit lengths in two assemblies and then comes out with no relative; and a short unit is placed whatever it comes from. It does not name interspersed repeats, and it does not run inside the page.
+It was also tried on sequence the map never saw: two loci in both haplotypes of ten people, chr21 of GRCh38 (11,336 arrays found and placed in about 70 seconds, 92% with the very unit of an array of the map), and a stretch of mouse satellite, which comes out with no relative, as it should. It also goes wrong in ways the write-up shows with examples: a repeat whose copies are far apart is read at different unit lengths in two assemblies and then comes out with no relative; and a short unit is placed whatever it comes from. It does not name interspersed repeats.
 <!--/map-->
 
 ## The detector

@@ -23,9 +23,9 @@ and bounds, its place on the layout of units, its family, and what five UCSC
 tracks have at its place. The sequences of all distinct units are there too,
 so the page can show any array's unit and find a unit that is typed in.
 
-An array's place on the first map is its unit's place on the layout. Arrays
-that share one unit are spread round that place in a disc whose area grows
-with their number, the longest array in the middle.
+The first map has one mark for each distinct unit, at the unit's place on the
+layout, and the mark is a little larger the more arrays have that unit. An
+array's place on that map is its unit's place.
 
 It also writes the table behind the map, WORK/map.arrays.tsv: one row per
 array with its place in the genome, its measures, its unit (a row of
@@ -55,8 +55,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from groups import RELATION, read_layout, read_units  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DISC = 0.0029          # a disc of n arrays has this radius times the square root of n, in the layout's own units
-GOLDEN = 2.399963229728653
+NAMED_UNITS = 12       # the units with most arrays that the first map names, each with its count
+# tandem.py in the page runs in plain Python: 100,000 bases of reads took 4 seconds there, and 20,000 bases that are one
+# satellite from end to end 40 seconds (place_check.py and the page's own check measure both). So:
+SEARCHED_UP_TO = 200_000       # bases that tandem.py is given in the page: seconds for ordinary sequence, and it can be stopped
+SEARCH_SLOW_FROM = 30_000      # from this many bases the page says that it can take minutes: a minute if all of it is satellite
+SHUFFLED_UP_TO = 150           # the page shuffles a unit of up to this many bases; a longer one gets the count for its length
+REVERSE = 200          # as place.py: of the units that would count a new unit among their nearest, this many are read
 TIGHT, LOOSE = 0.75, 0.65        # two of a family's units alike, in the middle: at or over the first is tight, under the second loose
 INSIDE = 0.75          # a family "belongs to an element" when this share of its arrays lies inside one piece of one
 CENSAT = {             # the labels of the centromere satellite annotation, said in full
@@ -308,8 +313,9 @@ def shows(g, claims, longer, sat):
       '<a href="families.html">the families page</a>.</p><ul>')
     w(f'<li><b>Few units, many arrays.</b> The {n(total)} arrays have {n(s["units"])} distinct units once a unit\'s starting base and strand are set aside. '
       f'{n(s["units_shared"]["arrays"])} arrays ({pct(s["units_shared"]["arrays"] / total)}) share their unit with another array, and '
-      f'{n(s["units_of_6_or_under"]["arrays"])} ({pct(s["units_of_6_or_under"]["arrays"] / total)}) have one of only {n(s["units_of_6_or_under"]["units"])} units of 6 bases or under: '
-      'the large discs on the first map.</li>')
+      f'{n(s["units_of_6_or_under"]["arrays"])} ({pct(s["units_of_6_or_under"]["arrays"] / total)}) have one of only {n(s["units_of_6_or_under"]["units"])} units of 6 bases or under'
+      + (f': {sum(1 for u in s["named_units"] if len(u["unit"]) <= 6)} of the {len(s["named_units"])} units that the first map names are among them. ' if s.get('named_units') else '. ')
+      + 'The first map therefore has one mark for each unit, not one for each array: a mark stands for all the arrays that have its unit, and pointing at it says how many.</li>')
     w(f'<li><b>Families.</b> Every unit was laid base against base along its {s["candidates"]} nearest units by word make-up, {n(s["pairs_aligned"])} pairs, '
       'which gives each pair a number for how alike the two are: two units that differ in one base in five are 0.8 alike, and two unrelated units about 0.5 '
       f'(<a href="#made">how it is measured</a>). Pairs {s["linked"]} alike or more are linked, {n(s["links"])} links, and a family is a community of that graph of links: '
@@ -579,13 +585,178 @@ def reads_part(r, large):
     return '\n'.join(out)
 
 
-def place_section(d, s, sat):
+PYODIDE = ('pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json')       # what the page needs of Pyodide to run tandem.py
+
+
+def detector_files(site):
+    """The files of Pyodide in the site, name -> bytes, or None while they are not all there: then the page places units only."""
+    folder = os.path.join(site, 'pyodide')
+    if not all(os.path.exists(os.path.join(folder, name)) for name in PYODIDE):
+        return None
+    return {name: os.path.getsize(os.path.join(folder, name)) for name in PYODIDE}          # what a browser fetches of it
+
+
+def agreement(check):
+    """How far the page's own placing gave place.py's answers, from what the page counted (place_check.py): a sentence, and the units that differ."""
+    parts, differ = [], []
+    for key, what in (('put_back', 'units of the map that were taken out and placed as new'), ('reads', 'distinct units of the arrays in the real reads')):
+        t = check.get(key)
+        if not t:
+            continue
+        parts.append(f'{n(t["both"])} of the {n(t["units"])} {what}' if t['both'] < t['units'] else f'all {n(t["units"])} {what}')
+        differ += t['differ']
+    return parts, differ
+
+
+def finer(check):
+    """Beyond the answer and the family: how often the number, the unit stood on and the count of links were the same, and why not always."""
+    rows = [check[key] for key in ('put_back', 'reads') if check.get(key)]
+    if not rows:
+        return ''
+    units = sum(t['units'] for t in rows)
+    number, stands, links = (sum(t[key] for t in rows) for key in ('number', 'stands_on', 'links'))
+    text = (f'Beyond that, of the {n(units)} units the number for how alike was the same to three decimals for {n(number)}, the unit of the map it is placed on for {n(stands)}, '
+            f'and the count of links for {n(links)}. ')
+    off = units - links
+    if off and 'links_differ_at_the_line' in rows[0]:
+        at_line = sum(t['links_differ_at_the_line'] for t in rows)
+        text += (('Every one' if at_line == off else f'{n(at_line)}') + f' of the {n(off)} with another count of links has a unit of the map on a line that decides which units are read against the new one. '
+                 'The two programs do that sum in different precision and can fall on different sides of such a line; a unit taken out of the map and put back lies on one '
+                 'for every unit that had it as its thirtieth neighbour, so this check shows it more than new sequence does. ')
+    back = check.get('reads') or {}
+    if 'backwards_answer' in back:
+        text += (f'Read backwards, the {n(back["units"])} units of the reads got the same answer and family for '
+                 + ('all of them' if back['backwards_answer'] == back['units'] else n(back['backwards_answer'])) + f', and the same number for {n(back["backwards"])}. ')
+    return text
+
+
+def seconds_said(x):
+    return 'under a second' if x < 1 else f'{x:.0f} seconds' if x < 120 else f'{x / 60:.0f} minutes'
+
+
+def share_in_arrays(placed):
+    """The share of a placed file's bases that lie in its arrays, each base once."""
+    total = sum(q['length'] for q in placed['sequences'])
+    by = {}
+    for a in placed['arrays']:
+        by.setdefault(a['name'], []).append((a['start'], a['end']))
+    covered = 0
+    for spans in by.values():
+        end = None
+        for lo, hi in sorted(spans):
+            lo = lo if end is None else max(lo, end + 1)
+            if hi >= lo:
+                covered += hi - lo + 1
+                end = hi
+    return covered / total if total else 0.0
+
+
+def detector_times(rows, demo_share=None, short=False):
+    """What tandem.py took in the page, where it has no compiled part: ordinary sequence beside sequence that is mostly repeat."""
+    timed = [q for q in rows if q['name'].startswith('about ')]
+    slow = next((q for q in rows if q['name'].startswith('one satellite')), None)
+    most = next((q for q in rows if q['name'].startswith('at the limit')), None)
+    demo = next((q for q in rows if q['name'].startswith('the demonstration')), None)
+    if not timed:
+        return ''
+    if short:
+        return (f'It has no compiled part there: {seconds_said(timed[-1]["seconds"])} for {n(timed[-1]["bases"])} bases of reads'
+                + (f', {seconds_said(slow["seconds"])} for {n(slow["bases"])} bases of one satellite' if slow else '') + '.')
+    said = []                                  # times that read the same are said once
+    for q in timed:
+        if said and said[-1][0] == seconds_said(q['seconds']):
+            said[-1][1].append(q['bases'])
+        else:
+            said.append([seconds_said(q['seconds']), [q['bases']]])
+    text = ('It has no compiled part there, so it is slower than on the command line. Ordinary sequence is still quick: '
+            + ', '.join(f'{t} for {" and for ".join(n(b) for b in bases)} bases' for t, bases in said) + ' of reads. ')
+    if slow:
+        text += (f'Sequence that is repeat from end to end is not: {seconds_said(slow["seconds"])} for {n(slow["bases"])} bases of one satellite'
+                 + (f', {seconds_said(most["seconds"])} for {n(most["bases"])} bases of one alpha satellite array, which is as much as the page takes' if most else '')
+                 + (f', and {seconds_said(demo["seconds"])} for the {n(demo["bases"])} bases of the demonstration'
+                    + (f', {pct(demo_share)} of which lie in arrays' if demo_share else '') if demo else '') + '. ')
+    return text + 'These are the times on the computer it was tried on; the time goes with how much of the sequence is repeat, and with how long its arrays are, not with its length. '
+
+
+def in_page(check, detector, s, units, fetched, demo_share=None):
+    """What the page says of placing done in the page itself: the box, what it does, and how it was set beside the command line."""
+    out = []
+    w = out.append
+    w('<div class="placebox"><label for="place-text"><b>Place a sequence here.</b> Paste a unit or a repeat written out'
+      + (', or any sequence, as plain bases or as FASTA:' if detector else ':') + '</label>'
+      '<textarea id="place-text" rows="4" spellcheck="false" placeholder="CAGCAGCAGCAGCAG"></textarea>'
+      '<div><button id="place-unit">Place it as one unit</button> '
+      + ('<button id="place-search">Find its repeats and place them</button> '
+         '<label class="inline">or open a FASTA file: <input type="file" id="place-fasta" accept=".fa,.fasta,.fna,.gz,.txt,text/plain"></label> ' if detector else '')
+      + '<button id="place-stop" hidden>Stop</button></div>'
+      '<div class="dim" id="place-status" hidden></div></div>')
+    w('<p><b>As one unit.</b> What you paste is taken as the unit of a repeat, and a repeat written out is first read as its unit: CAGCAGCAG is AGC. '
+      'The box above the maps does the same with a unit typed there. The answer is one of the three below, with the units of the map most alike to yours, how alike each is, and its family; '
+      'the unit is marked on the maps and listed under this box. '
+      f'To place a unit the page goes through every one of the {n(units)} units of the map, as the making of the map did: nothing is estimated, and no smaller index stands in for the map. '
+      f'The first use fetches {fetched / 1e6:.1f} MB more.</p>')
+    if detector:
+        d = (check or {}).get('detector') or {}
+        rows = d.get('sequences') or []
+        text = ('<p><b>Any sequence.</b> <code>tandem.py</code> itself looks for the tandem arrays of what you paste or open, here in your browser: the same file as on the command line, '
+                f'run by Python built for the browser (Pyodide, {sum(detector.values()) / 1e6:.1f} MB, fetched from this site the first time you ask and not before). '
+                'Each array\'s unit is then placed as above. ')
+        if rows and not d.get('failed'):
+            same = sum(1 for q in rows if q['same'])
+            text += (f'It was set beside the command line on {len(rows)} inputs, among them the demonstration below and the two test loci of the repository, {n(sum(q["bases"] for q in rows))} bases in all, and gave '
+                     + ('the same arrays line for line on every one. ' if same == len(rows) else f'the same arrays line for line on {same} of them. '))
+            text += detector_times(rows, demo_share)
+        text += (f'The page takes up to {n(SEARCHED_UP_TO)} bases, shows the time that has passed and can be stopped; for more, and for many files, the command line is the place.</p>')
+        w(text)
+    if check:
+        parts, differ = agreement(check)
+        if parts:
+            text = ('<p><b>The page set beside <code>place.py</code>.</b> Both were given the same units, and the page gave the same answer and the same family for ' + ' and for '.join(parts) + '. ')
+            if differ:
+                text += (f'The {len(differ)} that differ: ' + '; '.join(
+                    f'a unit of {n(e["length"])} bases, {HOW[e["page"][0]]} here ({e["page"][1]:.2f}) and {HOW[e["place_py"][0]]} there ({e["place_py"][1]:.2f})' for e in differ[:6])
+                    + ('; and others. ' if len(differ) > 6 else '. '))
+            pairs = check.get('pairs')
+            if pairs:
+                text += ('Its measure of how alike two units are gave the number of <code>alike.py</code> for '
+                         + (f'all {n(pairs["pairs"])} pairs it was tried on. ' if pairs['same'] == pairs['pairs'] else f'{n(pairs["same"])} of the {n(pairs["pairs"])} pairs it was tried on. '))
+            text += finer(check)
+            text += ('<code>scripts/map/place_check.py</code> writes the units and what <code>place.py</code> answers, and this page, opened with <code>#check=</code> and that file after its address, counts.</p>')
+            w(text)
+    w('<p class="dim">What you paste or open stays in your browser and goes nowhere. On the command line, <code>scripts/map/place.py</code> does the same for any amount of sequence, '
+      'and this page can show what it wrote.</p>')
+    return out
+
+
+HOW = {'same': 'the same unit', 'alike': 'alike', 'none': 'no relative'}
+
+
+def in_page_said(check, detector, units, demo_share=None, short=False):
+    """Placing done in the page itself, said in one paragraph for the write-up and the README."""
+    text = ('The page itself places what is pasted into it. A unit, or a repeat written out, is placed by the page\'s own script, `scripts/map/placing.js`, '
+            f'which goes through every one of the {n(units)} units of the map as the making of the map did, so nothing is estimated.')
+    parts = agreement(check)[0] if check else []
+    if parts:
+        text += ' Given the same units as `place.py`, it gave the same answer and the same family for ' + ' and for '.join(parts) + '.'
+    if detector:
+        d = (check or {}).get('detector') or {}
+        rows = d.get('sequences') or []
+        text += ' For any sequence, the page runs `tandem.py` itself in the browser, by Python built for it (Pyodide, kept in `docs/pyodide/` so that nothing is fetched from another site)'
+        if rows and not d.get('failed'):
+            same = sum(1 for q in rows if q['same'])
+            text += ', and it gave the command line\'s arrays line for line on ' + ('all ' if same == len(rows) else f'{same} of ') + f'{len(rows)} test inputs'
+        text += f'. It takes up to {n(SEARCHED_UP_TO)} bases. ' + (detector_times(rows, demo_share, short) if rows and not d.get('failed') else 'It has no compiled part there, so it is slower.')
+    return text
+
+
+def place_section(d, s, sat, check=None, detector=None, fetched=0, demo_share=None):
     """The section on placing new sequence, from what place_demo.py wrote (d), or a short one without it."""
     out = []
     w = out.append
     w('<h2 id="place">Placing a new sequence</h2>')
     w('<p>The map places an array by its unit alone, so sequence it has never seen can be placed on it by the same steps: a read, a contig, an insertion, a whole assembly. '
-      '<code>scripts/map/place.py</code> does it on the command line, and this page can show what it wrote. Nothing on the map moves.</p>')
+      'This page does it for what you paste into it, and <code>scripts/map/place.py</code> does it on the command line. Nothing on the map moves.</p>')
+    out += in_page(check, detector, s, s['units'], fetched, demo_share)
     w('<ol>'
       '<li><code>tandem.py</code> finds the tandem arrays of the new sequence. A record with none gets the answer <b>no array</b>: nothing here repeats side by side as <code>tandem.py</code> sees it, '
       'and the map has nothing to say about it. It cannot name an interspersed repeat or a piece of a duplication; that takes a library of such elements, which is what RepeatMasker has.</li>'
@@ -602,14 +773,17 @@ def place_section(d, s, sat):
       'If the shuffles are placed about as often as the unit is, or the backward reading lands in the family the unit was placed in, the placement says what the unit is made of and no more. '
       'If no shuffle is placed and the backward reading has no relative, it is a statement about sequence. '
       'The backward reading is the harder of the two to pass, as the whole chromosome below shows and as is published for other kinds of sequence (<a href="#known">what was known</a>): '
-      'a shuffle breaks up the simple stretches that a unit shares with its family. Go by the backward reading where the two differ.</p>')
+      'a shuffle breaks up the simple stretches that a unit shares with its family. Go by the backward reading where the two differ. '
+      f'In the page the backward reading is always placed, and a unit of up to {SHUFFLED_UP_TO} bases is shuffled as on the command line; a longer one, and the units of a sequence with many arrays, '
+      'get the count for units of their length from the check on the whole map instead (<a href="#limits">what it cannot show</a>).</p>')
     w('<pre class="seq">python3 scripts/map/place.py WORK new.fa &gt; placed.tsv              # one line per array, and one per record with no array\n'
       'python3 scripts/map/place.py WORK new.fa --json placed.json &gt; placed.tsv   # and a file this page can open</pre>')
     w('<p><button id="placed-demo">Show the demonstration on the maps</button> '
       '<label class="inline">or open a file written by <code>place.py --json</code>: <input type="file" id="placed-file" accept=".json,application/json"></label> '
       '<button id="placed-clear" hidden>Take it off the maps</button></p>')
     w('<p class="dim">The file is read by your browser and goes nowhere. On the first two maps ◆ is an array with the same unit as an array of the map, ◇ one that is alike, '
-      'and × (second map only) one with no relative. A new sequence has no place on the chromosomes of T2T-CHM13, so the third map shows it only when you highlight the unit or the family it was placed on.</p>')
+      'and × (second map only) one with no relative. A unit that was typed in has no copies to count, so it is marked on the first map only. '
+      'A new sequence has no place on the chromosomes of T2T-CHM13, so the third map shows it only when you highlight the unit or the family it was placed on.</p>')
     w('<div id="placed"></div>')
     if not d:
         w('<p class="dim">No demonstration was built with this page: <code>python3 scripts/map/place_demo.py WORK FETCHED</code> makes one.</p>')
@@ -726,9 +900,11 @@ def place_section(d, s, sat):
         w(f'<li><b>A short unit is placed whatever it comes from.</b> {n(have)} of the {n(can)} units of up to six bases that there can be are on the map, '
           'so a repeat of a short unit is nearly always "the same unit", in any sequence of any species, and that says nothing about where it comes from: '
           f'{shuffled(u["shuffles"])} shuffles of the {n(u["unit_length"])}-base unit in {esc(L["where"])} are placed, most as the unit itself.</li>')
-    w('<li><b>What it does not do.</b> It does not run in this page: finding a unit\'s nearest units needs the table of word counts of all units, which is 3.7 GB, and the detector is Python and C. '
-      'One part of it the page does do: a unit typed into "Find a unit or a place" above the maps is read as a circle with no strand and highlighted if the map has that very unit. '
-      'It says nothing about a repeat with a unit over 2,000 bases, or about sequence that is not a tandem array. And a placement is only as good as the map\'s families: '
+    w('<li><b>What it does not do.</b> '
+      + ('In this page the detector has no compiled part, so sequence that is repeat from end to end takes it minutes where the command line takes seconds; long sequence and many files belong there. '
+         if detector else
+         'In this page it places a unit, not a sequence: finding the arrays of a sequence is the work of the detector, which is Python and C and runs on the command line. ')
+      + 'It says nothing about a repeat with a unit over 2,000 bases, or about sequence that is not a tandem array. And a placement is only as good as the map\'s families: '
       'everything under <a href="#limits">what this map cannot show</a> holds for a new sequence too.</li>')
     w('</ul>')
     return '\n'.join(out)
@@ -1041,7 +1217,9 @@ def made_section(g, repository):
     w('<li><code>checks.py</code>, <code>claims.py</code>, <code>twice.py</code>: the searches with units shuffled and read backwards, a recount by separate code of what the families\' names say, '
       'and the map set beside a second making of it.</li>')
     w('<li><code>place.py</code>, <code>place_demo.py</code>: new sequence placed on the map, and the demonstration on real reads and on sequence the map never saw.</li>')
-    w('<li><code>page.py</code>, <code>page.html</code>, <code>map.css</code>: these pages and the data they fetch, and the table behind the map: one row per array with its place, its measures, its unit, its family, its place on the first map and its labels.</li>')
+    w('<li><code>placing.js</code>, <code>place_check.py</code>: the same placing done by this page for what is pasted into it, and the units and answers it was set beside the command line on.</li>')
+    w('<li><code>pyodide_files.py</code>: the five files of Pyodide in <code>pyodide/</code>, with which the page runs <code>tandem.py</code>, and beside them its licence and that of the Python inside it: each as its source has it, checked against a digest written in the script.</li>')
+    w('<li><code>page.py</code>, <code>page.html</code>, <code>map.css</code>: these pages and the data they fetch, and the table behind the map: one row per array with its place, its measures, its unit, its family, its unit\'s place on the first map and its labels.</li>')
     w('</ul></div>')
     w('<p class="dim">The pages are static files and load nothing from any other site. The table of arrays and the table behind the map are too large for the repository. '
       + (f'They are attached to <a href="{esc(repository)}/releases">its release</a> as <code>{TABLES[0]}</code> and <code>{TABLES[1]}</code>, and its README says how to make them again.</p>' if repository
@@ -1051,7 +1229,7 @@ def made_section(g, repository):
 
 # ---------------------------------------------------------------------------------------------- the write-up beside the figures
 
-def front_door(g, longer, sat, demo, twice=None):
+def front_door(g, longer, sat, demo, twice=None, check=None, detector=None, demo_share=None):
     """The numbers and paragraphs of the README at the top of the repository that come from the map: name -> text.
 
     The README marks each with <!--map:NAME--> before and <!--/map--> after; front() writes them in."""
@@ -1061,6 +1239,7 @@ def front_door(g, longer, sat, demo, twice=None):
            'genome_share': pct(s['bp'] / s['genome_bp']) if s.get('genome_bp') else '',
            'beside': (f'Set beside Tandem Repeats Finder, {mb(finder["outside_bp"])} Mb of the {mb(finder["bp"])} Mb it reports lies outside every array, '
                       f'most of it at the edges of arrays that the two draw a few bases apart. {large_said(sat, "`tandem.py`")}')}
+    out['inpage'] = in_page_said(check, detector, s['units'], demo_share, short=True)
     out['twice'] = ''
     if twice:
         rows = twice['by_unit_length']
@@ -1094,7 +1273,7 @@ def front_door(g, longer, sat, demo, twice=None):
     if nr.get('matched'):
         wrong.append('a repeat whose copies are far apart is read at different unit lengths in two assemblies and then comes out with no relative')
     wrong.append('a short unit is placed whatever it comes from')
-    tried += f' It also goes wrong in ways the write-up shows with examples: {"; and ".join(wrong)}. It does not name interspersed repeats, and it does not run inside the page.'
+    tried += f' It also goes wrong in ways the write-up shows with examples: {"; and ".join(wrong)}. It does not name interspersed repeats.'
     text.append(tried)
     out['placing'] = '\n\n'.join(text)
     return out
@@ -1121,7 +1300,7 @@ def front(path, values):
     return seen
 
 
-def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twice=None):
+def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twice=None, check=None, detector=None, demo_share=None):
     """The write-up beside the figures, for reading without a browser: the same numbers as the page, in fewer words."""
     s = g['summary']
     fams = g['families']
@@ -1162,18 +1341,20 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('This file is written by `scripts/map/page.py` together with the page, from the same files, so its numbers are the page\'s numbers. '
       'The page has more: every family with three of its arrays drawn base by base, the tables behind each statement, and the sequence wherever two methods differ.')
     w('')
-    w('![Every array placed by what its unit is made of](map_units.png)')
+    w('![Every distinct unit of the arrays, placed by what it is made of](map_units.png)')
     w('')
     w('## Three views of the same arrays')
     w('')
-    w('Every dot is one array, and the same array is in all three views.')
+    w('The same arrays are in all three views.')
     w('')
-    w('- **What the unit is made of.** Arrays whose units read alike, base against base, lie together. Arrays with one and the same unit form a disc, larger the more arrays share it. '
+    w(f'- **What the unit is made of.** One mark is one distinct unit, and stands for every array that has it: the {n(s["arrays"])} arrays have {n(s["units"])} units. '
+      'Units that read alike, base against base, lie together. A unit that many arrays have gets a slightly larger mark, growing with the number of digits in the count and not with the count, '
+      f'so that no mark hides its neighbours; the {NAMED_UNITS} units with most arrays are named on the map with their count. Pointing at a mark says its unit and how many arrays have it, and a click leads on to those arrays. '
       'Only who is next to whom means anything; how far apart two islands lie does not.')
-    w('- **How the array is built.** Two things measured on each array, unit length across and copies up to begin with.')
+    w('- **How the array is built.** One dot is one array, placed by two things measured on it, unit length across and copies up to begin with.')
     w('- **Where the array is.** The chromosomes, each array at its place.')
     w('')
-    w('Highlight a family, a stretch of a chromosome, a unit you type or a loop you draw, and the same arrays light up in the other two views.')
+    w('Highlight a family, a stretch of a chromosome, a unit you type or a loop you draw, and the same arrays light up in the other two views: on the first, the marks of their units.')
     w('')
     w('![Three families in three views](map_views.png)')
     w('')
@@ -1292,6 +1473,9 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('python3 scripts/map/place_demo.py WORK FETCHED          # the demonstration below; fetches 25 MB')
     w('```')
     w('')
+    w(in_page_said(check, detector, s['units'], demo_share)
+      + ' `scripts/map/place_check.py` writes the units and what the command line answers for them, and the page, opened with `#check=` and that file after its address, counts how often its own answers are the same.')
+    w('')
     if demo:
         b, a, m = demo['put_back'], demo['assembly'], demo['mouse']
         inside = sum(r['in_a_family'] for r in b['by_unit_length'])
@@ -1337,7 +1521,9 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
         have = sum(v[0] for v in demo['short_units'].values())
         can = sum(v[1] for v in demo['short_units'].values())
         w(f'- **Short units are placed whatever they come from.** {n(have)} of the {n(can)} units of up to six bases that there can be are on the map, so a short repeat is nearly always "the same unit", in any sequence of any species.')
-        w('- **It does not run in the page.** Finding a unit\'s nearest units needs the 3.7 GB table of word counts of all units, and the detector is Python and C.')
+        w('- **In the page it is slower.** ' + ('The detector has no compiled part there, so sequence that is repeat from end to end takes it minutes where the command line takes seconds.' if detector else
+                                              'The page places a unit, not a sequence: finding the arrays of a sequence is the work of the detector, which is Python and C and runs on the command line.')
+          + ' A unit of 2,000 bases takes the page about ten seconds to place, where a short one takes one.')
         w('')
     w('## What was already known')
     w('')
@@ -1400,16 +1586,16 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('')
     w('| file | what it is |')
     w('| --- | --- |')
-    w('| `map_units.png` | the first view, shaded by unit length, families named |')
+    w(f'| `map_units.png` | the first view: one mark per distinct unit, shaded by unit length; the families and the {NAMED_UNITS} units with most arrays named |')
     w('| `map_views.png` | three families picked out in all three views |')
-    w('| `map_tracks.png` | the first view eight times, one RepeatMasker kind picked out in each |')
+    w('| `map_tracks.png` | the first view eight times, with the units of the arrays of one RepeatMasker kind picked out in each |')
     w('| `map_long.png` | every array by unit length and copies, with the longer units as rings |')
     w('| `map_elements.png` | where arrays lie along the transposable elements that most often hold one |')
     w(f'| `families.md` | the {len(fams)} described families: counts, how alike their units are, what the tracks have there |')
     w('| `claims.txt` | what the names of the families say, counted again from the sequence and the tracks |')
     w('')
     w('The pages themselves are `../index.html` and `../families.html`, with their data in `../data/`. The table behind the map is `WORK/map.arrays.tsv`, written when the page is built: '
-      'one row per array with its place, its measures, its unit (a row of `WORK/units.tsv`), its family, its place on the first view and its labels. '
+      'one row per array with its place, its measures, its unit (a row of `WORK/units.tsv`), its family, its unit\'s place on the first view (`map_x`, `map_y`: arrays with one unit have one place) and its labels. '
       + (f'It and the table of arrays that `tandem.py` wrote are too large for the repository; they are attached to [its release]({repository}/releases) as `{TABLES[1]}` and `{TABLES[0]}`.' if repository else ''))
     w('')
     w('## Make it again')
@@ -1438,9 +1624,19 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('Rscript scripts/map/figure.R WORK docs/repeat_map hs1.chrom.sizes.txt')
     w('```')
     w('')
+    took = sum(check[key].get('seconds', 0) for key in ('put_back', 'reads') if check and check.get(key)) + sum(q['seconds'] for q in ((check or {}).get('detector') or {}).get('sequences', []))
+    w('The page\'s own placing is checked through the page, which takes a browser and about ' + (f'{max(1, round(took / 60))} minutes:' if took else 'a quarter of an hour:'))
+    w('')
+    w('```bash')
+    w('python3 scripts/map/pyodide_files.py docs                           # only if docs/pyodide/ is not there: the five files of Pyodide, its licence and Python\'s (fetches 6.8 MB)')
+    w('python3 scripts/map/place_check.py WORK FETCHED docs/check.json     # the units and sequences, and what the command line answers for them: 1 min')
+    w('cd docs && python3 -m http.server 8000      # then open http://localhost:8000/#check=check.json and save what it offers as WORK/place_check.json')
+    w('rm docs/check.json && python3 scripts/map/page.py WORK docs         # the page and this file then say what was counted')
+    w('```')
+    w('')
     w('`twice.py` needs a second map of the same genome in a folder of its own (`OTHER`), made by the steps above from another table of arrays; with one map only it is left out, and the page says nothing on that head. '
       'The times are from one run on 10 cores. The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), and R with `uwot`, `igraph`, `data.table`, `jsonlite` and `ragg`. '
-      'Nothing else is fetched, apart from the five tracks from the UCSC API and the three downloads of the demonstration. `place_demo.py` uses `minimap2` for two of its checks if that is installed; laying reads on the whole genome takes about 17 GB of memory. '
+      'Nothing else is fetched, apart from the five tracks from the UCSC API, the three downloads of the demonstration and, once, the archive of Pyodide and the texts of two licences. `place_demo.py` uses `minimap2` for two of its checks if that is installed; laying reads on the whole genome takes about 17 GB of memory. '
       'The pages load nothing from any other site.')
     return '\n'.join(out) + '\n'
 
@@ -1470,6 +1666,13 @@ def main():
     elements, longer, sat = load('elements.json'), load('long.json'), load('satellites.json')
     demo = load('place_demo.json') if os.path.exists(os.path.join(args.work, 'place_demo.json')) else None
     twice = load('twice.json') if os.path.exists(os.path.join(args.work, 'twice.json')) else None
+    check = load('place_check.json') if os.path.exists(os.path.join(args.work, 'place_check.json')) else None      # the page's placing set beside place.py's
+    if check and check.get('units_on_the_map') != g['summary']['units']:
+        print('place_check.json was counted on another build of the map: left out', file=sys.stderr)
+        check = None
+    detector = detector_files(args.site)
+    shown_demo = os.path.join(args.work, 'placed.demo.json')
+    demo_share = share_in_arrays(load('placed.demo.json')) if os.path.exists(shown_demo) else None      # how much of the demonstration lies in arrays
     if checks.get('linked') != info['linked']:
         raise SystemExit('checks.json was made with another threshold than the families: run checks.py again')
     count = len(a['start'])
@@ -1499,22 +1702,25 @@ def main():
     strip_names = [str(v) for v in strips['strips']]
     shaded = np.concatenate([np.concatenate([strips['c_' + c][k] for c in names]) for k in range(len(strip_names))]).astype(np.uint8)
 
-    # ------------------------------------------------------------ places on the first map
+    # ------------------------------------------------------------ places on the first map: one mark for each distinct unit
     x, y = lay['x'], lay['y']
-    by_unit = np.lexsort((-bp, unit))                       # within a unit, the longest array first
-    first = np.r_[True, unit[by_unit][1:] != unit[by_unit][:-1]]
-    run_start = np.maximum.accumulate(np.where(first, np.arange(count), 0))
-    k = np.arange(count) - run_start                        # 0, 1, 2 ... within each unit
-    radius = DISC * np.sqrt(k)
-    px = np.empty(count)
-    py = np.empty(count)
-    px[by_unit] = x[unit[by_unit]] + radius * np.cos(k * GOLDEN)
-    py[by_unit] = y[unit[by_unit]] + radius * np.sin(k * GOLDEN)
-    span = max(px.max() - px.min(), py.max() - py.min())
-    x0 = (px.max() + px.min()) / 2 - span / 2
-    y0 = (py.max() + py.min()) / 2 - span / 2
+    span = max(x.max() - x.min(), y.max() - y.min())
+    x0 = (x.max() + x.min()) / 2 - span / 2
+    y0 = (y.max() + y.min()) / 2 - span / 2
     place = lambda v, lo: np.clip(np.round((v - lo) / span * 65535), 0, 65535)       # noqa: E731
-    ux, uy = place(px, x0).astype(np.uint16), (65535 - place(py, y0)).astype(np.uint16)
+    ux, uy = place(x, x0).astype(np.uint16), (65535 - place(y, y0)).astype(np.uint16)
+    arrays_of_unit = np.bincount(unit, minlength=len(seqs))
+    bases_of_unit = np.bincount(unit, weights=bp, minlength=len(seqs))
+    named_units = [{'u': int(u), 'unit': seqs[u] if len(seqs[u]) <= 16 else seqs[u][:13] + '…', 'arrays': int(arrays_of_unit[u]), 'bp': int(bases_of_unit[u])}
+                   for u in np.argsort(-arrays_of_unit, kind='stable')[:NAMED_UNITS]]
+    g['summary']['named_units'] = named_units
+
+    # what the page needs to place a unit that is typed in, as place.py does: how near each unit's thirtieth neighbour is
+    nn = load('units.nn.json')
+    far = np.fromfile(os.path.join(args.work, 'units.nn.dist.f32'), np.float32).reshape(nn['units'], nn['columns'])[:, g['summary']['candidates']]
+    first_row = np.load(os.path.join(args.work, 'units.words.npy'), mmap_mode='r')[0]
+    norm2 = float((first_row * first_row).sum())
+    # place.py makes its line from these two, in double precision; the page is given the same two and makes the same line
 
     fam_unit = lay['family'].astype(np.int64)
     fam = fam_unit[unit]
@@ -1555,7 +1761,7 @@ def main():
         return kind, values.astype({'u8': np.uint8, 'u16': np.uint16, 'u32': np.uint32}[kind])
 
     columns = {
-        'ux': ('u16', ux), 'uy': ('u16', uy), 'unit': column(unit, 'u32'),
+        'ux': ('u16', ux), 'uy': ('u16', uy), 'unit': column(unit, 'u32'), 'ufar': ('f32', far.astype(np.float32)),
         'period': column(a['period'][order], 'u16'),
         'lcop': column(np.round(np.log10(a['copies'][order]) * 10000), 'u16'),
         'bp': column(bp, 'u32'), 'ident': column(np.round(a['identity'][order] * 10), 'u16'),
@@ -1589,7 +1795,11 @@ def main():
     rings = ('chrom', 'start', 'end', 'bp', 'unit', 'copies', 'repeating', 'words_again', 'alike', 'censat', 'rm', 'rm_share', 'genes', 'genes_count',
              'held_by_arrays', 'family', 'first_copy', 'next_copy')
     meta = {
-        'n': count, 'nUnits': len(seqs), 'chroms': chrom_meta, 'labels': labels, 'box': [round(v, 5) for v in box],
+        'n': count, 'nUnits': len(seqs), 'chroms': chrom_meta, 'labels': labels, 'box': [round(v, 5) for v in box], 'namedUnits': named_units,
+        'placing': {'linked': g['summary']['linked'], 'candidates': g['summary']['candidates'], 'reverse': REVERSE, 'norm2': norm2,
+                    'chance': [{'unit_length': c['unit_length'], 'units': c['units'], 'shuffled_linked': c['shuffled_linked'], 'backwards_linked': c['backwards_linked']}
+                               for c in checks['by_chance']],
+                    'short': {str(k): v for k, v in (demo or {}).get('short_units', {}).items()}},
         'columns': {name: kind for name, (kind, _) in columns.items()}, 'files': files,
         'rmNames': rm_names, 'geneNames': gene_names,
         'classes': {
@@ -1619,7 +1829,7 @@ def main():
     period, copies, identity, sharp = a['period'][order], a['copies'][order], a['identity'][order], a['sharp'][order]
     said_rm = [v or 'none' for v in rm_names]
     censat, sd = lab['censat'][order], lab['sd'][order]
-    mx, my = ux / 65535, uy / 65535
+    mx, my = ux[unit] / 65535, uy[unit] / 65535            # an array stands where its unit does
     with open(table, 'w') as handle:
         handle.write('name\tstart\tend\tbp\tperiod\tcopies\tidentity\tbounds\tunit\tfamily\tfamily_name\tmap_x\tmap_y\t'
                      'repeatmasker\trepeatmasker_kind\tcensat\ttrf_period\telement_relation\telement\telement_from\telement_to\telement_length\t'
@@ -1629,10 +1839,12 @@ def main():
                          f'{"sharp" if sharp[i] else "loose"}\t{unit[i]}\t{fam[i]}\t{g["names"][fam[i]]}\t{mx[i]:.5f}\t{my[i]:.5f}\t'
                          f'{said_rm[rmn[i]]}\t{kinds[rmk[i]]}\t{cen_names[censat[i]]}\t{trf_period[i]}\t{rel[i]}\t{said_rm[eln[i]] if rel[i] else "none"}\t'
                          f'{elfrom[i]}\t{elto[i]}\t{ellen[i]}\t{sd[i]}\t{gene_names[gene[i]] or "none"}\t{gpart[i]}\n')
-    with open(os.path.join(args.work, 'map.labels.tsv'), 'w') as handle:
-        handle.write('label\tmap_x\tmap_y\tarrays\n')
+    with open(os.path.join(args.work, 'map.labels.tsv'), 'w') as handle:       # what the first map names: families, and the units with most arrays
+        handle.write('kind\tlabel\tmap_x\tmap_y\tarrays\n')
         for one in labels:
-            handle.write(f'{one["name"]}\t{one["x"]}\t{one["y"]}\t{one["arrays"]}\n')
+            handle.write(f'family\t{one["name"]}\t{one["x"]}\t{one["y"]}\t{one["arrays"]}\n')
+        for one in named_units:
+            handle.write(f'unit\t{one["unit"]}\t{ux[one["u"]] / 65535:.5f}\t{uy[one["u"]] / 65535:.5f}\t{one["arrays"]}\n')
 
     # ------------------------------------------------------------ the two pages
     genome_bp = int(lab['chrom_size'].sum())
@@ -1644,17 +1856,21 @@ def main():
             'the genes and the annotated satellites of the same genome, and adds the repeats whose unit is too long for <code>tandem.py</code>. '
             'Sequence the map has never seen can be <a href="#place">placed on it</a>.')
     body = '\n'.join([shows(g, claims, longer, sat), elements_section(elements), long_section(longer),
-                      satellites_section(sat), place_section(demo, g['summary'], sat), known_section(os.path.join(HERE, 'known.tsv')),
+                      satellites_section(sat), place_section(demo, g['summary'], sat, check, detector, files['ufar'] + os.path.getsize(os.path.join(HERE, 'placing.js')), demo_share),
+                      known_section(os.path.join(HERE, 'known.tsv')),
                       limits_section(g, checks, longer, sat, info, twice), made_section(g, args.repository)])
     page = open(os.path.join(HERE, 'page.html')).read()
     source = f'<a href="{esc(args.repository)}">The source</a>' if args.repository else ''
-    for key, value in (('__TITLE__', esc(args.title)), ('__LEDE__', lede), ('__N__', f'{count:,}'), ('__BODY__', body), ('__SOURCE__', source)):
+    for key, value in (('__TITLE__', esc(args.title)), ('__LEDE__', lede), ('__N__', f'{count:,}'), ('__BODY__', body), ('__SOURCE__', source),
+                       ('__LIMIT__', str(SEARCHED_UP_TO)), ('__SLOW__', str(SEARCH_SLOW_FROM)), ('__SHUFFLED__', str(SHUFFLED_UP_TO))):
         page = page.replace(key, value)
     with open(os.path.join(args.site, 'index.html'), 'w') as handle:
         handle.write(page)
     with open(os.path.join(args.site, 'families.html'), 'w') as handle:
         handle.write(families_page(g, claims, args.title))
     shutil.copyfile(os.path.join(HERE, 'map.css'), os.path.join(args.site, 'map.css'))
+    shutil.copyfile(os.path.join(HERE, 'placing.js'), os.path.join(args.site, 'placing.js'))               # the worker that places a unit in the page
+    shutil.copyfile(os.path.join(HERE, '..', 'tandem.py'), os.path.join(args.site, 'tandem.py'))        # the detector itself, for the page to run
     with open(os.path.join(args.site, '.nojekyll'), 'w') as handle:
         handle.write('')
     notes_dir = args.notes or os.path.join(args.site, 'repeat_map')
@@ -1662,10 +1878,10 @@ def main():
     with open(os.path.join(notes_dir, 'families.md'), 'w') as handle:
         handle.write(families_table(g))
     with open(os.path.join(notes_dir, 'README.md'), 'w') as handle:
-        handle.write(notes(g, claims, elements, longer, sat, checks, demo, args.pages, args.repository, twice))
+        handle.write(notes(g, claims, elements, longer, sat, checks, demo, args.pages, args.repository, twice, check, detector, demo_share))
     if args.readme and os.path.exists(args.readme):
         s['genome_bp'] = genome_bp
-        written = front(args.readme, front_door(g, longer, sat, demo, twice))
+        written = front(args.readme, front_door(g, longer, sat, demo, twice, check, detector, demo_share))
         print(f'{os.path.relpath(args.readme)}: {len(written)} marked numbers and paragraphs written' if written else f'{os.path.relpath(args.readme)} marks nothing for page.py to write', file=sys.stderr)
 
     total = 0
@@ -1680,7 +1896,7 @@ def main():
     print(f'{args.site}: index.html {os.path.getsize(os.path.join(args.site, "index.html")) / 1e3:.0f} kB, '
           f'families.html {os.path.getsize(os.path.join(args.site, "families.html")) / 1e3:.0f} kB, data {sum(files.values()) / 1e6:.1f} MB in {len(files)} columns '
           f'(the largest {max(files.values()) / 1e6:.1f} MB), meta.json {os.path.getsize(os.path.join(data, "meta.json")) / 1e3:.0f} kB; '
-          f'the page first fetches {sum(v for k, v in files.items() if k not in ("useq", "uoff")) / 1e6:.1f} MB; the site is {total / 1e6:.1f} MB in all', file=sys.stderr)
+          f'the page first fetches {sum(v for k, v in files.items() if k not in ("useq", "uoff", "ufar")) / 1e6:.1f} MB; the site is {total / 1e6:.1f} MB in all', file=sys.stderr)
 
 
 if __name__ == '__main__':

@@ -10,17 +10,17 @@ cd docs && python3 -m http.server 8000      # then open http://localhost:8000
 
 This file is written by `scripts/map/page.py` together with the page, from the same files, so its numbers are the page's numbers. The page has more: every family with three of its arrays drawn base by base, the tables behind each statement, and the sequence wherever two methods differ.
 
-![Every array placed by what its unit is made of](map_units.png)
+![Every distinct unit of the arrays, placed by what it is made of](map_units.png)
 
 ## Three views of the same arrays
 
-Every dot is one array, and the same array is in all three views.
+The same arrays are in all three views.
 
-- **What the unit is made of.** Arrays whose units read alike, base against base, lie together. Arrays with one and the same unit form a disc, larger the more arrays share it. Only who is next to whom means anything; how far apart two islands lie does not.
-- **How the array is built.** Two things measured on each array, unit length across and copies up to begin with.
+- **What the unit is made of.** One mark is one distinct unit, and stands for every array that has it: the 897,888 arrays have 339,661 units. Units that read alike, base against base, lie together. A unit that many arrays have gets a slightly larger mark, growing with the number of digits in the count and not with the count, so that no mark hides its neighbours; the 12 units with most arrays are named on the map with their count. Pointing at a mark says its unit and how many arrays have it, and a click leads on to those arrays. Only who is next to whom means anything; how far apart two islands lie does not.
+- **How the array is built.** One dot is one array, placed by two things measured on it, unit length across and copies up to begin with.
 - **Where the array is.** The chromosomes, each array at its place.
 
-Highlight a family, a stretch of a chromosome, a unit you type or a loop you draw, and the same arrays light up in the other two views.
+Highlight a family, a stretch of a chromosome, a unit you type or a loop you draw, and the same arrays light up in the other two views: on the first, the marks of their units.
 
 ![Three families in three views](map_views.png)
 
@@ -96,6 +96,8 @@ python3 scripts/map/place.py WORK new.fa --json placed.json > placed.tsv
 python3 scripts/map/place_demo.py WORK FETCHED          # the demonstration below; fetches 25 MB
 ```
 
+The page itself places what is pasted into it. A unit, or a repeat written out, is placed by the page's own script, `scripts/map/placing.js`, which goes through every one of the 339,661 units of the map as the making of the map did, so nothing is estimated. Given the same units as `place.py`, it gave the same answer and the same family for all 2,000 units of the map that were taken out and placed as new and for all 1,742 distinct units of the arrays in the real reads. For any sequence, the page runs `tandem.py` itself in the browser, by Python built for it (Pyodide, kept in `docs/pyodide/` so that nothing is fetched from another site), and it gave the command line's arrays line for line on all 9 test inputs. It takes up to 200,000 bases. It has no compiled part there, so it is slower than on the command line. Ordinary sequence is still quick: under a second for 5,000 and for 20,000 bases, 4 seconds for 100,000 bases of reads. Sequence that is repeat from end to end is not: 41 seconds for 20,000 bases of one satellite, 3 minutes for 200,000 bases of one alpha satellite array, which is as much as the page takes, and 6 minutes for the 132,078 bases of the demonstration, 72% of which lie in arrays. These are the times on the computer it was tried on; the time goes with how much of the sequence is repeat, and with how long its arrays are, not with its length.  `scripts/map/place_check.py` writes the units and what the command line answers for them, and the page, opened with `#check=` and that file after its address, counts how often its own answers are the same.
+
 - **The check.** 2,000 units of the map were taken out one at a time and placed as if new: of the 1,475 in a family, 1,462 (99.1%) came back to their own.
 - **Real reads of CHM13 itself**, the one input with a known answer (647 long accurate reads, 13.3 Mb, run SRR11292120): of the 3,423 arrays in the 619 reads whose place on the genome is sure, 2,863 (83.6%) have the very unit of the map's own array at that place and 410 a unit alike to it. The same stretches cut from the assembly, with a read's ends and none of its errors: 3,325 of 3,421 (97.2%). A unit that the map has at one place only named that place for 910 of 926 arrays of the reads.
 - **The 36-base repeat in COL18A1 and its surroundings**, in 21 assemblies the map never saw (both haplotypes of ten people, and GRCh38): of 105 arrays, 80 have the same unit as an array of the map, 25 are alike to one, 0 have no relative.
@@ -109,7 +111,7 @@ Where it goes wrong:
 - **"No relative" does not mean new.** Of the 87 arrays of chr21 of GRCh38 with no relative, 64 lie in a stretch that CHM13 chr21 has too, and at 42 of those the map has arrays of its own, with units 0.72 alike to the new one in the middle. A repeat whose copies are far from one another is read at one unit length in one assembly and at another in the next.
 - **A placement by chance.** A 28-base unit inside the mouse satellite comes out 0.82 alike to a unit of the human family "AAAT, AAT and other A-and-T units", which it is not. Its chance level says so: 4 of 20 shuffles of it are placed too. Read backwards it lands in the same family, 0.87 alike to one of its units.
 - **Short units are placed whatever they come from.** 366 of the 501 units of up to six bases that there can be are on the map, so a short repeat is nearly always "the same unit", in any sequence of any species.
-- **It does not run in the page.** Finding a unit's nearest units needs the 3.7 GB table of word counts of all units, and the detector is Python and C.
+- **In the page it is slower.** The detector has no compiled part there, so sequence that is repeat from end to end takes it minutes where the command line takes seconds. A unit of 2,000 bases takes the page about ten seconds to place, where a short one takes one.
 
 ## What was already known
 
@@ -153,15 +155,15 @@ Whether any of this is new was looked into on 25 December 2026 in PubMed, Europe
 
 | file | what it is |
 | --- | --- |
-| `map_units.png` | the first view, shaded by unit length, families named |
+| `map_units.png` | the first view: one mark per distinct unit, shaded by unit length; the families and the 12 units with most arrays named |
 | `map_views.png` | three families picked out in all three views |
-| `map_tracks.png` | the first view eight times, one RepeatMasker kind picked out in each |
+| `map_tracks.png` | the first view eight times, with the units of the arrays of one RepeatMasker kind picked out in each |
 | `map_long.png` | every array by unit length and copies, with the longer units as rings |
 | `map_elements.png` | where arrays lie along the transposable elements that most often hold one |
 | `families.md` | the 61 described families: counts, how alike their units are, what the tracks have there |
 | `claims.txt` | what the names of the families say, counted again from the sequence and the tracks |
 
-The pages themselves are `../index.html` and `../families.html`, with their data in `../data/`. The table behind the map is `WORK/map.arrays.tsv`, written when the page is built: one row per array with its place, its measures, its unit (a row of `WORK/units.tsv`), its family, its place on the first view and its labels. It and the table of arrays that `tandem.py` wrote are too large for the repository; they are attached to [its release](https://github.com/jlanej/tandemrepeats/releases) as `map.arrays.tsv.gz` and `hs1.arrays.tsv.gz`.
+The pages themselves are `../index.html` and `../families.html`, with their data in `../data/`. The table behind the map is `WORK/map.arrays.tsv`, written when the page is built: one row per array with its place, its measures, its unit (a row of `WORK/units.tsv`), its family, its unit's place on the first view (`map_x`, `map_y`: arrays with one unit have one place) and its labels. It and the table of arrays that `tandem.py` wrote are too large for the repository; they are attached to [its release](https://github.com/jlanej/tandemrepeats/releases) as `map.arrays.tsv.gz` and `hs1.arrays.tsv.gz`.
 
 ## Make it again
 
@@ -187,4 +189,13 @@ python3 scripts/map/page.py WORK docs                    # the two pages, their 
 Rscript scripts/map/figure.R WORK docs/repeat_map hs1.chrom.sizes.txt
 ```
 
-`twice.py` needs a second map of the same genome in a folder of its own (`OTHER`), made by the steps above from another table of arrays; with one map only it is left out, and the page says nothing on that head. The times are from one run on 10 cores. The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), and R with `uwot`, `igraph`, `data.table`, `jsonlite` and `ragg`. Nothing else is fetched, apart from the five tracks from the UCSC API and the three downloads of the demonstration. `place_demo.py` uses `minimap2` for two of its checks if that is installed; laying reads on the whole genome takes about 17 GB of memory. The pages load nothing from any other site.
+The page's own placing is checked through the page, which takes a browser and about 19 minutes:
+
+```bash
+python3 scripts/map/pyodide_files.py docs                           # only if docs/pyodide/ is not there: the five files of Pyodide, its licence and Python's (fetches 6.8 MB)
+python3 scripts/map/place_check.py WORK FETCHED docs/check.json     # the units and sequences, and what the command line answers for them: 1 min
+cd docs && python3 -m http.server 8000      # then open http://localhost:8000/#check=check.json and save what it offers as WORK/place_check.json
+rm docs/check.json && python3 scripts/map/page.py WORK docs         # the page and this file then say what was counted
+```
+
+`twice.py` needs a second map of the same genome in a folder of its own (`OTHER`), made by the steps above from another table of arrays; with one map only it is left out, and the page says nothing on that head. The times are from one run on 10 cores. The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), and R with `uwot`, `igraph`, `data.table`, `jsonlite` and `ragg`. Nothing else is fetched, apart from the five tracks from the UCSC API, the three downloads of the demonstration and, once, the archive of Pyodide and the texts of two licences. `place_demo.py` uses `minimap2` for two of its checks if that is installed; laying reads on the whole genome takes about 17 GB of memory. The pages load nothing from any other site.

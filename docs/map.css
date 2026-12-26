@@ -132,3 +132,9 @@ table.wide { min-width: 900px; margin: 8px 0 12px; }
 table.wide td, table.wide th { padding: 4px 8px; }
 table.wide th { white-space: normal; }
 ul ul { margin: 4px 0; }
+.placebox { border: 1px solid var(--grid); border-radius: 8px; padding: 10px 12px; margin: 10px 0 14px; max-width: 900px; }
+.placebox label { display: block; margin-bottom: 6px; }
+.placebox label.inline { display: inline-flex; margin: 0 0 0 6px; }
+.placebox textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--surface); color: var(--ink); border: 1px solid var(--grid); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; resize: vertical; }
+.placebox #place-status, #find-status { margin-top: 8px; }
+#find-status { margin: 0 0 8px; }

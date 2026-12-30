@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Count again, by other code, what the scripts of scripts/eval state.
+
+  python3 scripts/eval/check.py                                           # the parts that need no genome: a few seconds
+  python3 scripts/eval/check.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS   # and the numbers of gaps.json and periods.py
+
+Stops with an error at the first statement that does not hold.
+
+  made-up sequence   the scan of lagscan.py on a sequence whose stretches can
+                     be worked out by hand, and its fast loop against the
+                     plain one; the shares of periods.py, which come from a
+                     Fourier transform, against a plain count
+  the genome         gaps.py counts bases in arrays that hold one entry for
+                     every base of a chromosome. Here the same numbers are
+                     made from the intervals alone, sorted and merged, with
+                     no such array: the bases the strict test has within
+                     tandem.py's reach and beyond it, those of them in no
+                     array, and the bases Tandem Repeats Finder has and no
+                     array holds
+"""
+import argparse
+import json
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common as C  # noqa: E402
+import lagscan  # noqa: E402
+import periods as P  # noqa: E402
+
+OWN = 2000
+
+
+def need(statement, ok):
+    print(('  ok    ' if ok else '  WRONG ') + statement, flush=True)
+    if not ok:
+        sys.exit('a statement of this check does not hold')
+
+
+def merge(spans):
+    """Sorted intervals that do not touch, from any intervals."""
+    out = []
+    for s, e in sorted(spans):
+        if out and s <= out[-1][1]:
+            if e > out[-1][1]:
+                out[-1][1] = e
+        else:
+            out.append([s, e])
+    return out
+
+
+def total(spans):
+    return sum(e - s for s, e in spans)
+
+
+def minus(a, b):
+    """The parts of the merged intervals a that no interval of the merged intervals b holds."""
+    out, j = [], 0
+    for s, e in a:
+        at = s
+        while j < len(b) and b[j][1] <= at:
+            j += 1
+        k = j
+        while k < len(b) and b[k][0] < e:
+            if b[k][0] > at:
+                out.append([at, b[k][0]])
+            at = max(at, b[k][1])
+            k += 1
+        if at < e:
+            out.append([at, e])
+    return out
+
+
+def made_up():
+    print('made-up sequence')
+    dll = C.core()
+    rng = np.random.default_rng(7)
+    unit = rng.integers(0, 4, 50).astype(np.uint8)
+    left, right = rng.integers(0, 4, 300).astype(np.uint8), rng.integers(0, 4, 300).astype(np.uint8)
+    body = np.tile(unit, 10)
+    # make sure the flanks do not carry the repeat on by chance
+    left[-1] = (unit[-1] + 1) % 4
+    right[0] = (unit[0] + 1) % 4
+    code = np.ascontiguousarray(np.concatenate([left, body, right]))
+    hi, lo, ok = C.planes(code)
+    rows = lagscan.scan(hi, lo, ok, len(code), range(1, 400), [np.zeros((4096, 4), np.int32)])
+    exact = {(int(r[0]), int(r[1]), int(r[2])) for r in rows if r[3] < 0}
+    stretches = {(int(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows if r[3] >= 0}
+    # ten copies of 50 bases from base 300: at L = 50 the bases 300 .. 749 equal the base 50 on, and so on for every multiple
+    want = {(300, 800 - k * 50, k * 50) for k in range(1, 10) if 500 - k * 50 >= lagscan.need(k * 50)}
+    need(f'ten exact copies of a 50-base unit: exact runs at L = 50, 100 and 150 and nowhere else ({sorted(exact)})', exact == want)
+    need('and the same three as stretches with no unequal base', stretches == {(*w, 0) for w in want})
+    # one changed base in the middle copy: 2 unequal bases at L = 50 (the base against the one before it and the one after)
+    changed = code.copy()
+    changed[300 + 5 * 50 + 20] = (changed[300 + 5 * 50 + 20] + 1) % 4
+    hi, lo, ok = C.planes(changed)
+    rows = lagscan.scan(hi, lo, ok, len(changed), [50], [np.zeros((4096, 4), np.int32)])
+    got = sorted((int(r[0]), int(r[1]), int(r[3])) for r in rows if r[3] >= 0)
+    need(f'one base changed in the sixth copy: one stretch at L = 50 over the same bases, with 2 unequal ({got})', got == [(300, 750, 2)])
+    got = sorted((int(r[0]), int(r[1])) for r in rows if r[3] < 0)
+    need(f'and two exact runs, either side of the changed base ({got})', got == [(300, 520), (571, 750)])
+    # the fast loop against the plain one on a made-up sequence with repeats of many lengths
+    parts = [rng.integers(0, 4, 2000).astype(np.uint8)]
+    for length, copies, rate in ((3, 40, 0.0), (17, 30, 0.02), (171, 20, 0.01), (2400, 5, 0.0), (9000, 4, 0.0)):
+        u = rng.integers(0, 4, length).astype(np.uint8)
+        parts.append(np.concatenate([P.mutate(rng, u, rate, indel=0.0) for _ in range(copies)]))
+        parts.append(rng.integers(0, 4, 1500).astype(np.uint8))
+    code = np.ascontiguousarray(np.concatenate(parts))
+    hi, lo, ok = C.planes(code)
+    lags = sorted(set(range(1, 400)) | set(range(2380, 2420)) | set(range(4780, 4820)) | set(range(8990, 9010)) | set(range(17990, 18010)))
+    blocks, run = [], [lags[0]]
+    for lag in lags[1:]:
+        if lag == run[-1] + 1:
+            run.append(lag)
+        else:
+            blocks.append(run)
+            run = [lag]
+    blocks.append(run)
+    fast = np.concatenate([lagscan.scan(hi, lo, ok, len(code), b, [np.zeros((1 << 16, 4), np.int32)]) for b in blocks])
+    buffer = np.zeros((1 << 18, 4), np.int32)
+    plain = []
+    for lag in lags:
+        count = dll.lag_islands_plain(code, len(code), lag, lagscan.PENALTY, lagscan.need(lag), buffer.ravel(), len(buffer))
+        plain.append(buffer[:count].copy())
+    plain = np.concatenate(plain)
+    a, b = set(map(tuple, fast.tolist())), set(map(tuple, plain.tolist()))
+    need(f'the fast loop and the plain loop give the same {len(b):,} records on a made-up sequence of {len(code):,} bases at {len(lags)} lengths', a == b and len(b) >= 20)
+    # shares by Fourier transform against a plain count
+    piece = code[2000:2000 + 5000]
+    share = P.shares(piece, 1500)
+    worst = 0.0
+    for lag in (1, 2, 3, 17, 34, 171, 500, 1499):
+        same = dll.count_same(np.ascontiguousarray(piece), len(piece), 0, len(piece) - lag, lag)
+        worst = max(worst, abs(share[lag] - same / (len(piece) - lag)))
+    need(f'the share of bases equal to the base L on, by Fourier transform and by a plain count: the same at 8 lengths (largest difference {worst:.1e})', worst < 1e-9)
+    st, _ = P.read(np.ascontiguousarray(np.tile(unit, 40)), 50)
+    need(f'forty exact copies of a 50-base unit: one step, at 50 ({st})', [s[0] for s in st] == [50])
+
+
+def genome(args):
+    print('the genome, counted again from intervals alone')
+    g = json.load(open(os.path.join(args.work, 'gaps.json')))
+    table = C.read_arrays(args.arrays)
+    index = C.by_name(table)
+    strict = within = within_out = beyond_out = trf_only = trf_bases = array_bases = 0
+    for name in g['sequences']:
+        rows = np.load(os.path.join(args.work, 'lagscan', name + '.npy'))
+        rows = rows[rows[:, 3] >= 0]
+        spans = np.c_[rows[:, 0], rows[:, 1] + rows[:, 2]]
+        every = merge(spans.tolist())
+        near = merge(spans[rows[:, 2] <= OWN].tolist())
+        arrays = merge(np.c_[table['start'][index[name]], table['end'][index[name]]].tolist())
+        far = minus(every, near)
+        strict += total(every)
+        within += total(near)
+        within_out += total(minus(near, arrays))
+        beyond_out += total(minus(far, arrays))
+        array_bases += total(arrays)
+        if args.tracks:
+            trf = merge([[int(r['start']), int(r['end'])] for r in C.read_track(args.tracks, 'trf', name)])
+            trf_bases += total(trf)
+            trf_only += total(minus(trf, arrays))
+    need(f"bases in arrays: {array_bases:,} (gaps.json: {g['array_bases']:,})", array_bases == g['array_bases'])
+    need(f"bases the strict test has: {strict:,} (gaps.json: {g['strict_bases']:,})", strict == g['strict_bases'])
+    w = sum(g['strict_by_lag'][:6])
+    wo = w - sum(g['strict_in_arrays_by_lag'][:6])
+    need(f'of them at a length of 2,000 or under: {within:,} (gaps.json: {w:,})', within == w)
+    need(f'of those, in no array: {within_out:,} (gaps.json: {wo:,})', within_out == wo)
+    bo = g['beyond_bases'] - g['beyond_in_arrays']
+    need(f'at a longer length only, in no array: {beyond_out:,} (gaps.json: {bo:,})', beyond_out == bo)
+    if args.tracks:
+        need(f"bases Tandem Repeats Finder has: {trf_bases:,} (gaps.json: {g['trf_bases']:,})", trf_bases == g['trf_bases'])
+        need(f"of them in no array: {trf_only:,} (gaps.json: {g['trf_only_bases']:,})", trf_only == g['trf_only_bases'])
+    # one window of periods.py, by a plain count
+    path = os.path.join(args.work, 'periods.windows.tsv')
+    if os.path.exists(path):
+        dll = C.core()
+        fai = C.read_fai(args.fasta)
+        with open(path) as handle:
+            head = handle.readline().rstrip('\n').split('\t')
+            picked, seen = [], 0
+            for line in handle:
+                seen += 1
+                if seen % 2500 == 1:
+                    picked.append(dict(zip(head, line.rstrip('\n').split('\t'))))
+        worst = 0.0
+        for w in picked:
+            code = np.ascontiguousarray(C.chrom_codes(args.work, args.fasta, fai, w['name'])[int(w['start']) - 1:int(w['end'])])
+            last = int(w['last_step'])
+            if not last:
+                continue
+            same = dll.count_same(code, len(code), 0, len(code) - last, last)
+            worst = max(worst, abs(same / (len(code) - last) - float(w['share_at_last_step'])))
+        need(f'{len(picked)} windows of periods.windows.tsv: the share at the last step, counted plainly, is the one written (largest difference {worst:.1e})',
+             worst < 1e-4)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('fasta', nargs='?')
+    ap.add_argument('arrays', nargs='?')
+    ap.add_argument('work', nargs='?')
+    ap.add_argument('--tracks')
+    args = ap.parse_args()
+    made_up()
+    if args.work:
+        genome(args)
+    print('every statement holds')
+
+
+if __name__ == '__main__':
+    main()

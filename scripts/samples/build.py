@@ -128,6 +128,50 @@ def said_chromosome(args, name, records, rank_of_record):
     return {r: of[rec] for r, rec in enumerate(records) if rec in of}
 
 
+def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
+    """A few places a reader can go to with one click, each chosen by a count and worded from it:
+    the family whose bases differ most among the haplotypes, the named repeat whose alleles are furthest apart,
+    the longest stretch that runs the other way, and the locus that testdata/ holds worked out by hand, if it is named."""
+    people = [g for g, e in enumerate(genomes) if e['role'] == 'genome']
+    out = []
+    if not people:
+        return out
+    mb = lambda x: f'{x / 1e6:.1f}' if x >= 1e7 else f'{x / 1e6:.2f}'      # noqa: E731
+    big = [f for f in measured['families'] if f['bases_t2t_1_to_22'] >= 1_000_000]
+    if big:
+        spread = lambda f: max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]) - min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']])      # noqa: E731
+        f = max(big, key=spread)
+        lo, hi = min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]), max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']])
+        out.append({'title': f'A satellite: {f["label"]}', 'text': f'from {mb(lo)} to {mb(hi)} Mb in a haplotype, on chromosomes 1 to 22', 'fam': f['id']})
+    best = None
+    for row, why in (named or {}).items():
+        i = int(row)
+        units = [t_bp[i] / max(1, t_period[i])] + [(t_bp[i] + kept[g]['delta'][i]) / max(1, t_period[i]) for g in people if kept[g]['kind'][i] >= 2]
+        if len(units) > 1 and (best is None or max(units) - min(units) > best[0]):
+            best = (max(units) - min(units), i, why, min(units), max(units), int(t_period[i]))
+    if best:
+        _, i, why, lo, hi, period = best
+        out.append({'title': f'A repeat inside a gene: {why.split(":")[0]}', 'text': f'from {lo:.0f} to {hi:.0f} copies of its {period} bases', 'locus': i})
+    longest = None
+    for g in people:
+        for name, a, b, count in (genomes[g].get('turned') or {}).get('stretches', []):
+            if longest is None or b - a > longest[2] - longest[1]:
+                longest = (name, a, b)
+    if longest:
+        name, a, b = longest
+        share = lambda x, y: min(b, y) - max(a, x) > 0.5 * (b - a)      # noqa: E731
+        k = sum(any(c == name and share(x, y) for c, x, y, _ in (genomes[g].get('turned') or {}).get('stretches', [])) for g in people)
+        c = next(c for c in chroms if c['name'] == name)
+        out.append({'title': f'An inversion: {name}, {a / 1e6:.1f} to {b / 1e6:.1f} Mb', 'text': f'runs the other way in {k} of the {len(people)} haplotypes',
+                    'bin': [c['binFirst'] + a // BIN, c['binFirst'] + b // BIN + 1]})
+    for row, why in (named or {}).items():
+        if why.startswith('COL18A1'):
+            i = int(row)
+            sizes = [int(t_bp[i])] + [int(t_bp[i] + kept[g]['delta'][i]) for g in people if kept[g]['kind'][i] >= 2]
+            out.append({'title': 'A repeat this repository worked out by hand: COL18A1, intron 32', 'text': f'from {min(sizes):,} to {max(sizes):,} bases', 'locus': i})
+    return out
+
+
 def read_new_units(path):
     """units.new.tsv: for each unit the map does not have, the unit of the map it stands on, how it was placed, its family and length."""
     root, how, family, length = {}, {}, {}, {}
@@ -517,8 +561,9 @@ def main():
              'controls': [{'label': e['label'], 'differ': e['measured_floor']['pairs_that_differ_in_length'] / max(1, e['measured_floor']['pairs'])} for e in controls]}
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},
                           {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp, fam_bp_auto)
+    named = (load('alleles.json') or {}).get('named')
     meta = {
-        'shown': shown, 'measured': measured,
+        'shown': shown, 'measured': measured, 'starts': places_to_start(out_genomes, kept, measured, named, t_bp, t_period, chroms),
         'title': args.title, 'n': n, 'nUnits': n_map, 'nFamilies': n_fam - 1, 'chroms': chroms, 'bin': BIN, 'nBins': n_bins,
         'cellsX': CELLS_X, 'cellsY': cells_y, 'cellY0': cy0, 'far': FAR, 'notTied': NOT_TIED, 'nothing': NOTHING, 'shortUnit': SHORT_UNIT,
         'genomes': out_genomes, 'families': groups['names'], 'familyLabels': groups['labels'], 'familyUnits': fam_units.tolist(),

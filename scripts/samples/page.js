@@ -1054,6 +1054,25 @@ function tableEvents() {
   $('#reset').addEventListener('click', () => { S.fam = -1; S.cells = null; S.cellBox = null; S.bin = null; S.focus = 0; refresh(true); });
 }
 
+function buildStarts() {            // a few places to go to with one click, each chosen and worded by build.py from a count
+  const box = $('#starts'), list = META.starts || [];
+  if (!list.length) { box.hidden = true; return; }
+  box.append(el('span', 'dim', 'Places to start:'));
+  for (const s of list) {
+    const b = el('button', 'start');
+    b.append(el('b', null, s.title), el('span', 'dim', ` ${s.text}`));
+    b.addEventListener('click', () => {
+      S.fam = -1; S.cells = null; S.cellBox = null; S.bin = null;
+      if (s.fam !== undefined) S.fam = s.fam;
+      if (s.bin) S.bin = s.bin;
+      if (s.locus !== undefined) S.locus = s.locus;
+      refresh(true);
+      $(s.locus !== undefined ? '#locus' : s.fam !== undefined ? '#one' : '#views').scrollIntoView({ behavior: 'smooth', block: s.locus !== undefined ? 'center' : 'start' });
+    });
+    box.append(b);
+  }
+}
+
 function buildGenes() {             // the arrays inside well-known genes, one click away
   const box = $('#genes'), named = (META.alleles && META.alleles.named) || {};
   const rows = Object.entries(named).map(([row, why]) => ({ row: Number(row), gene: why.split(':')[0], why })).sort((a, b) => a.gene.localeCompare(b.gene));
@@ -1089,7 +1108,7 @@ async function main() {
   names.forEach((name, k) => { D[name] = got[k]; });
   prepare();
   theme();
-  buildGenomes(); buildGenes();
+  buildGenomes(); buildGenes(); buildStarts();
   $('#loading').hidden = true; $('#app').hidden = false;
   mapEvents(); chrEvents(); tableEvents();
   refresh(true);

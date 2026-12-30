@@ -592,7 +592,7 @@ function drawChr() {
   CHR.copy.width = cv.width; CHR.copy.height = cv.height;
   CHR.copy.getContext('2d').drawImage(cv, 0, 0);
   overlayChr();
-  $('#chr-sub').textContent = `Lanes, top to bottom: ${ORDER.map((g) => META.genomes[g].label).join(', ')}. The first lane is T2T-CHM13 itself: the darker, the more bases in arrays. `
+  $('#chr-sub').textContent = `Lanes, top to bottom: ${ORDER.map((g) => META.genomes[g].label).join(', ')}. The first lane is T2T-CHM13 itself: the stronger the grey, the more bases in arrays. `
     + `The other lanes show ${S.focus === 0 && S.measure === 'amount' ? 'each genome\u2019s bases in arrays beside T2T-CHM13\u2019s' : MEASURES[S.measure].one}. One mark is ${fmt(META.bin / 1e6)} Mb.`;
 }
 

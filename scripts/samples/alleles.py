@@ -20,7 +20,8 @@ Which arrays:
 
   named    the repeat inside each gene of --genes (a file as tandem_check.py
            --genes writes it: gene, chromosome, start, end), found as the
-           longest array there with the unit length tandem_check.py expects
+           longest array there with the unit length tandem_check.py expects;
+           and the array at each --place, such as the two loci of testdata/
   most     the arrays of which the haplotypes have most different lengths:
            the first --first of all, and for each family that the map
            describes the first --per-family. That is the order the page
@@ -40,6 +41,7 @@ into the page's data. Needs numpy and samtools.
 import argparse
 import json
 import os
+import re
 import random
 import subprocess
 import sys
@@ -86,6 +88,8 @@ def main():
     ap.add_argument('--fasta', action='append', default=[], metavar='NAME=FILE', help='an assembly as a FASTA file with its samtools index')
     ap.add_argument('--assemblies', help='in place of --fasta for each: the folder prepare.py wrote, with NAME.fa and its index for every genome')
     ap.add_argument('--genes', help='genes and where they lie in T2T-CHM13, as tandem_check.py --genes writes them')
+    ap.add_argument('--place', action='append', default=[], metavar='"NAME: WHAT=CHR:START-END"',
+                    help='one more array to spell and to name on the page: the array of T2T-CHM13 that shares most with that stretch')
     ap.add_argument('--first', type=int, default=300, help='the arrays with most different lengths of all, as the page lists them first (default 300)')
     ap.add_argument('--per-family', type=int, default=12)
     ap.add_argument('--random', type=int, default=300)
@@ -175,6 +179,17 @@ def main():
             if len(inside):
                 i = int(inside[np.argmax(t['bp'][inside])])
                 chosen[i] = f'{gene}: {what}'
+    for place in args.place:
+        why, _, where_ = place.rpartition('=')
+        m = re.fullmatch(r'(\w+):(\d+)-(\d+)', where_.replace(',', ''))
+        if not why or not m or m.group(1) not in t_records:
+            sys.exit(f'--place {place}: give it as "NAME: what it is=chr21:43867138-43869465", in T2T-CHM13\'s coordinates')
+        p0, p1 = int(m.group(2)), int(m.group(3))
+        inside = np.flatnonzero((t['rec'] == t_records.index(m.group(1))) & (t['start'] <= p1) & (t['end'] >= p0))
+        if not len(inside):
+            sys.exit(f'--place {place}: T2T-CHM13 has no array there')
+        overlap = np.minimum(t['end'][inside], p1) - np.maximum(t['start'][inside], p0)
+        chosen[int(inside[np.argmax(overlap)])] = why
     named = len(chosen)
     pool = np.flatnonzero(usable & (hi > lo))
     for i in pool[np.argsort(-score[pool], kind='stable')][:args.first]:
@@ -202,6 +217,16 @@ def main():
         texts[i][0] = s
         places[i][0] = f'{t_records[t["rec"][i]]}:{int(t["start"][i]):,}-{int(t["end"][i]):,}'
     for k, (g, a, z, records) in enumerate(others, 1):
+        # a record named by an accession says nothing to a reader: the chromosome orient.py laid it on is put before it
+        chromosome = {}
+        turned = os.path.join(args.assemblies or '', g['name'] + '.turned.tsv')
+        if os.path.exists(turned):
+            with open(turned) as handle:
+                col = {c: i for i, c in enumerate(handle.readline().rstrip('\n').split('\t'))}
+                for line in handle:
+                    f = line.rstrip('\n').split('\t')
+                    if len(f) > col['chromosome'] and f[col['chromosome']].startswith('chr') and f[col['chromosome']].lower() not in f[0].lower():
+                        chromosome[f[0]] = f[col['chromosome']] + ', '
         want, owner = [], []
         for i in rows:
             p, kind = int(z['of_t2t_partner'][i]), int(z['of_t2t_kind'][i])
@@ -213,7 +238,7 @@ def main():
         for (i, turn, kind), s, (record, first, last) in zip(owner, cut(fasta[g['name']], want), want):
             texts[i][k] = s if turn > 0 else s.translate(COMPLEMENT)[::-1]
             notes[i][k] = {2: '', 3: 'a unit alike', 4: 'read another way'}[kind]
-            places[i][k] = f'{record}:{first:,}-{last:,}' + ('' if turn > 0 else ', turned round')
+            places[i][k] = f'{chromosome.get(record, "")}{record}:{first:,}-{last:,}' + ('' if turn > 0 else ', turned round')
         say(f'{g["name"]}: {len(want):,} alleles cut')
 
     # ---- spelled together

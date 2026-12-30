@@ -474,11 +474,13 @@ function drawScale() {
 
 function buildGenomes() {
   const row = $('#genomes');
-  row.style.setProperty('--n', G);
   META.genomes.forEach((g, i) => {
     const card = el('button', 'card genome');
     card.id = `g-${i}`;
-    card.append(el('div', 'who', g.label), el('div', 'from', (g.role === 'control' ? 'control: ' : '') + (g.population || '\u00a0')), el('canvas'), el('div', 'facts'));
+    const who = el('div', 'who', g.label);
+    who.append(el('span', null, ` \u00b7 ${g.role === 'control' ? 'control: ' : ''}${g.population}`));
+    card.append(who, el('canvas'), el('div', 'facts'));
+    who.title = `${g.label}: ${g.population}. ${g.assembly}.`;
     card.title = i === 0 ? 'T2T-CHM13 itself. Click to see all genomes together.' : `Click to see ${g.label} beside T2T-CHM13 in every view.`;
     card.addEventListener('click', () => { S.focus = i === S.focus ? 0 : i; refresh(false); });
     row.append(card);

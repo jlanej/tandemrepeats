@@ -30,14 +30,16 @@ texts uses on their lines ("patience" comparison):
      placed on T2T's, or the two units are in one family, and the arrays are
      of one scale: unit lengths within a quarter of each other, or neither
      array over twice the other), and if they lie about as far from the ties
-     on either side. Two arrays with the same unit of which one is over four
-     times the other pair only if they begin or end at the same place to
-     within a unit or two. Of all pairings in order, the one that pairs most
-     is taken.
+     on either side. Two arrays of which one is over four times the other
+     pair only if they begin or end at the same place to within a unit or
+     two. Of all pairings in order, the one that pairs most is taken, and
+     among those the one whose pairs are nearest in place and in length.
   5. Two arrays still unpaired that lie on the same bases, going by their
-     paired neighbours (each holds at least half of the other), are "the
-     same place, read another way": the detector gave them units that are
-     not alike, often another unit length.
+     paired neighbours, are paired too: as the same unit or a unit alike if
+     they are (one may be a part of the other, down to a quarter), and else,
+     if each holds at least half of the other, as "the same place, read
+     another way": the detector gave them units that are not alike, often
+     another unit length.
 
 Each array of the other genome ends as one of
   0  where nothing ties its record, or that end of its record, to T2T
@@ -378,13 +380,13 @@ class Matcher:
                     best = d
             if best is None:
                 return 0.0, 0
-            if kind == SAME:
-                # one unit, two very different lengths: an allele that grew, if the two start or end at the same place to within
-                # a unit or two; else, in a stretch full of one unit, more likely a long array and a scrap of another
-                la, lb = te[a] - ts[a] + 1, spans[j][1] - spans[j][0] + 1
-                if max(la, lb) > 4 * min(la, lb) and best > 100 + 2 * self.tp[a]:
-                    return 0.0, 0
-            return s - 0.5 * min(1.0, best / 2000.0), kind
+            # two very different lengths: an allele that grew, if the two start or end at the same place to within a unit
+            # or two; else, in a stretch full of one kind of unit, more likely a long array and a scrap of another
+            la, lb = te[a] - ts[a] + 1, spans[j][1] - spans[j][0] + 1
+            if max(la, lb) > 4 * min(la, lb) and best > 100 + 2 * self.tp[a]:
+                return 0.0, 0
+            # of two possible partners the nearer one in place and in length is the likelier
+            return s - 0.5 * min(1.0, best / 2000.0) - 0.9 * (1.0 - min(la, lb) / max(la, lb)), kind
 
         n, m = len(A), len(B)
         score = [[0.0] * (m + 1) for _ in range(n + 1)]
@@ -431,47 +433,47 @@ class Matcher:
 
     # -------------------------------------------------------------- the same place, read another way
     def reread_all(self):
-        """Arrays left with no partner that lie on the same bases as one of the other genome, going by the nearest pair on either side."""
+        """Arrays left with no partner that lie on the same bases as one of the other genome, going by the nearest pair on either side.
+
+        Of the arrays of T2T that an array would lie on, the one it shares most with is taken, counted against the longer of the
+        two. Two readings with units that are not alike must hold half of each other; two arrays with the same unit or units alike
+        may be one array and a part of it, down to a quarter.
+        """
         t = self.t
         ts, te, tr, gs, ge, gr = self.ts, self.te, self.tr, self.gs, self.ge, self.gr
         tu, gu = self.tu, self.gu
         paired = [b for b in range(self.g.n) if self.g_partner[b] >= 0]
         for b in [b for b in range(self.g.n) if self.g_kind[b] == ALONE]:
             at = bisect_left(paired, b)
-            done = False
+            best = None                                   # (share of the longer, array of T2T, kind, turn)
             for k in (at - 1, at):
-                if done or not 0 <= k < len(paired):
+                if not 0 <= k < len(paired):
                     continue
                 nb = paired[k]
                 if gr[nb] != gr[b] or abs(nb - b) > 50:
                     continue
                 na = self.g_partner[nb]
                 turn = self.g_turn[nb] or 1
-                length = ge[b] - gs[b]
+                length = ge[b] - gs[b] + 1
                 if turn > 0:
                     starts = (ts[na] + gs[b] - gs[nb], te[na] + gs[b] - ge[nb])
                 else:
                     starts = (ts[na] + ge[nb] - ge[b], te[na] + gs[nb] - ge[b])
                 for s0 in starts:
-                    e0 = s0 + length
+                    e0 = s0 + length - 1
                     for a in range(max(0, na - 30), min(t.n, na + 31)):
-                        if self.t_kind[a] != ALONE or tr[a] != tr[na]:
+                        if self.t_kind[a] != ALONE or self.t_partner[a] >= 0 or tr[a] != tr[na]:
                             continue
                         over = min(e0, te[a]) - max(s0, ts[a]) + 1
+                        if over <= 0:
+                            continue
                         ua, ub = tu[a], gu[b]
-                        kind = REREAD
-                        if ua >= 0 and ua == ub:
-                            kind = SAME
-                        elif self.alike(a, b):
-                            kind = ALIKE
-                        # two readings of one place share most of both; two arrays with one unit may be one array and a piece of it
-                        need = (max if kind == REREAD else min)(length, te[a] - ts[a]) + 1
-                        if over >= 0.5 * need:
-                            self.pair(a, b, kind, turn)
-                            done = True
-                            break
-                    if done:
-                        break
+                        kind = SAME if ua >= 0 and ua == ub else ALIKE if self.alike(a, b) else REREAD
+                        share = over / max(length, te[a] - ts[a] + 1)
+                        if share >= (0.5 if kind == REREAD else 0.25) and (best is None or share > best[0]):
+                            best = (share, a, kind, turn)
+            if best is not None:
+                self.pair(best[1], b, best[2], best[3])
 
     # -------------------------------------------------------------- a place in T2T's coordinates for every array
     def places(self):

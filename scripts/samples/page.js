@@ -615,11 +615,39 @@ function drawScale() {
 
 // ---------------------------------------------------------------- the genomes, side by side
 
+// Where each small map stands: T2T-CHM13 with the control that sets the grey under it; then a column for each person, the
+// maternal haplotype above the paternal one; then the other controls. A genome of the table that is not on the page keeps
+// its place, so that a person's two haplotypes never part.
+function places() {
+  const at = new Map(), columns = [];
+  const column = (key) => { let c = columns.indexOf(key); if (c < 0) { columns.push(key); c = columns.length - 1; } return c + 1; };
+  const all = [...META.genomes.map((g, i) => ({ g, i })), ...(META.notThere || []).map((g) => ({ g, i: -1 }))].sort((a, b) => a.g.row - b.g.row);
+  const used = new Set(), put = (e, c, r) => { used.add(`${c},${r}`); at.set(e, [c, r]); };
+  for (const e of all) if (e.g.role === 'stage') put(e, column('stage'), 1);
+  for (const e of all) if (e.g.role === 'control' && e.g.floor === 'yes' && !used.has('1,2')) put(e, 1, 2);
+  for (const e of all) {
+    if (e.g.role !== 'genome') continue;
+    const c = column('person ' + e.g.person), want = /^pat/.test(e.g.haplotype) ? 2 : 1;
+    put(e, c, used.has(`${c},${want}`) ? 3 - want : want);
+  }
+  let c = columns.length + 1, r = 1;
+  for (const e of all) { if (at.has(e)) continue; put(e, c, r); if (r === 2) { c++; r = 1; } else r = 2; }
+  return at;
+}
+
 function buildGenomes() {
-  const row = $('#genomes');
+  const row = $('#genomes'), at = places();
+  for (const [e, [c, r]] of at) {
+    if (e.i >= 0) continue;
+    const gap = el('div', 'card genome absent');           // a genome that is not on the page yet: its place is kept and says so
+    gap.style.setProperty('--col', c); gap.style.setProperty('--row', r);
+    gap.append(el('div', 'who', e.g.label), el('div', 'dim', 'not on the page: its arrays could not be read to the end'));
+    row.append(gap);
+  }
   META.genomes.forEach((g, i) => {
     const card = el('button', 'card genome');
     card.id = `g-${i}`;
+    for (const [e, [c, r]] of at) if (e.i === i) { card.style.setProperty('--col', c); card.style.setProperty('--row', r); }
     const who = el('div', 'who', g.label);
     who.append(el('span', null, ` \u00b7 ${g.role === 'control' ? 'control: ' : ''}${g.population}`));
     card.append(who, el('canvas'), el('div', 'facts'));

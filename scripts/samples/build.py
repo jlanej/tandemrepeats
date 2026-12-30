@@ -152,15 +152,15 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
     if best:
         _, i, why, lo, hi, period = best
         out.append({'title': f'A repeat inside a gene: {why.split(":")[0]}', 'text': f'from {lo:.0f} to {hi:.0f} copies of its {period} bases', 'locus': i})
-    longest = None
+    stretches = {g: (genomes[g].get('turned') or {}).get('stretches', []) for g in people}
+    best = None                               # the stretch most haplotypes have turned round, and of those the longest
     for g in people:
-        for name, a, b, count in (genomes[g].get('turned') or {}).get('stretches', []):
-            if longest is None or b - a > longest[2] - longest[1]:
-                longest = (name, a, b)
-    if longest:
-        name, a, b = longest
-        share = lambda x, y: min(b, y) - max(a, x) > 0.5 * (b - a)      # noqa: E731
-        k = sum(any(c == name and share(x, y) for c, x, y, _ in (genomes[g].get('turned') or {}).get('stretches', [])) for g in people)
+        for name, a, b, count in stretches[g]:
+            k = sum(any(c == name and min(b, y) - max(a, x) > 0.5 * (b - a) for c, x, y, _ in stretches[h]) for h in people)
+            if best is None or (k, b - a) > (best[0], best[3] - best[2]):
+                best = (k, name, a, b)
+    if best:
+        k, name, a, b = best
         c = next(c for c in chroms if c['name'] == name)
         out.append({'title': f'An inversion: {name}, {a / 1e6:.1f} to {b / 1e6:.1f} Mb', 'text': f'runs the other way in {k} of the {len(people)} haplotypes',
                     'bin': [c['binFirst'] + a // BIN, c['binFirst'] + b // BIN + 1]})
@@ -273,11 +273,15 @@ def main():
         print(f'[{time.time() - started:6.1f} s] {text}', file=sys.stderr, flush=True)
 
     genomes = read_genomes(args.genomes)
+    for k, g in enumerate(genomes):
+        g['row'] = k                          # its line in the table: the small maps keep the table's order
     there = [g for g in genomes if os.path.exists(os.path.join(args.out, g['name'] + '.arrays.npz'))
              and (g is genomes[0] or os.path.exists(os.path.join(args.out, g['name'] + '.loci.npz')))]
+    not_there = []
     for g in genomes:
         if g not in there:
             print(f'{g["name"]}: not placed and paired yet; left out of the page', file=sys.stderr)
+            not_there.append({k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'haplotype', 'role', 'floor', 'row')})
     genomes = there
     sizes = {}
     with open(args.sizes) as handle:
@@ -380,7 +384,7 @@ def main():
         a = np.load(os.path.join(args.out, name + '.arrays.npz'))
         unit = a['unit'].astype(np.int64)
         records = [str(r) for r in a['records']]
-        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor', 'from', 'paper', 'doi')}
+        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor', 'from', 'paper', 'doi', 'row')}
         if gi == 0:
             rec_rank = rank[a['rec']]
             pos = (a['start'] + a['end']) // 2
@@ -563,6 +567,7 @@ def main():
                           {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp, fam_bp_auto)
     named = (load('alleles.json') or {}).get('named')
     meta = {
+        'notThere': not_there,                # genomes of the table that are not on the page: their place among the small maps is kept
         'shown': shown, 'measured': measured, 'starts': places_to_start(out_genomes, kept, measured, named, t_bp, t_period, chroms),
         'title': args.title, 'n': n, 'nUnits': n_map, 'nFamilies': n_fam - 1, 'chroms': chroms, 'bin': BIN, 'nBins': n_bins,
         'cellsX': CELLS_X, 'cellsY': cells_y, 'cellY0': cy0, 'far': FAR, 'notTied': NOT_TIED, 'nothing': NOTHING, 'shortUnit': SHORT_UNIT,

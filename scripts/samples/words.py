@@ -282,12 +282,12 @@ def no_partner_section(meta):
     said = []
     for name, c in check.items():
         k = (c.get('kinds') or {}).get('paired with an array of the same unit')
-        if name in label and k and k['looked_at']:
+        if name in label and k and k['looked_at'] and any(g['name'] == name and g['role'] == 'genome' for g in meta['genomes']):
             here, far = k['at_its_place'], k['a_million_bases_on']
             said.append((label[name], k['looked_at'], here['three quarters or more'], far['three quarters or more']))
     if said:
         looked, here, far = sum(x[1] for x in said), sum(x[2] for x in said), sum(x[3] for x in said)
-        out.append(('p', f'What the reading is worth: for {n(looked)} paired arrays with the same unit, drawn from the same genomes, it finds the repeat at the place, about as long, '
+        out.append(('p', f'What the reading is worth: for {n(looked)} paired arrays with the same unit, drawn from the same haplotypes of people, it finds the repeat at the place, about as long, '
                     f'in {pc(here, looked)}; a million bases further on, where nothing says the repeat should be, in {pc(far, looked)}. '
                     '"About as long" is three quarters or more of the array\'s own stretch, "hardly there" under a quarter.'))
     back = [(label[name], c['the_other_way']) for name, c in check.items() if name in label and c.get('the_other_way', {}).get('looked_at')

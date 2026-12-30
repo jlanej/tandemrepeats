@@ -111,7 +111,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 tr.pick { cursor: pointer; }
 tr.pick:hover td, tr.pick.hover td { background: var(--wash); }
 tr.on td:first-child { font-weight: 650; }
-table.strip th.g { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; padding: 4px 1px; font-weight: 500; white-space: nowrap; vertical-align: bottom; height: 86px; }
+table.strip th.g { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; padding: 4px 1px; font-weight: 500; white-space: nowrap; vertical-align: bottom; height: 112px; }
 table.strip td.c { padding: 2px 1px; width: 20px; }
 table.strip td.c i { display: block; width: 18px; height: 14px; border-radius: 3px; }
 table.strip td.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }

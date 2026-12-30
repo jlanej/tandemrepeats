@@ -775,7 +775,7 @@ function drawLoci() {
   table.textContent = '';
   const head = el('tr');
   head.append(el('th', null, 'place in T2T-CHM13'), el('th', null, 'unit'), el('th', 'n', 'bases'), el('th', 'n', 'shortest to longest'), el('th', 'n', 'lengths'));
-  for (const g of ORDER.slice(1)) { const th = el('th', 'g' + (CONTROLS[0] === g ? ' first-control' : ''), META.genomes[g].label); th.style.cssText = 'writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500;height:86px;padding:4px 1px'; head.append(th); }
+  for (const g of ORDER.slice(1)) { const th = el('th', 'g' + (CONTROLS[0] === g ? ' first-control' : ''), META.genomes[g].label); th.style.cssText = 'writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500;height:112px;padding:4px 1px;white-space:nowrap'; head.append(th); }
   table.append(head);
   order.forEach((j) => {
     const i = idx[j], tr = el('tr', 'pick' + (i === S.locus ? ' on' : '')), c = META.chroms[D.tchr[i]];

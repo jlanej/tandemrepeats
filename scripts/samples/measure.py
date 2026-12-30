@@ -71,6 +71,21 @@ def measure(genomes, kept, t, units, names, labels, chroms, fam_bp, fam_bp_auto)
         rows.append(row)
     out['by_unit_length'] = rows
 
+    # ---- and by the kind of pair: the same unit, a unit alike, the same place read another way
+    rows = []
+    for kind, what in ((2, 'the same unit'), (3, 'a unit alike'), (4, 'the same place, read another way')):
+        row = {'kind': what, 'people': {'pairs': 0, 'differ': 0}, 'controls': {}}
+        for g in people + controls:
+            mine = (kept[g]['kind'] == kind) & auto
+            pairs, dif = int(mine.sum()), int((mine & (kept[g]['delta'] != 0)).sum())
+            if g in people:
+                row['people']['pairs'] += pairs
+                row['people']['differ'] += dif
+            else:
+                row['controls'][genomes[g]['label']] = {'pairs': pairs, 'differ': dif}
+        rows.append(row)
+    out['by_kind_of_pair'] = rows
+
     # ---- family by family
     fam = t['family']
     n_fam = len(names)

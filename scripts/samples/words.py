@@ -254,6 +254,12 @@ def differs_section(meta):
     out.append(('p', 'A pair is an array of T2T-CHM13 and the array at its place in another haplotype. How often the two differ in length, by the length of the unit, '
                 'for all haplotypes of people together' + (' and for each control' if controls else '') + ':'))
     out.append(('table', ['unit length, bases', 'pairs', 'differ in length'] + [f'{c}: differ' for c in controls], rows))
+    if m.get('by_kind_of_pair'):
+        rows = [[r['kind'], n(r['people']['pairs']), pc(r['people']['differ'], r['people']['pairs'])]
+                + [f'{pc(r["controls"][c]["differ"], r["controls"][c]["pairs"], 2)} of {n(r["controls"][c]["pairs"])}' for c in controls] for r in m['by_kind_of_pair']]
+        out.append(('p', 'By the kind of pair, on chromosomes 1 to 22. Where the two arrays have the very same unit a difference in length is a difference in copies; '
+                    'where the units are only alike, or the place was read another way, the two readings already differ and their lengths seldom agree, in a control as in a person:'))
+        out.append(('table', ['kind of pair', 'pairs', 'differ in length'] + [f'{c}: differ' for c in controls], rows))
     fams = [f for f in m['families'] if f['pairs'] >= 500 * len(people)]
     fams.sort(key=lambda f: -f['differ'] / f['pairs'])
     if fams:

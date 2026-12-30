@@ -61,6 +61,58 @@ def lede(meta):
     return text
 
 
+def in_short(meta):
+    """The few counts a reader should take away, each with what a control gives beside it."""
+    m = meta['measured']
+    people = [g for g in meta['genomes'] if g['role'] == 'genome']
+    controls = {g['name']: g for g in meta['genomes'] if g['role'] == 'control'}
+    if not people or 'shared' not in m:
+        return []
+    p = len(people)
+    s = m['shared']
+    a = s['arrays_on_chromosomes_1_to_22']
+    pairs = sum(g['of_t2t']['same_unit'] + g['of_t2t']['unit_alike'] + g['of_t2t']['read_another_way'] for g in people)
+    differ = pairs - sum(g['of_t2t']['same_length'] for g in people)
+
+    def control_differs(g):
+        o = g['of_t2t']
+        pr = o['same_unit'] + o['unit_alike'] + o['read_another_way']
+        return f'{pc(pr - o["same_length"], pr)} in {g["label"]}'
+
+    beside = [control_differs(g) for g in in_order(meta) if g['role'] == 'control' and g.get('floor') == 'yes']
+    short = next((r for r in m['by_unit_length'] if r['unit_length'][0] == 1), None)
+    items = [
+        f'**Shared.** Of the {n(a)} arrays of T2T-CHM13 on chromosomes 1 to 22, {pc(s["an_array_at_the_place_in_every_genome"], a)} have an array at the same place in all '
+        f'{n(p)} other haplotype{"" if p == 1 else "s"}, and {pc(s["the_same_length_in_every_genome"], a)} have one of the same length to the base in all of them.',
+        f'**Differing.** Of all pairs of an array of T2T-CHM13 and the array at its place in a haplotype, {pc(differ, pairs)} differ in length'
+        + (f' ({a_list(beside)}, which are the same genome as T2T-CHM13)' if beside else '')
+        + (f'; with units of 1 to 6 bases it is {pc(short["people"]["differ"], short["people"]["pairs"])}.' if short and short['people']['pairs'] else '.'),
+    ]
+    big = [f for f in m['families'] if f['bases_t2t_1_to_22'] >= 1_000_000 and f['bases_people_1_to_22']]
+    if big:
+        spread = lambda f: max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]) - min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']])      # noqa: E731
+        f = max(big, key=spread)
+        lo, hi = min(f['bases_people_1_to_22']), max(f['bases_people_1_to_22'])
+        cs = [f'{mb(b)} in {c}' for b, c in zip(f['bases_controls_1_to_22'], m['controls']) if controls and any(g['label'] == c and g.get('floor') == 'yes' for g in controls.values())]
+        items.append(f'**In bases, the satellites.** {f["label"]} holds from {mb(lo)} to {mb(hi)} in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has {mb(f["bases_t2t_1_to_22"])}'
+                     + (f', and its controls {a_list(cs)}.' if cs else '.'))
+    if 'new_units' in m:
+        u = m['new_units']
+        per = [r['units'] for r in m['new_units_by_genome'] if r['role'] == 'genome']
+        items.append(f'**Units the map lacks.** A haplotype has {n(min(per))} to {n(max(per))} units that are not on the map, {n(u["units"])} between them; '
+                     f'{pc(u["alike"], u["units"])} are 0.8 alike or more to a unit of the map and stand beside it, and {n(u["no_relative"])} have no relative.'
+                     if len(per) > 1 else
+                     f'**Units the map lacks.** The haplotype has {n(u["units"])} units that are not on the map; {pc(u["alike"], u["units"])} are 0.8 alike or more to a unit of the map '
+                     f'and stand beside it, and {n(u["no_relative"])} have no relative.')
+    read = [g for g in people if (g.get('no_partner') or {}).get('looked_at')]
+    if read:
+        lone = sum(g['no_partner']['between_ties'] for g in read) / len(read)
+        looked, hardly = sum(g['no_partner']['looked_at'] for g in read), sum(g['no_partner']['hardly_there'] for g in read)
+        items.append(f'**Repeats T2T-CHM13 lacks.** About {n(lone)} arrays of a haplotype have no array of T2T-CHM13 at their place, but the sequence of T2T-CHM13, read with no '
+                     f'detector, holds the repeat in {pc(looked - hardly, looked)} of those that could be read; in {pc(hardly, looked)}, {n(hardly / len(read))} arrays a haplotype, it hardly does.')
+    return [('ul', items)]
+
+
 def floor_section(meta):
     floors = meta.get('floors') or {}
     out = [('h', 'What is not biology')]
@@ -442,6 +494,7 @@ def limits(meta):
 
 def sections(meta):
     blocks = []
+    blocks += in_short(meta)
     blocks += floor_section(meta)
     blocks += controls_section(meta)
     blocks += same_dna_section(meta)

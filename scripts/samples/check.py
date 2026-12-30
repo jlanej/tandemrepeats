@@ -72,7 +72,13 @@ def main():
         need('not tied', int((k == 0).sum()), o['not_tied'])
         extras = column(f'x{g}b').astype(np.int64)
         need('its arrays that have no partner in T2T-CHM13', len(extras), e['own']['nothing_at_its_place'] + e['own']['not_tied'])
-        need('of those, between two ties: where T2T-CHM13 has no array', int(((column(f'x{g}f') & 4) != 0).sum()), e['own']['nothing_at_its_place'])
+        flags = column(f'x{g}f')
+        need('of those, between two ties: where T2T-CHM13 has no array', int(((flags & 4) != 0).sum()), e['own']['nothing_at_its_place'])
+        if e.get('no_partner', {}).get('looked_at'):
+            need('of those, read in the sequence of T2T-CHM13', int((((flags >> 3) & 3) > 0).sum()), e['no_partner']['looked_at'])
+            need('of those, the repeat hardly there', int((((flags >> 3) & 3) == 3).sum()), e['no_partner']['hardly_there'])
+        if 'turned' in e:
+            need('pairs in a stretch that runs the other way', int(((column(f'k{g}') >> 3) & 1).sum()), e['turned']['pairs'])
         need('bases in its arrays, lengths added up', int((t_bp + d)[paired].sum() + extras.sum()), e['bases_summed'])
         r = recount.get(e['label'])
         if r:

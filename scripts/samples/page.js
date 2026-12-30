@@ -320,7 +320,7 @@ function scale(view = 'cell') {
   if (m === 'amount' && one) return { two: true, top: 1, floor, ends: ['half as much', 'the same', 'twice as much'] };
   if (m === 'amount') return { two: false, top: 1, floor, ends: ['all alike', 'one has twice another\u2019s'] };
   if (m === 'alleles') return { two: false, top: 1, floor: META.shown.allelesFloor, ends: ['none differ', 'all differ'] };
-  return { two: false, top: 0.1, floor: 0, ends: ['none', 'one in ten or more'] };
+  return { two: false, top: 0.05, floor: 0, ends: ['none', 'one in twenty or more'] };
 }
 function colour(v, sc) {
   if (sc.two) {
@@ -572,7 +572,7 @@ function drawChr() {
     }
     for (let lane = 1; lane < G; lane++) {               // a stretch that runs the other way in a genome: a dark line along the foot of its lane
       const t = META.genomes[ORDER[lane]].turned;
-      if (!t) continue;
+      if (!t || !PEOPLE.includes(ORDER[lane])) continue;      // not for a control: half the pieces of the turned one are turned by design
       ctx.fillStyle = COL.ink;
       for (const [name, from, to] of t.stretches) {
         if (name !== e.c.name) continue;
@@ -1003,7 +1003,7 @@ function chrEvents() {
     if (!hit) { tip(null); unlight(); return; }
     const q = hit.row.c.binFirst + hit.b, head = el('div'), name = `${hit.row.c.name}: ${fmt(hit.b * META.bin / 1e6)} to ${fmt(Math.min(hit.row.c.size, (hit.b + 1) * META.bin) / 1e6)} Mb`;
     head.append(el('b', null, name));
-    const from = hit.b * META.bin, to = from + META.bin, turned = ORDER.slice(1).filter((g) => ((META.genomes[g].turned || {}).stretches || []).some(([c, a, b]) => c === hit.row.c.name && a < to && b >= from));
+    const from = hit.b * META.bin, to = from + META.bin, turned = PEOPLE.filter((g) => ((META.genomes[g].turned || {}).stretches || []).some(([c, a, b]) => c === hit.row.c.name && a < to && b >= from));
     const more = turned.length ? [el('div', 'dim', `Runs the other way here in ${turned.map((g) => META.genomes[g].label).join(', ')}.`)] : [];
     tip([head, ...more, genomeRows(A.bin, q)], ev.clientX, ev.clientY);
     if (!LIT || LIT.at !== q || LIT.from !== 'chr') light('chr', rowsOf(D.byBin, [q]), { at: q, name });     // the map lights up with the units of the arrays there

@@ -290,6 +290,16 @@ def no_partner_section(meta):
         out.append(('p', f'What the reading is worth: for {n(looked)} paired arrays with the same unit, drawn from the same genomes, it finds the repeat at the place, about as long, '
                     f'in {pc(here, looked)}; a million bases further on, where nothing says the repeat should be, in {pc(far, looked)}. '
                     '"About as long" is three quarters or more of the array\'s own stretch, "hardly there" under a quarter.'))
+    back = [(label[name], c['the_other_way']) for name, c in check.items() if name in label and c.get('the_other_way', {}).get('looked_at')
+            and any(g['name'] == name and g['role'] == 'genome' for g in meta['genomes'])]
+    if back:
+        looked = sum(t['looked_at'] for _, t in back)
+        parts = {c: sum(t['at_its_place'][c] for _, t in back) for c in ('three quarters or more', 'a quarter to three quarters', 'under a quarter')}
+        far = sum(t['a_million_bases_on']['three quarters or more'] for _, t in back)
+        out.append(('p', f'The other way round, for a sample: of {n(looked)} arrays of T2T-CHM13 with no array at their place in a haplotype, the haplotype\'s own sequence holds the '
+                    f'repeat about as long in {pc(parts["three quarters or more"], looked)}, shorter in {pc(parts["a quarter to three quarters"], looked)} and hardly in '
+                    f'{pc(parts["under a quarter"], looked)} (a million bases on: about as long in {pc(far, looked)}). The place in the haplotype is worked out from the paired '
+                    'array before it, so it is less sure than the place of a haplotype\'s array in T2T-CHM13.'))
     if people:
         hardly, looked = sum(g['no_partner']['hardly_there'] for g in people), sum(g['no_partner']['looked_at'] for g in people)
         there = sum(g['no_partner']['there_about_as_long'] for g in people)
@@ -299,10 +309,13 @@ def no_partner_section(meta):
                 for lo, hi, _, c in g['no_partner']['by_length']:
                     sizes[(lo, hi)] = sizes.get((lo, hi), 0) + c
             names = {(0, 50): 'under 50 bases', (50, 200): '50 to 199', (200, 1000): '200 to 999', (1000, 10_000): '1,000 to 9,999', (10_000, 10 ** 9): '10,000 and over'}
+            floor = [g for g in meta['genomes'] if g['role'] == 'control' and (g.get('no_partner') or {}).get('looked_at')]
             out.append(('p', f'So an array with no partner is mostly not a repeat that T2T-CHM13 lacks: in {pc(there, looked)} of those read, T2T-CHM13\'s sequence holds the repeat about as '
                         f'long, and the two readings cut the place into arrays differently or one reports it and the other does not. In {pc(hardly, looked)}, '
                         f'{n(hardly / len(people))} arrays a haplotype, T2T-CHM13 hardly has the repeat: by length of the array, '
-                        + '; '.join(f'{names[k]}, {n(v)}' for k, v in sizes.items() if v) + ' (all haplotypes together). The third colour of the page shows these.'))
+                        + '; '.join(f'{names[k]}, {n(v)}' for k, v in sizes.items() if v) + ' (all haplotypes together). The third colour of the page shows these. '
+                        + (f'A control is the same sequence as T2T-CHM13, so every "hardly there" in it is an array carried to the wrong place: '
+                           + a_list([f'{n(g["no_partner"]["hardly_there"])} in {g["label"]}' for g in in_order(meta) if g in floor]) + '.' if floor else '')))
     return out
 
 
@@ -449,7 +462,8 @@ STEPS = [
     ('Place the unit on the map.', 'If the map of T2T-CHM13 has that very unit, the array stands on its mark. If not, the unit is laid base against base along its nearest '
      'units of the map, as `place.py` does: 0.8 alike or more and it stands beside the most alike one, in its family; else it has no relative. No mark of the map moves.'),
     ('Pair the arrays.', 'A unit that exactly one array of T2T-CHM13 and one array of the other genome have ties the two. Between two ties the arrays are paired in order, '
-     'if their units are the same or alike. No genome is laid against another base by base.'),
+     'if their units are the same or alike. No genome is laid against another base by base. An array left with no partner is then looked for in T2T-CHM13\'s own sequence, '
+     'with no detector.'),
     ('Measure what is not biology.', 'T2T-CHM13 itself is put through the same steps again: cut into pieces, cut with half the pieces turned over, and as another assembly of the '
      'same cell line. What those differ by from T2T-CHM13 is the floor under every difference shown.'),
     ('Count and draw.', 'One row for each array of T2T-CHM13 holds what stands at its place in each genome. Every view counts from those rows, so a family, a square of the map '

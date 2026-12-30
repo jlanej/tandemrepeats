@@ -495,6 +495,10 @@ def limits(meta):
         'other strand, and what it then reports differently was not separated from what differs. And each assembly is taken as its makers published it: an error in an assembly '
         'shows here as a difference.',
     ]
+    missing = [g['label'] for g in meta.get('notThere') or [] if g.get('role') == 'genome']
+    if missing:
+        items.insert(1, f'**{"One haplotype is" if len(missing) == 1 else "Some haplotypes are"} missing.** {a_list(missing)} {"is" if len(missing) == 1 else "are"} in the table of genomes and not on '
+                     'the page: `tandem.py` did not read ' + ('it' if len(missing) == 1 else 'them') + ' to the end, and a table of arrays that stops part way is not used.')
     return [('ul', items)]
 
 

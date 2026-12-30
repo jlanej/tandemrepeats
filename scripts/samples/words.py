@@ -565,13 +565,20 @@ def readme(meta, blocks):
            '## What the page shows', '',
            f'- **The genomes side by side.** One small copy of the map for T2T-CHM13 and for each of the {n(len(people))} other haplotypes and the controls. '
            'Grey is the same as T2T-CHM13; blue is less of it or shorter, red more or longer. A click puts one genome beside T2T-CHM13 in every view.',
-           '- **The map.** The first view of the T2T-CHM13 page, cut into small squares. A square holds the units that lie there.',
-           '- **Families, genome by genome.** One row for a family, one column for a genome.',
-           '- **Where it lies.** The chromosomes of T2T-CHM13 with one lane for each genome, in T2T-CHM13\'s coordinates.',
-           '- **One place, every genome.** The arrays that are not the same in every genome, each with the length of the array at its place in every genome; '
-           'for the arrays chosen for it, the alleles spelled unit by unit with one alphabet.', '',
-           'The colour can show three things: bases in arrays beside T2T-CHM13\'s; the share of T2T-CHM13\'s arrays whose array in the genome has another length; '
-           'and the share of a genome\'s arrays that T2T-CHM13 has no array for. A family, squares of the map or a stretch of a chromosome chosen in one view is chosen in all.', '',
+           '- **The map, beside the chromosomes.** The first view of the T2T-CHM13 page, cut into small squares: a square holds the units that lie there. Beside it, '
+           'each chromosome of T2T-CHM13 with one lane for each genome, in T2T-CHM13\'s coordinates. Pointing at a square marks on the chromosomes where the arrays of those '
+           'units lie; pointing at a stretch of a chromosome marks on the map which units its arrays have.',
+           '- **Families, genome by genome, beside the list of arrays.** One row for a family and one column for a genome; and the arrays that are not the same in every '
+           'haplotype, first those of which the haplotypes have most different lengths.',
+           '- **One array in every genome.** Its length in each genome, and for the arrays chosen for it the alleles spelled unit by unit with one alphabet. '
+           'Repeats inside well-known genes and the two loci of `testdata/` are one click away.',
+           '- **Places to start.** A few places chosen from the counts: the satellite that differs most, the gene repeat with the widest range of copies, the longest inversion.', '',
+           'The colour can show three things: the lengths of a genome\'s arrays, added up, beside T2T-CHM13\'s; the share of T2T-CHM13\'s arrays whose array in the genome has '
+           'another length; and the share of a genome\'s arrays whose repeat T2T-CHM13\'s own sequence hardly holds. A family, squares of the map or a stretch of a chromosome '
+           'chosen in one view is chosen in all.', '',
+           'Two still pictures of it, drawn by `scripts/samples/figure.R` from the page\'s data with code the page does not use:', '',
+           '![The map of T2T-CHM13 once for each genome: grey where a genome has as much as T2T-CHM13, blue where it has less, red where it has more](genomes_map.png)', '',
+           '![Families down and genomes across: how often the array at a place has another length than in T2T-CHM13](genomes_families.png)', '',
            '## What was measured', '', markdown(blocks),
            '## How it was made', '']
     out += [f'{k}. **{title}** {text}' for k, (title, text) in enumerate(STEPS, 1)]
@@ -591,14 +598,16 @@ def readme(meta, blocks):
             'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.turned OUT/CHM13.turned.pieces.tsv',
             'python3 scripts/samples/loci_check.py OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa     # once for each genome NAME; needs minimap2',
             'python3 scripts/samples/lone_check.py WORK OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa --all     # once for each genome NAME',
-            'python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --assemblies ASSEMBLIES',
+            'python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --assemblies ASSEMBLIES --genes genes.json \\',
+            '    --place "COL18A1: intron 32, 36 bases=chr21:43867138-43869465" --place "DIP2A: a CTTT repeat=chr21:44892893-44893004"',
             'python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt --assemblies ASSEMBLIES',
             'Rscript scripts/samples/figure.R docs/genomes                                 # the two still pictures',
             '```', '',
             'The two tests of the placing need T2T-CHM13\'s own table of arrays only:', '', '```bash',
             'python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --own',
             'python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --hold-out chr4,chr13,chr19,chrX', '```', '',
-            'The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), `samtools`, and `minimap2` for `loci_check.py`. '
+            '`genes.json` is the file `scripts/tandem_check.py --genes` writes: where each gene with a well-known repeat lies in T2T-CHM13. '
+            'The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), `samtools`, and `minimap2` for `prepare.py` and `loci_check.py`. '
             'The page loads nothing from any other site.', '']
     return '\n'.join(out)
 

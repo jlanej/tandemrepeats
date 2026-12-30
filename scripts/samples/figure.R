@@ -174,7 +174,7 @@ rect(xs[-200], 0.52, xs[-1] + 0.0006, 0.72, col = two_sided(seq(-1, 1, length.ou
 text(0.0, 0.40, "half as much", adj = c(0, 1), cex = 0.95, col = ink2)
 text(0.11, 0.40, "the same", adj = c(0.5, 1), cex = 0.95, col = ink2)
 text(0.22, 0.40, "twice as much", adj = c(1, 1), cex = 0.95, col = ink2)
-text(0.0, 0.88, "Bases in arrays, beside T2T-CHM13's", adj = 0, cex = 1.05, font = 2, col = ink)
+text(0.0, 0.88, "The lengths of a genome's arrays, added up, beside T2T-CHM13's", adj = 0, cex = 1.05, font = 2, col = ink)
 rect(0.27, 0.56, 0.282, 0.70, col = same, border = NA)
 text(0.288, 0.63, sub("^grey: ", "", meta$shown$floorNote$amount), adj = 0, cex = 0.9, col = ink2)
 text(0.27, 0.36, "One square holds the units that lie there on the map of T2T-CHM13 and is coloured by itself and its neighbours;", adj = 0, cex = 0.9, col = ink2)
@@ -193,8 +193,11 @@ arrays_t <- tabulate(tfam + 1, length(meta$families))
 keep <- which(arrays_t >= 300 & seq_along(arrays_t) > 1)
 keep <- keep[rowSums(pairs[keep, is_person, drop = FALSE]) >= 200 * sum(is_person)]
 share <- differ[keep, , drop = FALSE] / pmax(1, pairs[keep, , drop = FALSE])
-order_by <- order(-rowMeans(share[, is_person, drop = FALSE]))
-keep <- keep[order_by]; share <- share[order_by, , drop = FALSE]
+share[pairs[keep, , drop = FALSE] < 50] <- NA          # a genome with under 50 pairs in a family is left blank there: too few to say
+# all haplotypes of people together: of all their pairs in the family, the share that differ
+together <- rowSums(differ[keep, is_person, drop = FALSE]) / pmax(1, rowSums(pairs[keep, is_person, drop = FALSE]))
+order_by <- order(-together)
+keep <- keep[order_by]; share <- share[order_by, , drop = FALSE]; together <- together[order_by]
 names_f <- vapply(keep, function(f) { l <- meta$familyLabels[[f]]; if (is.null(l) || l == "") meta$families[[f]] else l }, "")
 names_f <- short(names_f, 34)
 nf <- length(keep); ng <- length(people)
@@ -205,11 +208,12 @@ agg_png(file.path(folder, "genomes_families.png"), width = 1250 + 78 * ng, heigh
 par(mai = c(0.2, 2.75, top_px / 200, 0.7), family = "sans", xpd = NA)
 plot.new(); plot.window(c(0, max(at)), c(nf, 0), xaxs = "i", yaxs = "i")
 for (j in seq_len(ng)) {
-  rect(at[j] - 1 + 0.06, seq_len(nf) - 1 + 0.08, at[j] - 0.06, seq_len(nf) - 0.08, col = c_seq(share[, j]), border = NA)
+  has <- !is.na(share[, j])
+  rect(at[j] - 1 + 0.06, (seq_len(nf) - 1 + 0.08)[has], at[j] - 0.06, (seq_len(nf) - 0.08)[has], col = c_seq(share[has, j]), border = NA)
 }
 text(-0.15, seq_len(nf) - 0.5, names_f, adj = 1, cex = 0.7, col = ink)
 text(at - 0.6, -0.3, paste0(label[people], ifelse(is_person, "", " (control)")), srt = 50, adj = 0, cex = 0.7, col = ink)
-text(max(at) + 0.15, seq_len(nf) - 0.5, sprintf("%.0f%%", 100 * rowMeans(share[, is_person, drop = FALSE])), adj = 0, cex = 0.64, col = ink2)
+text(max(at) + 0.15, seq_len(nf) - 0.5, sprintf("%.0f%%", 100 * together), adj = 0, cex = 0.64, col = ink2)
 ux <- function(v) grconvertX(v, "ndc", "user")
 uy <- function(v) grconvertY(v, "ndc", "user")
 text(ux(0.02), uy(1 - 56 / high), "How often the array at a place has another length than in T2T-CHM13", adj = 0, cex = 0.92, font = 2, col = ink)
@@ -219,6 +223,6 @@ ky <- uy(1 - c(140, 110) / high)
 rect(kx[-120], ky[1], kx[-1] + (kx[2] - kx[1]) * 0.3, ky[2], col = c_seq(ks[-120]), border = NA)
 text(c(kx[1], kx[120]), uy(1 - 176 / high), c("none of them", "all of them"), adj = c(0, 0.5), cex = 0.68, col = ink2, pos = c(4, 2), offset = 0)
 text(ux(0.02), uy(1 - 228 / high), "One row is a family of the map, one column a genome; a control is the same genome as T2T-CHM13, read or assembled again.", adj = 0, cex = 0.66, col = ink2)
-text(ux(0.02), uy(1 - 266 / high), "At the right: all haplotypes of people together.", adj = 0, cex = 0.66, col = ink2)
+text(ux(0.02), uy(1 - 266 / high), "At the right: all haplotypes of people together. Blank: under 50 pairs, as for a family of chrY in a haplotype that has none.", adj = 0, cex = 0.66, col = ink2)
 invisible(dev.off())
 cat("written:", file.path(folder, "genomes_map.png"), "and", file.path(folder, "genomes_families.png"), "\n")

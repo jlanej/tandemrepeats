@@ -658,8 +658,9 @@ function drawFamilies() {
       if (S.numbers) {
         td.className = 'n' + (CONTROLS[0] === g ? ' first-control' : ''); td.textContent = Number.isNaN(r[0]) ? '' : S.measure === 'amount' ? (r[0] >= 0 ? '+' : '') + (100 * (2 ** r[0] - 1)).toFixed(0) + '%' : (100 * r[0]).toFixed(0) + '%';
       } else {
-        const dot = el('i');
-        dot.style.background = Number.isNaN(r[0]) ? 'transparent' : paint(colour(r[0], S.focus === 0 ? scaleFor(g, 'fam') : sc));
+        // a mark is the fainter the less it rests on: a family of chrY has a handful of arrays elsewhere, and they must not shout
+        const dot = el('i'), shade = Number.isNaN(r[0]) ? null : colour(r[0], S.focus === 0 ? scaleFor(g, 'fam') : sc);
+        dot.style.background = shade ? paint(shade, shade === COL.same ? 1 : Math.max(0.3, strength(r[1]))) : 'transparent';
         td.append(dot);
       }
       td.dataset.g = g;

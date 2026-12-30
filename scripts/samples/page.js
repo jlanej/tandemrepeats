@@ -13,7 +13,7 @@ const bases = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : n >= 1e7 ? 1 :
 
 let META, G, N, CX, CY, NCELL, NBIN, NFAM, COL, A, PEOPLE, FLOOR, ORDER, CONTROLS, READ;
 const D = {};
-const S = { focus: 0, measure: 'amount', fam: -1, cells: null, cellBox: null, bin: null, locus: -1, numbers: false, sort: 'kinds', unclear: false, signs: true };
+const S = { focus: 0, measure: 'amount', fam: -1, cells: null, cellBox: null, bin: null, locus: -1, numbers: false, sort: 'kinds', unclear: false };
 const MEASURES = {
   amount: { one: 'bases in arrays, beside T2T-CHM13', all: 'how far the genomes are apart in bases in arrays' },
   alleles: { one: "share of T2T-CHM13's arrays whose array here has another length", all: "share of T2T-CHM13's arrays whose array has another length, over all genomes" },
@@ -413,35 +413,21 @@ function drawMap() {
     ctx.strokeRect(Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.abs(drag.x1 - drag.x0), Math.abs(drag.y1 - drag.y0));
     ctx.setLineDash([]);
   }
-  // the names of the largest families, where their units lie; and, with all genomes in view, a small sign beside each
-  // name: one bar for each genome, in the order of the genomes above
+  // the names of the largest families, where their units lie. A name can be pointed at and clicked like a row of the list of families.
   ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const placed = [], signs = S.signs && S.focus === 0, sw = signs ? PEOPLE.length * 4 + 3 : 0, sh = 11, sc = scale();
-  SIGNS = [];
+  const placed = [];
+  NAMES = [];
   for (const lab of META.labels) {
     const x = lab.x * w, y = (lab.y * CX - META.cellY0) / CY * h, tw = ctx.measureText(lab.name).width;
-    const box = [x - 3, y - (signs ? sh + 2 : 7), x + 10 + sw + tw, y + (signs ? sh + 2 : 7)];
+    const box = [x - 3, y - 7, x + 10 + tw, y + 7];
     if (box[2] > w - 2 || box[1] < 2 || box[3] > h - 2 || placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) continue;
-    if (signs && !(A.fam.nT[lab.id] > 0)) continue;
+    if (!(A.fam.nT[lab.id] > 0)) continue;
     placed.push(box);
     ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.3); ctx.fill();
-    if (signs) {
-      const x0 = x + 6, two = S.measure === 'amount';
-      ctx.fillStyle = COL.surface; ctx.globalAlpha = 0.85; ctx.fillRect(x0 - 2, y - sh - 1, sw + 1, 2 * sh + 2); ctx.globalAlpha = 1;
-      PEOPLE.forEach((g, k) => {
-        const r = reading(A.fam, g, lab.id);
-        if (Number.isNaN(r[0])) return;
-        const gsc = scaleFor(g, 'fam'), v = Math.max(-gsc.top, Math.min(gsc.top, r[0])) / gsc.top;
-        ctx.fillStyle = paint(colour(r[0], gsc));
-        if (two) { const len = Math.max(1, Math.abs(v) * sh); ctx.fillRect(x0 + k * 4, v >= 0 ? y - len : y, 3, len); } else { const len = Math.max(1, v * 2 * sh); ctx.fillRect(x0 + k * 4, y + sh - len, 3, len); }
-      });
-      ctx.fillStyle = COL.axis; ctx.fillRect(x0 - 1, two ? y - 0.5 : y + sh - 0.5, sw - 1, 1);
-      SIGNS.push({ box: [x0 - 2, y - sh - 1, x0 + sw, y + sh + 1], fam: lab.id });
-    }
-    ctx.strokeStyle = COL.surface; ctx.lineWidth = 3; ctx.strokeText(lab.name, x + 7 + sw, y);
-    ctx.fillStyle = S.fam === lab.id ? COL.ink : COL.ink2; ctx.fillText(lab.name, x + 7 + sw, y);
+    ctx.strokeStyle = COL.surface; ctx.lineWidth = 3; ctx.strokeText(lab.name, x + 7, y);
+    ctx.fillStyle = S.fam === lab.id ? COL.ink : COL.ink2; ctx.fillText(lab.name, x + 7, y);
+    NAMES.push({ box, fam: lab.id });
   }
-  void sc;
   if (LIT && LIT.cells) {                                   // the pointer is on another view: the map goes pale under the squares it picks
     const s = w / CX;
     ctx.fillStyle = COL.surface; ctx.globalAlpha = 0.72; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
@@ -455,7 +441,7 @@ function drawMap() {
     ctx.setLineDash([]);
   }
 }
-let SIGNS = [];
+let NAMES = [];
 
 // ---------------------------------------------------------------- pointing: what one view picks, the others light up
 let LIT = null, litWait = 0;
@@ -941,10 +927,10 @@ function mapEvents() {
   cv.addEventListener('pointermove', (ev) => {
     const [cx, cy, x, y] = cellAt(ev);
     if (drag.on) { drag.x1 = x; drag.y1 = y; LIT = null; drawMap(); tip(null); return; }
-    const sign = SIGNS.find((s) => x >= s.box[0] && x <= s.box[2] && y >= s.box[1] && y <= s.box[3]);
-    if (sign) {
+    const sign = NAMES.find((s) => x >= s.box[0] && x <= s.box[2] && y >= s.box[1] && y <= s.box[3]);
+    if (sign) {                                              // a family's name: every genome for that family, as in the list of families
       const head = el('div');
-      head.append(el('b', null, familyName(sign.fam)), el('span', 'dim', `  one bar for each of ${PEOPLE.map((g) => META.genomes[g].label).join(', ')}`));
+      head.append(el('b', null, familyName(sign.fam)), el('span', 'dim', '  click to keep to this family'));
       tip([head, genomeRows(A.fam, sign.fam)], ev.clientX, ev.clientY);
       if (!LIT || LIT.fam !== sign.fam) light('fam', rowsOfFamily(sign.fam), { fam: sign.fam, name: familyName(sign.fam) });
       return;
@@ -975,7 +961,7 @@ function mapEvents() {
   cv.addEventListener('pointerup', (ev) => {
     if (!drag.on) return;
     drag.on = false;
-    const sign = Math.abs(drag.x1 - drag.x0) < 3 && Math.abs(drag.y1 - drag.y0) < 3 && SIGNS.find((q) => drag.x1 >= q.box[0] && drag.x1 <= q.box[2] && drag.y1 >= q.box[1] && drag.y1 <= q.box[3]);
+    const sign = Math.abs(drag.x1 - drag.x0) < 3 && Math.abs(drag.y1 - drag.y0) < 3 && NAMES.find((q) => drag.x1 >= q.box[0] && drag.x1 <= q.box[2] && drag.y1 >= q.box[1] && drag.y1 <= q.box[3]);
     if (sign) { S.fam = S.fam === sign.fam ? -1 : sign.fam; refresh(true); return; }
     const r = cv.getBoundingClientRect(), s = r.width / CX;
     let x0 = Math.floor(Math.min(drag.x0, drag.x1) / s), x1 = Math.floor(Math.max(drag.x0, drag.x1) / s), y0 = Math.floor(Math.min(drag.y0, drag.y1) / s), y1 = Math.floor(Math.max(drag.y0, drag.y1) / s);

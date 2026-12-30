@@ -140,6 +140,8 @@ table.loci td.c i { display: block; width: 14px; height: 14px; border-radius: 3p
 #tip table { width: auto; font-size: 12px; margin-top: 4px; }
 #tip td { border: none; padding: 1px 8px 1px 0; }
 #tip td.n { padding-left: 8px; }
+#tip td:first-child { white-space: nowrap; }
+#tip { max-width: 560px; }
 #tip td i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .panel { padding: 14px 16px; margin: 12px 0; }
 table.wide { margin: 8px 0 12px; }

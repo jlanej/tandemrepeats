@@ -15,7 +15,7 @@ let META, G, N, CX, CY, NCELL, NBIN, NFAM, COL, A, PEOPLE, FLOOR, ORDER, CONTROL
 const D = {};
 const S = { focus: 0, measure: 'amount', fam: -1, cells: null, cellBox: null, bin: null, locus: -1, numbers: false, sort: 'kinds', unclear: false };
 const MEASURES = {
-  amount: { one: 'bases in arrays, beside T2T-CHM13', all: 'how far the genomes are apart in bases in arrays' },
+  amount: { one: 'its arrays\u2019 lengths added up, beside T2T-CHM13\u2019s', all: 'how far the genomes are apart in bases in arrays' },
   alleles: { one: "share of T2T-CHM13's arrays whose array here has another length", all: "share of T2T-CHM13's arrays whose array has another length, over all genomes" },
   only: { one: 'share of this genome\u2019s arrays whose repeat T2T-CHM13 hardly has', all: 'share of the other genomes\u2019 arrays whose repeat T2T-CHM13 hardly has' },
 };
@@ -510,12 +510,18 @@ function drawGenomes() {
     const card = $(`#g-${g}`), facts = $('.facts', card), a = A.all;
     card.setAttribute('aria-pressed', String(S.focus === g));
     facts.textContent = '';
+    // with nothing chosen, a genome's total is its bases in arrays, each base once (arrays overlap), as the page of T2T-CHM13 gives it;
+    // among chosen arrays only their lengths can be added up, and the card says so
+    const chosen = S.fam >= 0 || S.cells || S.bin, whole = bases(META.genomes[g].bases_each_once);
     if (g === 0) {
-      facts.append(el('b', null, bases(a.sumT[0])), ` in ${fmt(a.nT[0])} arrays`);
+      facts.append(el('b', null, chosen ? bases(a.sumT[0]) : whole), chosen ? ` added up, ${fmt(a.nT[0])} arrays chosen` : ` in ${fmt(a.nT[0])} arrays`);
+      facts.title = chosen ? 'The lengths of the chosen arrays of T2T-CHM13, added up' : 'Bases that lie in one array or more';
     } else {
       const p = a.per[g];
       const lacks = META.genomes[g].lacks || [];
-      facts.append(el('b', null, bases(p.sum[0] + p.xsum[0])), ` \u00b7 ${pct(p.differ[0], p.paired[0], 0)} differ${lacks.length ? ' \u00b7 no ' + lacks.join(', no ') : ''}`);
+      facts.append(el('b', null, chosen ? bases(p.sum[0] + p.xsum[0]) : whole), ` ${chosen ? 'added up ' : ''}\u00b7 ${pct(p.differ[0], p.paired[0], 0)} differ${lacks.length ? ' \u00b7 no ' + lacks.join(', no ') : ''}`);
+      facts.title = chosen ? 'The lengths of this genome\u2019s arrays among those chosen, added up; and the share of its pairs with T2T-CHM13 that differ in length'
+        : 'Bases that lie in one array or more; and the share of its pairs with T2T-CHM13 that differ in length';
     }
   }
 }
@@ -579,7 +585,7 @@ function drawChr() {
   CHR.copy.getContext('2d').drawImage(cv, 0, 0);
   overlayChr();
   $('#chr-sub').textContent = `Lanes, top to bottom: ${ORDER.map((g) => META.genomes[g].label).join(', ')}. The first lane is T2T-CHM13 itself: the stronger the grey, the more bases in arrays. `
-    + `The other lanes show ${S.focus === 0 && S.measure === 'amount' ? 'each genome\u2019s bases in arrays beside T2T-CHM13\u2019s' : MEASURES[S.measure].one}. One mark is ${fmt(META.bin / 1e6)} Mb.`;
+    + `The other lanes show ${S.focus === 0 && S.measure === 'amount' ? 'the lengths of each genome\u2019s arrays, added up, beside T2T-CHM13\u2019s' : MEASURES[S.measure].one}. One mark is ${fmt(META.bin / 1e6)} Mb.`;
 }
 
 function drawScale() {
@@ -634,7 +640,10 @@ function drawFamilies() {
   if (S.fam >= 0 && !shown.includes(S.fam)) shown.push(S.fam);
   table.textContent = '';
   const head = el('tr');
-  head.append(el('th', null, 'family'), el('th', 'n', 'T2T, Mb'), el('th', 'n', 'arrays'));
+  const once = !(S.cells || S.bin) && META.familyBases;            // each base once, where the whole family is in view
+  const mbHead = el('th', 'n', once ? 'T2T, Mb' : 'T2T, Mb added up');
+  mbHead.title = once ? 'Bases of T2T-CHM13 that lie in an array of this family, each base once' : 'The lengths of the chosen arrays of this family in T2T-CHM13, added up';
+  head.append(el('th', null, 'family'), mbHead, el('th', 'n', 'arrays'));
   for (const g of ORDER.slice(1)) head.append(el('th', 'g' + (CONTROLS[0] === g ? ' first-control' : ''), META.genomes[g].label));
   table.append(head);
   for (const f of shown) {
@@ -642,7 +651,8 @@ function drawFamilies() {
     tr.dataset.fam = f;
     const name = el('td', 'name', familyName(f, true));
     name.title = familyName(f);
-    tr.append(name, el('td', 'n', (v.sumT[f] / 1e6).toFixed(v.sumT[f] >= 1e7 ? 1 : 2)), el('td', 'n', fmt(v.nT[f])));
+    const mbT = once ? META.familyBases[f] : v.sumT[f];
+    tr.append(name, el('td', 'n', (mbT / 1e6).toFixed(mbT >= 1e7 ? 1 : 2)), el('td', 'n', fmt(v.nT[f])));
     for (const g of ORDER.slice(1)) {
       const td = el('td', 'c' + (CONTROLS[0] === g ? ' first-control' : '')), r = reading(v, g, f);
       if (S.numbers) {
@@ -659,7 +669,7 @@ function drawFamilies() {
   }
   $('#fam-sub').textContent = '';
   const sub = $('#fam-sub');
-  sub.append(`The ${shown.length} families with most bases${S.cells || S.bin ? ' among the arrays chosen' : ''}, one column for each genome: ${S.focus === 0 && S.measure === 'amount' ? 'bases in arrays beside T2T-CHM13\u2019s' : MEASURES[S.measure].one}. Click a family to keep to it. `);
+  sub.append(`The ${shown.length} families with most bases${S.cells || S.bin ? ' among the arrays chosen' : ''}, one column for each genome: ${S.focus === 0 && S.measure === 'amount' ? 'the lengths of its arrays, added up, beside T2T-CHM13\u2019s' : MEASURES[S.measure].one}. Click a family to keep to it. `);
   const toggle = el('button', null, S.numbers ? 'Show colours' : 'Show numbers');
   toggle.style.cssText = 'font-size:12px;padding:1px 8px;border-radius:10px';
   toggle.addEventListener('click', () => { S.numbers = !S.numbers; drawFamilies(); });
@@ -680,7 +690,7 @@ function drawTiles() {
   };
   const chosen = S.fam >= 0 || S.cells || S.bin;
   const c = FLOOR > 0 && FLOOR !== S.focus ? a.per[FLOOR] : null, cn = c ? META.genomes[FLOOR].label : '', ct = c ? a.nT[0] - c.untied[0] : 0;
-  tile(fmt(a.nT[0]), `arrays of T2T-CHM13${chosen ? ' among those chosen' : ''}, ${bases(a.sumT[0])}`);
+  tile(fmt(a.nT[0]), chosen ? `arrays of T2T-CHM13 among those chosen; their lengths add up to ${bases(a.sumT[0])}` : `arrays of T2T-CHM13, ${bases(META.genomes[0].bases_each_once)} in arrays`);
   if (S.focus === 0) {
     tile(pct(A.everyPaired, A.autosomal), `of those on chromosomes 1 to 22 have an array at the same place in all ${PEOPLE.length} other genomes`);
     tile(pct(A.everySame, A.autosomal), 'of those have one of the very same length in all of them');
@@ -903,7 +913,7 @@ const tip = (nodes, x, y) => {
 function genomeRows(view, q) {     // one line for each genome at one place of one view
   const kind = view === A.cell ? 'cell' : view === A.bin ? 'bin' : 'fam', table = el('table'), sc = scale(kind);
   const head = el('tr');
-  head.append(el('td'), el('td', 'n dim', 'bases in arrays'), el('td', 'n dim', 'another length'), el('td', 'n dim', 'by a unit or more'), el('td', 'n dim', 'no partner'), el('td', 'n dim', 'T2T hardly has it'));
+  head.append(el('td'), el('td', 'n dim', 'lengths added up'), el('td', 'n dim', 'another length'), el('td', 'n dim', 'by a unit or more'), el('td', 'n dim', 'no partner'), el('td', 'n dim', 'T2T hardly has it'));
   table.append(head);
   for (const g of ORDER) {
     const tr = el('tr'), name = el('td'), dot = el('i');

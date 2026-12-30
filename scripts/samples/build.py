@@ -567,6 +567,7 @@ def main():
         'title': args.title, 'n': n, 'nUnits': n_map, 'nFamilies': n_fam - 1, 'chroms': chroms, 'bin': BIN, 'nBins': n_bins,
         'cellsX': CELLS_X, 'cellsY': cells_y, 'cellY0': cy0, 'far': FAR, 'notTied': NOT_TIED, 'nothing': NOTHING, 'shortUnit': SHORT_UNIT,
         'genomes': out_genomes, 'families': groups['names'], 'familyLabels': groups['labels'], 'familyUnits': fam_units.tolist(),
+        'familyBases': [int(b) for b in fam_bp[0]],          # T2T-CHM13's bases in arrays of each family, each base once
         'described': described, 'labels': labels,
         'columns': {name: kind for name, (kind, _) in columns.items()}, 'files': files,
         'floors': {e['name']: load(f'floor.{e["name"]}.json') for e in out_genomes if e['role'] == 'control' and load(f'floor.{e["name"]}.json')},

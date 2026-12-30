@@ -366,7 +366,8 @@ function picture(g, stage = false) {
       const r = reading(A.cell, g, q);
       if (Number.isNaN(r[0])) continue;
       c = colour(r[0], sc); w = r[1];
-      const hot = c !== COL.same;
+      // drawn strongly: a square that differs; on a one-sided scale only one that differs by a twentieth of the scale or more
+      const hot = c !== COL.same && (sc.two || r[0] >= 0.05 * sc.top);
       a = hot ? Math.max(HOT, strength(w)) : strength(w);
       rank[q] = (hot ? 2 + Math.min(1, Math.abs(r[0]) / sc.top) : 0) + a;
     }
@@ -828,7 +829,9 @@ function drawLocus() {
   box.append(el('h3', null, `${why ? why + ' \u00b7 ' : ''}${c.name}:${fmt(D.t_start[i])}-${fmt(D.t_start[i] + bp - 1)}`));
   const what = el('div', 'dim');
   what.style.fontSize = '12.5px';
-  what.append(`Unit of ${fmt(D.t_period[i])} bases: `, el('span', 'mono', unitText(u, 80)), `. Family: ${familyName(D.tfam[i])}. ${fmt(D.unitArrays[u])} arrays of T2T-CHM13 have this unit.`);
+  const spelt = D.uoff[u + 1] > D.uoff[u], many = D.unitArrays[u];          // a unit over 30 bases is not kept on the page: its letters are in the spelling below, if it has one
+  what.append(`Unit of ${fmt(D.t_period[i])} bases`, ...(spelt ? [': ', el('span', 'mono', unitText(u, 80))] : []),
+    `. Family: ${familyName(D.tfam[i])}. ${many === 1 ? 'No other array of T2T-CHM13 has this unit' : `${fmt(many)} arrays of T2T-CHM13 have this unit`}.`);
   box.append(what);
   let most = bp;
   for (let g = 1; g < G; g++) if (D.kind[g][i] >= 2) most = Math.max(most, bp + D.delta[g][i]);

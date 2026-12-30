@@ -53,34 +53,56 @@ def lede(meta):
 
 
 def floor_section(meta):
-    f = meta.get('floor')
+    floors = meta.get('floors') or {}
     out = [('h', 'What is not biology')]
-    if not f:
+    if not floors:
         out.append(('p', 'No control has been run yet.'))
         return out
-    w, far_plain, far_turned, near = (f['arrays_of_the_whole'][k] for k in ('all', 'away_from_a_cut_in_a_piece_not_turned', 'away_from_a_cut_in_a_piece_turned', 'near_a_cut'))
-    out.append(('p',
-                f'T2T-CHM13 was cut into {n(f["pieces"])} pieces at random places, {n(f["pieces_turned"])} of them were turned onto the other strand, '
-                f'and `tandem.py` read the pieces. No base changed, so whatever differs between that reading and the reading of the whole chromosomes '
-                f'is the program\'s own doing: where a piece ends, which strand it is on, and what stands around a repeat when it is read. '
-                f'The first reading has {n(f["whole"]["arrays"])} arrays over {mb(f["whole"]["bases_each_once"])}, the second {n(f["pieces_reading"]["arrays"])} over '
-                f'{mb(f["pieces_reading"]["bases_each_once"])}.'))
-    rows = []
-    for label, t in (('all arrays', w), (f'over {n(f["near_a_cut_means_within"])} bases from a cut, piece not turned', far_plain),
-                     (f'over {n(f["near_a_cut_means_within"])} bases from a cut, piece turned', far_turned), (f'within {n(f["near_a_cut_means_within"])} bases of a cut', near)):
-        rows.append([label, n(t['arrays']), f'{n(t["the same array"])} ({pc(t["the same array"], t["arrays"])})', n(t['the same unit']), n(t['a unit alike']),
-                     n(t['read another way']), f'{n(t["nothing"])} ({pc(t["nothing"], t["arrays"], 2)})'])
-    out.append(('table', ['arrays of the first reading', 'how many', 'the very same array in the second', 'the same unit, other bounds', 'a unit alike', 'read another way', 'not found'], rows))
-    ln = f['length_of_pairs_with_the_same_unit']
-    nu = f['units_new_to_the_map']
-    fam = f['families'][-1]
-    out.append(('p',
-                f'Of the {n(ln["pairs"])} pairs with the same unit that lie away from a cut, {n(ln["pairs"] - ln["same_length"])} ({pc(ln["pairs"] - ln["same_length"], ln["pairs"], 2)}) '
-                f'differ in length, {n(ln["differ_by_a_unit_or_more"])} of them by a whole unit or more. '
-                f'The second reading has {n(nu["arrays"])} arrays whose unit the map does not have ({n(nu["distinct_units"])} distinct units): '
-                f'a unit that is "new" is not thereby new sequence. '
-                f'Family by family, the bases in arrays hold still: of the {n(fam["families"])} families with a megabase or more, '
-                f'{n(fam["bases_differ_by_under_1_percent"])} differ by under 1 in 100 between the two readings, and the largest difference is {fam["largest_difference_percent"]}%.'))
+    label = {g['name']: g['label'] for g in meta['genomes']}
+    out.append(('p', 'T2T-CHM13 was cut into pieces at random places and `tandem.py` read the pieces. No base changed, so whatever differs between that reading and '
+                'the reading of the whole chromosomes is the program\'s own doing: where a piece ends, which strand it is on, and what stands around a repeat when it is read. '
+                'Each array of the second reading was taken back to its bases by the known place of its piece, so the two readings are compared by coordinates alone.'))
+    for name, f in floors.items():
+        w = f['arrays_of_the_whole']
+        near = f['near_a_cut_means_within']
+        turned = f['pieces_turned']
+        out.append(('p', f'**{label.get(name, name)}**: {n(f["pieces"])} pieces, '
+                    + (f'{n(turned)} of them turned onto the other strand. ' if turned else 'none of them turned. ')
+                    + f'The whole chromosomes have {n(f["whole"]["arrays"])} arrays over {mb(f["whole"]["bases_each_once"])}; the pieces have '
+                    f'{n(f["pieces_reading"]["arrays"])} over {mb(f["pieces_reading"]["bases_each_once"])}.'))
+        rows = []
+        for title, key in (('all arrays', 'all'), (f'over {n(near)} bases from a cut, piece not turned', 'away_from_a_cut_in_a_piece_not_turned'),
+                           (f'over {n(near)} bases from a cut, piece turned', 'away_from_a_cut_in_a_piece_turned'), (f'within {n(near)} bases of a cut', 'near_a_cut')):
+            t = w[key]
+            if t['arrays']:
+                rows.append([title, n(t['arrays']), f'{n(t["the same array"])} ({pc(t["the same array"], t["arrays"])})', n(t['the same unit']), n(t['a unit alike']),
+                             n(t['read another way']), f'{n(t["nothing"])} ({pc(t["nothing"], t["arrays"], 2)})'])
+        out.append(('table', ['arrays of the whole chromosomes', 'how many', 'the very same array in the pieces', 'the same unit, other bounds', 'a unit alike', 'read another way',
+                              'not found'], rows))
+        plain, other = w['away_from_a_cut_in_a_piece_not_turned'], w['away_from_a_cut_in_a_piece_turned']
+        text = ''
+        if plain['arrays'] and other['arrays']:
+            text += (f'The strand decides most of it: far from a cut, {pc(plain["arrays"] - plain["the same array"], plain["arrays"])} of the arrays come out differently in a piece '
+                     f'on the same strand and {pc(other["arrays"] - other["the same array"], other["arrays"])} in a piece on the other strand. ')
+        rec = sorted(f.get('by_record_away_from_a_cut', []), key=lambda r: -(r['not_turned']['arrays'] - r['not_turned']['the same array']))
+        if plain['arrays'] and len(rec) > 2:
+            off = plain['arrays'] - plain['the same array']
+            two = sum(r['not_turned']['arrays'] - r['not_turned']['the same array'] for r in rec[:2])
+            rest_arrays = plain['arrays'] - sum(r['not_turned']['arrays'] for r in rec[:2])
+            text += (f'On the same strand the cutting matters almost only inside the longest satellites: {n(two)} of the {n(off)} arrays that come out differently are on '
+                     f'{rec[0]["record"]} and {rec[1]["record"]}, whose megabase arrays the program settles in tiles; on the other chromosomes it is {n(off - two)} of {n(rest_arrays)} '
+                     f'({pc(off - two, rest_arrays, 2)}). ')
+        ln, nu = f['length_of_pairs_with_the_same_unit'], f['units_new_to_the_map']
+        text += (f'Lengths hold better than units: of the {n(ln["pairs"])} pairs with the same unit far from a cut, {n(ln["pairs"] - ln["same_length"])} '
+                 f'({pc(ln["pairs"] - ln["same_length"], ln["pairs"], 2)}) differ in length, {n(ln["differ_by_a_unit_or_more"])} of them by a whole unit or more. '
+                 f'The pieces have {n(nu["arrays"])} arrays whose unit the map does not have, {n(nu["distinct_units"])} distinct units: a unit that is not on the map is not thereby new sequence.')
+        out.append(('p', text))
+        fam = f['families'][-1]
+        big = fam['largest']
+        out.append(('p', f'Family by family, bases in arrays (each base once): of the {n(fam["families"])} families with a megabase or more, {n(fam["bases_differ_by_under_1_percent"])} '
+                    f'differ by under 1 in 100 between the two readings, {n(fam["by_1_to_5_percent"])} by 1 to 5 in 100 and {n(fam["by_5_percent_or_more"])} by more. '
+                    f'The furthest apart is "{meta["families"][big["family"]]}", {mb(big["bases_whole"])} in the whole chromosomes and {mb(big["bases_pieces"])} in the pieces. '
+                    'The families that move are satellites read at one unit length in one reading and at another in the next, which puts their bases in a sister family.'))
     return out
 
 
@@ -202,16 +224,20 @@ def new_units_section(meta):
 
 def pairing_section(meta):
     out = [('h', 'How far the pairing holds')]
-    loci, check, floor = meta.get('loci') or {}, meta.get('lociCheck') or {}, meta.get('floor') or {}
+    loci, check, floors = meta.get('loci') or {}, meta.get('lociCheck') or {}, meta.get('floors') or {}
     label = {g['name']: g['label'] for g in meta['genomes']}
-    lp = floor.get('loci_py')
-    if lp:
+    for name, f in floors.items():
+        lp = f.get('loci_py')
+        if not lp:
+            continue
         out.append(('p',
-                    f'`loci.py` pairs arrays from their order and their units alone, with no coordinates. On the cut and turned T2T-CHM13 the right answer is known from the coordinates: '
-                    f'of its {n(lp["pairs"])} pairs, {n(lp["on_the_same_bases"])} ({pc(lp["on_the_same_bases"], lp["pairs"], 2)}) stand on the same bases. '
-                    f'Of the {n(lp["arrays_with_the_same_unit_on_the_same_bases"])} arrays of the pieces that have an array with their unit on their bases in the first reading, '
-                    f'{n(lp["of_those_paired_with_that_array"])} ({pc(lp["of_those_paired_with_that_array"], lp["arrays_with_the_same_unit_on_the_same_bases"], 2)}) were paired with it, '
-                    f'{n(lp["of_those_paired_with_another"])} with another array and {n(lp["of_those_not_paired"])} with none. '
+                    f'`loci.py` pairs arrays from their order and their units alone, with no coordinates. On {label.get(name, name)} the right answer is known from the coordinates: '
+                    f'of its {n(lp["pairs"])} pairs, {n(lp["on_the_same_bases"])} ({pc(lp["on_the_same_bases"], lp["pairs"], 2)}) stand on the same bases '
+                    f'({pc(lp["by_kind"]["the same unit"]["on_the_same_bases"], lp["by_kind"]["the same unit"]["pairs"], 2)} of the pairs with the same unit, '
+                    f'{pc(lp["by_kind"]["a unit alike"]["on_the_same_bases"], lp["by_kind"]["a unit alike"]["pairs"], 1)} of those with a unit alike). '
+                    f'Of the {n(lp["arrays_with_the_same_unit_on_the_same_bases"])} arrays of the pieces that have an array with their unit on their bases in the whole chromosomes, '
+                    f'{n(lp["of_those_paired_with_that_array"])} ({pc(lp["of_those_paired_with_that_array"], lp["arrays_with_the_same_unit_on_the_same_bases"], 1)}) were paired with it, '
+                    f'{n(lp["of_those_paired_with_another"])} with another array and {n(lp["of_those_not_paired"])} with none, most of them in the long satellites that are not paired one by one. '
                     f'{n(lp["place_within_1000_bases"])} of the {n(lp["given_a_place"])} arrays given a place in T2T-CHM13\'s coordinates lie within 1,000 bases of their true place.'))
     rows = []
     for name, c in loci.items():

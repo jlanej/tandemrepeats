@@ -30,8 +30,10 @@ texts uses on their lines ("patience" comparison):
      placed on T2T's, or the two units are in one family, and the arrays are
      of one scale: unit lengths within a quarter of each other, or neither
      array over twice the other), and if they lie about as far from the ties
-     on either side. Of all pairings in order, the one that pairs most is
-     taken.
+     on either side. Two arrays with the same unit of which one is over four
+     times the other pair only if they begin or end at the same place to
+     within a unit or two. Of all pairings in order, the one that pairs most
+     is taken.
   5. Two arrays still unpaired that lie on the same bases, going by their
      paired neighbours (each holds at least half of the other), are "the
      same place, read another way": the detector gave them units that are
@@ -376,6 +378,12 @@ class Matcher:
                     best = d
             if best is None:
                 return 0.0, 0
+            if kind == SAME:
+                # one unit, two very different lengths: an allele that grew, if the two start or end at the same place to within
+                # a unit or two; else, in a stretch full of one unit, more likely a long array and a scrap of another
+                la, lb = te[a] - ts[a] + 1, spans[j][1] - spans[j][0] + 1
+                if max(la, lb) > 4 * min(la, lb) and best > 100 + 2 * self.tp[a]:
+                    return 0.0, 0
             return s - 0.5 * min(1.0, best / 2000.0), kind
 
         n, m = len(A), len(B)

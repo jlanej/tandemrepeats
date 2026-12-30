@@ -32,7 +32,7 @@ those within 20,000 bases of a cut. Then, for the families of the map, the
 bases in arrays in each reading; and for pairs with the same unit, how far
 the lengths differ.
 
-Writes OUT/floor.json and OUT/floor.families.tsv. Needs numpy.
+Writes OUT/floor.CUT.json and OUT/floor.CUT.families.tsv. Needs numpy.
 """
 import argparse
 import json
@@ -173,7 +173,7 @@ def main():
             spans = (np.searchsorted(inner, t['start'][mine]) != np.searchsorted(inner, t['end'][mine]))
             t_near[mine] = (np.minimum(d1, d2) <= NEAR_CUT) | spans
     out = {
-        'pieces': len(pieces), 'pieces_turned': int(sum(p[3] for p in pieces)), 'near_a_cut_means_within': NEAR_CUT,
+        'pieces': len(where), 'pieces_turned': int(sum(p[3] for p in where.values())), 'pieces_with_arrays': len(pieces), 'near_a_cut_means_within': NEAR_CUT,
         'whole': {'arrays': int(len(t['rec'])), 'bases_each_once': sum(covered(t['start'][t['rec'] == r], t['end'][t['rec'] == r]) for r in range(len(t_records)))},
         'pieces_reading': {'arrays': int(len(c['rec'])), 'bases_each_once': sum(covered(c_start[p_rec == r], c_end[p_rec == r]) for r in range(len(t_records)))},
         'arrays_of_the_whole': {
@@ -181,6 +181,12 @@ def main():
             'away_from_a_cut_in_a_piece_turned': tally(t_rank, ~t_near & t_turned), 'near_a_cut': tally(t_rank, t_near)},
         'arrays_of_the_pieces': {'all': tally(c_rank)},
     }
+
+    # ---- chromosome by chromosome, far from a cut, for the pieces that were not turned and for those that were
+    out['by_record_away_from_a_cut'] = [
+        {'record': t_records[r],
+         'not_turned': tally(t_rank, (t['rec'] == r) & ~t_near & ~t_turned), 'turned': tally(t_rank, (t['rec'] == r) & ~t_near & t_turned)}
+        for r in range(len(t_records))]
 
     # ---- by unit length
     period = t['period']
@@ -226,20 +232,21 @@ def main():
         edges = np.flatnonzero(np.concatenate([[True], ks[1:] != ks[:-1], [True]]))
         for a, b in zip(edges[:-1], edges[1:]):
             total[ks[a] // len(t_records)] += covered(ss[a:b], ee[a:b])
-    with open(os.path.join(args.out, 'floor.families.tsv'), 'w') as handle:
+    with open(os.path.join(args.out, f'floor.{args.cut}.families.tsv'), 'w') as handle:
         handle.write('family\tarrays_whole\tarrays_pieces\tbases_whole\tbases_pieces\n')
         for f in range(n_fam):
             if arrays_t[f] or arrays_c[f]:
                 handle.write(f'{f}\t{arrays_t[f]}\t{arrays_c[f]}\t{bases_t[f]}\t{bases_c[f]}\n')
     spread = []
     for least in (10_000, 100_000, 1_000_000):
-        big = (bases_t >= least) & (np.arange(n_fam) > 0)
-        ratio = np.abs(np.log2(np.maximum(bases_c[big], 1) / bases_t[big]))
-        spread.append({'families_with_at_least_this_many_bases': least, 'families': int(big.sum()),
-                       'bases_differ_by_under_1_percent': int((ratio < np.log2(1.01)).sum()),
-                       'by_1_to_5_percent': int(((ratio >= np.log2(1.01)) & (ratio < np.log2(1.05))).sum()),
-                       'by_5_percent_or_more': int((ratio >= np.log2(1.05)).sum()),
-                       'largest_difference_percent': round(float(100 * (2 ** ratio.max() - 1)), 2) if big.any() else 0})
+        big = np.flatnonzero((bases_t >= least) & (np.arange(n_fam) > 0))
+        off = np.abs(bases_c[big] - bases_t[big]) / bases_t[big]              # as a share of the bases in the whole chromosomes
+        worst = int(big[np.argmax(off)]) if len(big) else 0
+        spread.append({'families_with_at_least_this_many_bases': least, 'families': int(len(big)),
+                       'bases_differ_by_under_1_percent': int((off < 0.01).sum()),
+                       'by_1_to_5_percent': int(((off >= 0.01) & (off < 0.05)).sum()),
+                       'by_5_percent_or_more': int((off >= 0.05).sum()),
+                       'largest': {'family': worst, 'bases_whole': int(bases_t[worst]), 'bases_pieces': int(bases_c[worst])}})
     out['families'] = spread
 
     # ---- loci.py against the answer sheet
@@ -268,9 +275,14 @@ def main():
             'given_a_place': int((z['t2t_pos'] >= 0).sum()), 'place_within_1000_bases': int((pos_ok & (z['t2t_pos'] >= 0)).sum()),
             'place_on_the_right_record': int(((z['t2t_rec'] == p_rec) & (z['t2t_pos'] >= 0)).sum())}
 
-    with open(os.path.join(args.out, 'floor.json'), 'w') as handle:
+    out['name'] = args.cut
+    with open(os.path.join(args.out, f'floor.{args.cut}.json'), 'w') as handle:
         json.dump(out, handle, indent=1)
-    print(json.dumps(out, indent=1))
+    w = out['arrays_of_the_whole']
+    for key in ('all', 'away_from_a_cut_in_a_piece_not_turned', 'away_from_a_cut_in_a_piece_turned', 'near_a_cut'):
+        if w[key]['arrays']:
+            print(f'{key}: {w[key]["arrays"]:,} arrays, {w[key]["the same array"]:,} the very same in the second reading '
+                  f'({100 * w[key]["the same array"] / w[key]["arrays"]:.2f}%)')
 
 
 if __name__ == '__main__':

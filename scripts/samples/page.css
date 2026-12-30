@@ -21,7 +21,7 @@
     --same: #4a4a4a; --mid: #383838; --none: #222222;
     --less-1: #1757ac; --less-2: #257de0; --less-3: #6aabf1; --less-4: #b6d5f8;
     --more-1: #9d2b2c; --more-2: #d04947; --more-3: #ea8780; --more-4: #f6c3be;
-    --seq-0: #13294a; --seq-1: #1757ac; --seq-2: #2370cd; --seq-3: #519ced; --seq-4: #cce3fd;
+    --seq-0: #13294a; --seq-1: #1757ac; --seq-2: #257de0; --seq-3: #6aabf1; --seq-4: #b6d5f8;
     --mark: #efefef;
   }
 }
@@ -32,7 +32,7 @@
   --same: #4a4a4a; --mid: #383838; --none: #222222;
   --less-1: #1757ac; --less-2: #257de0; --less-3: #6aabf1; --less-4: #b6d5f8;
   --more-1: #9d2b2c; --more-2: #d04947; --more-3: #ea8780; --more-4: #f6c3be;
-  --seq-0: #13294a; --seq-1: #1757ac; --seq-2: #2370cd; --seq-3: #519ced; --seq-4: #cce3fd;
+  --seq-0: #13294a; --seq-1: #1757ac; --seq-2: #257de0; --seq-3: #6aabf1; --seq-4: #b6d5f8;
   --mark: #efefef;
 }
 html, body { margin: 0; }

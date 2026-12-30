@@ -42,6 +42,38 @@ BIN = 1_000_000                   # bases of T2T-CHM13 in one stretch of chromos
 FAR = 32_000                      # a difference in length beyond this many bases is kept in a list of its own
 NOT_TIED, NOTHING = -32768, -32767
 SHORT_UNIT = 30                   # units up to this long are spelled out in the page
+SMOOTH = 3                        # a square of the map is coloured by itself and the squares within this many of it
+
+
+def box(grid, reach=None):
+    """Each square's value with those of the squares within reach of it, added up (the page does the same)."""
+    reach = SMOOTH if reach is None else reach
+    out = np.zeros_like(grid, dtype=np.float64)
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            src = grid[max(0, dy):grid.shape[0] + min(0, dy), max(0, dx):grid.shape[1] + min(0, dx)]
+            out[max(0, -dy):grid.shape[0] + min(0, -dy), max(0, -dx):grid.shape[1] + min(0, -dx)] += src
+    return out
+
+
+def shared_out(rank, start, span, weight, chroms, n_bins):
+    """Bases by stretch of chromosome: an interval (start, span bases long, on the chromosome of that rank) gives its weight to the
+    stretches it lies over, in proportion; the page does the same for the arrays that lie over more than one stretch."""
+    out = np.zeros(n_bins)
+    first = np.array([c['binFirst'] for c in chroms])
+    bins = np.array([c['bins'] for c in chroms])
+    b0 = np.minimum(start // BIN, bins[rank] - 1)
+    b1 = np.minimum((start + span - 1) // BIN, bins[rank] - 1)
+    one = b0 == b1
+    mid = np.minimum((start + span // 2) // BIN, bins[rank] - 1)
+    short = one | (span <= BIN // 4)
+    np.add.at(out, first[rank[short]] + mid[short], weight[short])
+    for r, s, n, w, a, b in zip(rank[~short].tolist(), start[~short].tolist(), span[~short].tolist(), weight[~short].tolist(), b0[~short].tolist(), b1[~short].tolist()):
+        for k in range(a, b + 1):
+            over = min(s + n, (k + 1) * BIN) - max(s, k * BIN)
+            if over > 0:
+                out[first[r] + k] += w * over / n
+    return out
 
 
 def natural(name):
@@ -268,7 +300,7 @@ def main():
         a = np.load(os.path.join(args.out, name + '.arrays.npz'))
         unit = a['unit'].astype(np.int64)
         records = [str(r) for r in a['records']]
-        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note')}
+        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor')}
         if gi == 0:
             rec_rank = rank[a['rec']]
             pos = (a['start'] + a['end']) // 2
@@ -302,15 +334,34 @@ def main():
             same_len = has & (delta == 0)
             kept[gi] = {'kind': kind, 'delta': delta, 'unit': unit, 'partner_of_own': z['partner'], 'bp': a['bp']}
             if g.get('role') == 'control':
-                # what the page will show for a genome that is the same genome: bases by square of the map, in T2T's arrays and in this one's
-                sum_t = np.bincount(ucell[root[t_unit]], weights=t_bp, minlength=n_cells)
-                sum_c = (np.bincount(ucell[root[t_unit[has]]], weights=(t_bp[has] + delta[has]), minlength=n_cells)
-                         + np.bincount(ucell[root[unit[alone]]], weights=a['bp'][alone], minlength=n_cells))
-                big = sum_t >= 10_000
+                # what the page shows for a genome that is the same genome: bases in arrays by square of the map (a square with those
+                # within SMOOTH of it, as the page counts), by stretch of chromosome and by family, in T2T's arrays and in this one's
+                def apart(key_t, key_x, size, least, smooth=False):
+                    sum_t = np.bincount(key_t, weights=t_bp, minlength=size)
+                    sum_c = np.bincount(key_t[has], weights=(t_bp[has] + delta[has]), minlength=size) + np.bincount(key_x, weights=a['bp'][alone][:len(key_x)], minlength=size)
+                    if smooth:
+                        sum_t, sum_c = box(sum_t.reshape(cells_y, CELLS_X)).ravel(), box(sum_c.reshape(cells_y, CELLS_X)).ravel()
+                    big = sum_t >= least
+                    off = np.abs(np.log2((sum_c[big] + 1) / (sum_t[big] + 1)))
+                    return {'counted': int(big.sum()), 'median': round(float(np.median(off)), 4), 'p90': round(float(np.percentile(off, 90)), 4),
+                            'p95': round(float(np.percentile(off, 95)), 4), 'p99': round(float(np.percentile(off, 99)), 4)}
+                placed_x = (rec_rank[alone] >= 0) & (pos[alone] >= 0)
+                x_bp, x_rank = a['bp'][alone][placed_x], rec_rank[alone][placed_x]
+                x_from = np.maximum(1, pos[alone][placed_x] - x_bp // 2)
+                sum_t = shared_out(t_rank, t_start, t_bp, t_bp, chroms, n_bins)
+                sum_c = (shared_out(t_rank[has], t_start[has], t_bp[has], (t_bp + delta)[has], chroms, n_bins)
+                         + shared_out(x_rank, x_from, x_bp, x_bp, chroms, n_bins))
+                untied_t = shared_out(t_rank[kind == 0], t_start[kind == 0], t_bp[kind == 0], t_bp[kind == 0], chroms, n_bins)
+                extras_c = shared_out(x_rank, x_from, x_bp, x_bp, chroms, n_bins)
+                big = (sum_t >= 10_000) & ~((extras_c == 0) & (untied_t > 0.5 * sum_t))      # the page leaves the others empty
                 off = np.abs(np.log2((sum_c[big] + 1) / (sum_t[big] + 1)))
-                entry['floor'] = {'squares_with_10kb': int(big.sum()), 'bases_differ_log2_p99': round(float(np.percentile(off, 99)), 4),
-                                  'bases_differ_log2_p95': round(float(np.percentile(off, 95)), 4), 'bases_differ_log2_median': round(float(np.median(off)), 5),
-                                  'pairs': int(has.sum()), 'pairs_that_differ_in_length': int((has & (delta != 0)).sum())}
+                entry['measured_floor'] = {
+                    'cell': apart(ucell[root[t_unit]], ucell[root[unit[alone]]], n_cells, 10_000, smooth=True),
+                    'fam': apart(family[t_unit], family[unit[alone]], n_fam, 100_000),
+                    'bin': {'counted': int(big.sum()), 'median': round(float(np.median(off)), 4), 'p90': round(float(np.percentile(off, 90)), 4),
+                            'p95': round(float(np.percentile(off, 95)), 4), 'p99': round(float(np.percentile(off, 99)), 4)},
+                    'pairs': int(has.sum()), 'pairs_that_differ_in_length': int((has & (delta != 0)).sum()),
+                    'pairs_that_differ_by_a_unit': int((has & (np.abs(delta) >= t_period)).sum())}
             entry['of_t2t'] = {
                 'not_tied': int((kind == 0).sum()), 'nothing_at_its_place': int((kind == 1).sum()), 'same_unit': int((kind == 2).sum()),
                 'unit_alike': int((kind == 3).sum()), 'read_another_way': int((kind == 4).sum()),
@@ -374,11 +425,14 @@ def main():
         with open(os.path.join(data, name + '.bin'), 'wb') as handle:
             handle.write(packed)
         files[name] = len(packed)
-    controls = [e for e in out_genomes if e.get('role') == 'control' and 'floor' in e]
-    amount_floor = max([e['floor']['bases_differ_log2_p99'] for e in controls] + [0.0])
-    shown = {'amountFloor': round(max(amount_floor, 0.01), 4), 'allelesFloor': 0.0,
-             'floorNote': {'amount': 'grey: no further apart than two readings of one genome' if controls else 'grey: within 1 in 100',
-                           'alleles': 'grey: none', 'only': 'grey: none'}}
+    # the grey of "the same": what the control named for it in the table differs by (99 squares in 100 of the map differ by less)
+    controls = [e for e in out_genomes if e.get('role') == 'control' and 'measured_floor' in e]
+    setting = [e for e in controls if e.get('floor') == 'yes'] or controls
+    amount_floor = {view: round(max(0.01, min(e['measured_floor'][view]['p95'] for e in setting)), 4) if setting else 0.01 for view in ('cell', 'bin', 'fam')}
+    shown = {'amountFloor': amount_floor, 'smooth': SMOOTH, 'allelesFloor': 0.0,
+             'floorNote': {'amount': f'grey: as near as {setting[0]["label"]} is to T2T-CHM13 in 95 squares of 100' if setting else 'grey: within 1 in 100',
+                           'alleles': 'grey: none', 'only': 'grey: none'},
+             'controls': [{'label': e['label'], 'differ': e['measured_floor']['pairs_that_differ_in_length'] / max(1, e['measured_floor']['pairs'])} for e in controls]}
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},
                           {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp)
     meta = {
@@ -388,7 +442,8 @@ def main():
         'genomes': out_genomes, 'families': groups['names'], 'familyLabels': groups['labels'], 'familyUnits': fam_units.tolist(),
         'described': described, 'labels': labels,
         'columns': {name: kind for name, (kind, _) in columns.items()}, 'files': files,
-        'floor': load('floor.json'), 'placing': load('placing.json'), 'loci': load('loci.json'), 'lociCheck': load('loci_check.json'),
+        'floors': {e['name']: load(f'floor.{e["name"]}.json') for e in out_genomes if e['role'] == 'control' and load(f'floor.{e["name"]}.json')},
+        'placing': load('placing.json'), 'loci': load('loci.json'), 'lociCheck': load('loci_check.json'),
         'holdOut': load('hold_out.json'), 'own': load('own.json'), 'alleles': load('alleles.json'),
     }
     with open(os.path.join(data, 'meta.json'), 'w') as handle:

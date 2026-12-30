@@ -13,7 +13,7 @@ const bases = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : n >= 1e7 ? 1 :
 
 let META, G, N, CX, CY, NCELL, NBIN, NFAM, COL, A, PEOPLE;
 const D = {};
-const S = { focus: 0, measure: 'amount', fam: -1, cells: null, cellBox: null, bin: null, locus: -1, numbers: false, sort: 'share' };
+const S = { focus: 0, measure: 'amount', fam: -1, cells: null, cellBox: null, bin: null, locus: -1, numbers: false, sort: 'share', signs: true };
 const MEASURES = {
   amount: { one: 'bases in arrays, beside T2T-CHM13', all: 'how far the genomes are apart in bases in arrays' },
   alleles: { one: "share of T2T-CHM13's arrays whose array here has another length", all: "share of T2T-CHM13's arrays whose array has another length, over all genomes" },
@@ -34,11 +34,13 @@ function prepare() {
   if (!PEOPLE.length) PEOPLE = META.genomes.map((g, i) => i).slice(1);
   N = META.n; G = META.genomes.length; CX = META.cellsX; CY = META.cellsY; NCELL = CX * CY; NBIN = META.nBins; NFAM = META.families.length;
   D.tfam = new Uint16Array(N); D.tcell = new Uint32Array(N); D.tbin = new Uint16Array(N); D.tchr = new Uint8Array(N); D.tauto = new Uint8Array(N);
+  D.long = [];                         // arrays that lie over more than one stretch of a chromosome: their bases are shared out
   META.chroms.forEach((c, k) => {
     const autosome = /^chr\d+$/.test(c.name) ? 1 : 0;
     for (let i = c.first; i < c.first + c.count; i++) {
       D.tchr[i] = k; D.tauto[i] = autosome;
       D.tbin[i] = c.binFirst + Math.min(c.bins - 1, Math.floor((D.t_start[i] + (D.t_bp[i] >> 1)) / META.bin));
+      if (D.t_bp[i] > META.bin / 4 && Math.floor(D.t_start[i] / META.bin) !== Math.floor((D.t_start[i] + D.t_bp[i] - 1) / META.bin)) D.long.push(i);
     }
   });
   for (let i = 0; i < N; i++) { const u = D.t_unit[i]; D.tfam[i] = D.ufam[u]; D.tcell[i] = D.ucell[u]; }
@@ -56,7 +58,9 @@ function prepare() {
       const c = META.chroms[chr[j]];
       bin[j] = c ? c.binFirst + Math.min(c.bins - 1, Math.floor(pos[j] / META.bin)) : 65535;
     }
-    D.x.push({ u, bp: D[`x${g}b`], chr, pos, flag: D[`x${g}f`], fam: D[`x${g}m`], period: D[`x${g}l`], bin, cell, n: u.length });
+    const xb = D[`x${g}b`], long = [];
+    for (let j = 0; j < u.length; j++) if (xb[j] > META.bin / 4 && bin[j] !== 65535) long.push(j);
+    D.x.push({ u, bp: xb, chr, pos, flag: D[`x${g}f`], fam: D[`x${g}m`], period: D[`x${g}l`], bin, cell, n: u.length, long });
   }
   // the units of each square of the map, the ones with most arrays first
   const perUnit = new Uint32Array(META.nUnits);
@@ -87,7 +91,7 @@ function familyName(f, short = false) {
 function blank(n) {
   return { n, sumT: new Float64Array(n), nT: new Uint32Array(n),
     per: Array.from({ length: G }, () => ({ sum: new Float64Array(n), paired: new Uint32Array(n), differ: new Uint32Array(n), nothing: new Uint32Array(n),
-      untied: new Uint32Array(n), same: new Uint32Array(n), byUnit: new Uint32Array(n), extras: new Uint32Array(n), xsum: new Float64Array(n) })) };
+      untied: new Uint32Array(n), untiedBp: new Float64Array(n), same: new Uint32Array(n), byUnit: new Uint32Array(n), extras: new Uint32Array(n), xsum: new Float64Array(n) })) };
 }
 
 function count() {
@@ -119,7 +123,7 @@ function count() {
         }
       } else {
         if (person) every = false;
-        for (let v = 0; v < 4; v++) if (on[v]) { const p = views[v].per[g]; if (k === 1) p.nothing[key[v]]++; else p.untied[key[v]]++; }
+        for (let v = 0; v < 4; v++) if (on[v]) { const p = views[v].per[g]; if (k === 1) p.nothing[key[v]]++; else { p.untied[key[v]]++; p.untiedBp[key[v]] += bp; } }
       }
     }
     if (on[3] && tauto[i]) { A.autosomal++; if (every) { A.everyPaired++; if (same) A.everySame++; } }
@@ -134,37 +138,110 @@ function count() {
       for (let v = 0; v < 4; v++) if (on[v]) { const p = views[v].per[g]; p.extras[key[v]]++; p.xsum[key[v]] += bp; }
     }
   }
+  spread(f, cm);
+  values();
+}
+
+// A satellite of megabases lies over many stretches of its chromosome. Its bases, and those of its partner in each genome, are
+// shared out over the stretches it lies over in T2T-CHM13; it is still counted once, in the stretch of its middle.
+function spread(f, cm) {
+  const share = (i, from, to, each) => {
+    const c = META.chroms[D.tchr[i]], first = Math.floor(from / META.bin), last = Math.min(c.bins - 1, Math.floor(to / META.bin));
+    for (let b = Math.max(0, first); b <= last; b++) {
+      const over = Math.min(to + 1, (b + 1) * META.bin) - Math.max(from, b * META.bin);
+      if (over > 0) each(c.binFirst + b, over / (to - from + 1));
+    }
+  };
+  for (const i of D.long) {
+    if ((f >= 0 && D.tfam[i] !== f) || (cm && cm[D.tcell[i]] !== 1)) continue;
+    const bp = D.t_bp[i], mid = D.tbin[i], from = D.t_start[i], to = from + bp - 1;
+    A.bin.sumT[mid] -= bp;
+    share(i, from, to, (b, part) => { A.bin.sumT[b] += bp * part; });
+    for (let g = 1; g < G; g++) {
+      const k = D.kind[g][i], p = A.bin.per[g];
+      if (k === 0) { p.untiedBp[mid] -= bp; share(i, from, to, (b, part) => { p.untiedBp[b] += bp * part; }); }
+      if (k < 2) continue;
+      const len = bp + D.delta[g][i];
+      p.sum[mid] -= len;
+      share(i, from, to, (b, part) => { p.sum[b] += len * part; });
+    }
+  }
+  for (let g = 1; g < G; g++) {
+    const x = D.x[g];
+    for (const j of x.long) {
+      if ((f >= 0 && x.fam[j] !== f) || (cm && cm[x.cell[j]] !== 1)) continue;
+      const c = META.chroms[x.chr[j]], bp = x.bp[j], from = Math.max(1, x.pos[j] - (bp >> 1)), to = Math.min(c.size, from + bp - 1);
+      A.bin.per[g].xsum[x.bin[j]] -= bp;
+      const first = Math.floor(from / META.bin), last = Math.min(c.bins - 1, Math.floor(to / META.bin));
+      for (let b = first; b <= last; b++) {
+        const over = Math.min(to + 1, (b + 1) * META.bin) - Math.max(from, b * META.bin);
+        if (over > 0) A.bin.per[g].xsum[c.binFirst + b] += bp * over / (to - from + 1);
+      }
+    }
+  }
 }
 
 // What the colour says for one genome (or for all, g = 0) at one key of one view: [value, weight], value NaN where there is nothing.
 function reading(view, g, q) {
-  const m = S.measure;
+  const m = S.measure, v = view.v;
   if (g > 0) {
-    const p = view.per[g];
+    const p = view.per[g], w = v.per[g];
     if (m === 'amount') {
-      const t = view.sumT[q], s = p.sum[q] + p.xsum[q];
-      return t + s > 0 ? [Math.log2((s + 1) / (t + 1)), Math.max(t, s)] : [NaN, 0];
+      const here = Math.max(view.sumT[q], p.sum[q] + p.xsum[q]);
+      if (view === A.bin && p.xsum[q] === 0 && p.untiedBp[q] > 0.5 * view.sumT[q]) return [NaN, 0];
+      return here > 0 ? [Math.log2((w.s[q] + 1) / (v.t[q] + 1)), here] : [NaN, 0];
     }
-    if (m === 'alleles') return p.paired[q] ? [p.differ[q] / p.paired[q], p.paired[q]] : [NaN, 0];
+    if (m === 'alleles') return p.paired[q] ? [w.differ[q] / w.paired[q], p.paired[q]] : [NaN, 0];
     const all = p.extras[q] + p.paired[q];
-    return all ? [p.extras[q] / all, all] : [NaN, 0];
+    return all ? [w.extras[q] / (w.extras[q] + w.paired[q]), all] : [NaN, 0];
   }
   if (m === 'amount') {
-    const t = view.sumT[q];
-    let lo = 0, hi = 0, w = t;
+    let lo = 0, hi = 0, here = view.sumT[q];
     for (const h of PEOPLE) {
-      const s = view.per[h].sum[q] + view.per[h].xsum[q];
-      const v = Math.max(-3, Math.min(3, Math.log2((s + 1) / (t + 1))));
-      if (v < lo) lo = v; if (v > hi) hi = v; if (s > w) w = s;
+      const r = Math.max(-3, Math.min(3, Math.log2((v.per[h].s[q] + 1) / (v.t[q] + 1))));
+      if (r < lo) lo = r; if (r > hi) hi = r;
+      here = Math.max(here, view.per[h].sum[q] + view.per[h].xsum[q]);
     }
-    return w > 0 ? [hi - lo, w] : [NaN, 0];
+    return here > 0 ? [hi - lo, here] : [NaN, 0];
   }
-  let a = 0, b = 0;
+  let a = 0, b = 0, here = 0;
   for (const h of PEOPLE) {
-    const p = view.per[h];
-    if (m === 'alleles') { a += p.differ[q]; b += p.paired[q]; } else { a += p.extras[q]; b += p.extras[q] + p.paired[q]; }
+    const p = view.per[h], w = v.per[h];
+    if (m === 'alleles') { a += w.differ[q]; b += w.paired[q]; here += p.paired[q]; } else { a += w.extras[q]; b += w.extras[q] + w.paired[q]; here += p.extras[q] + p.paired[q]; }
   }
-  return b ? [a / b, b] : [NaN, 0];
+  return here && b ? [a / b, here] : [NaN, 0];
+}
+
+// On the map one long array can decide a square. So a square's colour goes by the square and those within
+// a few squares of it (META.shown.smooth), counted together; how strongly it is drawn, and what the pointer reads, go by the square alone.
+function blurred(src) {
+  const tmp = new Float64Array(NCELL), out = new Float64Array(NCELL), SMOOTH = META.shown.smooth;
+  for (let y = 0; y < CY; y++) {
+    const row = y * CX;
+    let run = 0;
+    for (let x = 0; x < Math.min(SMOOTH, CX); x++) run += src[row + x];
+    for (let x = 0; x < CX; x++) {
+      if (x + SMOOTH < CX) run += src[row + x + SMOOTH];
+      if (x - SMOOTH - 1 >= 0) run -= src[row + x - SMOOTH - 1];
+      tmp[row + x] = run;
+    }
+  }
+  for (let x = 0; x < CX; x++) {
+    let run = 0;
+    for (let y = 0; y < Math.min(SMOOTH, CY); y++) run += tmp[y * CX + x];
+    for (let y = 0; y < CY; y++) {
+      if (y + SMOOTH < CY) run += tmp[(y + SMOOTH) * CX + x];
+      if (y - SMOOTH - 1 >= 0) run -= tmp[(y - SMOOTH - 1) * CX + x];
+      out[y * CX + x] = run;
+    }
+  }
+  return out;
+}
+function values() {                  // what each view's colour is worked out from
+  const plain = (view) => ({ t: view.sumT, per: view.per.map((p) => ({ s: p.sum.map((x, i) => x + p.xsum[i]), paired: p.paired, differ: p.differ, extras: p.extras })) });
+  A.bin.v = plain(A.bin); A.fam.v = plain(A.fam); A.all.v = plain(A.all);
+  A.cell.v = { t: blurred(A.cell.sumT), per: A.cell.per.map((p, g) => (g === 0 ? { s: [], paired: [], differ: [], extras: [] }
+    : { s: blurred(p.sum.map((x, i) => x + p.xsum[i])), paired: blurred(p.paired), differ: blurred(p.differ), extras: blurred(p.extras) })) };
 }
 
 // ---------------------------------------------------------------- colour
@@ -188,10 +265,10 @@ function theme() {
   };
 }
 // The scale in use: two-sided for one genome's bases beside T2T's, one-sided for the rest.
-function scale() {
-  const m = S.measure, one = S.focus > 0;
-  if (m === 'amount' && one) return { two: true, top: 1, floor: META.shown.amountFloor, ends: ['half as much', 'the same', 'twice as much'] };
-  if (m === 'amount') return { two: false, top: 1, floor: META.shown.amountFloor, ends: ['all alike', 'one has twice another\u2019s'] };
+function scale(view = 'cell') {
+  const m = S.measure, one = S.focus > 0, floor = META.shown.amountFloor[view];
+  if (m === 'amount' && one) return { two: true, top: 1, floor, ends: ['half as much', 'the same', 'twice as much'] };
+  if (m === 'amount') return { two: false, top: 1, floor, ends: ['all alike', 'one has twice another\u2019s'] };
   if (m === 'alleles') return { two: false, top: 1, floor: META.shown.allelesFloor, ends: ['none differ', 'all differ'] };
   return { two: false, top: 0.5, floor: 0, ends: ['none', 'half or more'] };
 }
@@ -244,9 +321,9 @@ function picture(g) {              // the map as one small picture, a square of 
   pictures.set(key, off);
   return off;
 }
-function scaleFor(g) {             // a small picture of one genome always uses that genome's own scale
+function scaleFor(g, view = 'cell') {             // a small picture of one genome always uses that genome's own scale
   const keep = S.focus;
-  S.focus = g; const sc = scale(); S.focus = keep;
+  S.focus = g; const sc = scale(view); S.focus = keep;
   return sc;
 }
 
@@ -266,19 +343,37 @@ function drawMap() {
     ctx.strokeRect(Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.abs(drag.x1 - drag.x0), Math.abs(drag.y1 - drag.y0));
     ctx.setLineDash([]);
   }
-  // the names of the largest families, where their units lie
+  // the names of the largest families, where their units lie; and, with all genomes in view, a small sign beside each
+  // name: one bar for each genome, in the order of the genomes above
   ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const placed = [];
+  const placed = [], signs = S.signs && S.focus === 0, sw = signs ? PEOPLE.length * 4 + 3 : 0, sh = 11, sc = scale();
+  SIGNS = [];
   for (const lab of META.labels) {
     const x = lab.x * w, y = (lab.y * CX - META.cellY0) / CY * h, tw = ctx.measureText(lab.name).width;
-    const box = [x + 6, y - 7, x + 10 + tw, y + 7];
-    if (box[2] > w - 2 || y < 8 || y > h - 8 || placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) continue;
+    const box = [x - 3, y - (signs ? sh + 2 : 7), x + 10 + sw + tw, y + (signs ? sh + 2 : 7)];
+    if (box[2] > w - 2 || box[1] < 2 || box[3] > h - 2 || placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) continue;
+    if (signs && !(A.fam.nT[lab.id] > 0)) continue;
     placed.push(box);
     ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.3); ctx.fill();
-    ctx.strokeStyle = COL.surface; ctx.lineWidth = 3; ctx.strokeText(lab.name, x + 7, y);
-    ctx.fillStyle = S.fam === lab.id ? COL.ink : COL.ink2; ctx.fillText(lab.name, x + 7, y);
+    if (signs) {
+      const x0 = x + 6, two = S.measure === 'amount';
+      ctx.fillStyle = COL.surface; ctx.globalAlpha = 0.85; ctx.fillRect(x0 - 2, y - sh - 1, sw + 1, 2 * sh + 2); ctx.globalAlpha = 1;
+      PEOPLE.forEach((g, k) => {
+        const r = reading(A.fam, g, lab.id);
+        if (Number.isNaN(r[0])) return;
+        const gsc = scaleFor(g, 'fam'), v = Math.max(-gsc.top, Math.min(gsc.top, r[0])) / gsc.top;
+        ctx.fillStyle = paint(colour(r[0], gsc));
+        if (two) { const len = Math.max(1, Math.abs(v) * sh); ctx.fillRect(x0 + k * 4, v >= 0 ? y - len : y, 3, len); } else { const len = Math.max(1, v * 2 * sh); ctx.fillRect(x0 + k * 4, y + sh - len, 3, len); }
+      });
+      ctx.fillStyle = COL.axis; ctx.fillRect(x0 - 1, two ? y - 0.5 : y + sh - 0.5, sw - 1, 1);
+      SIGNS.push({ box: [x0 - 2, y - sh - 1, x0 + sw, y + sh + 1], fam: lab.id });
+    }
+    ctx.strokeStyle = COL.surface; ctx.lineWidth = 3; ctx.strokeText(lab.name, x + 7 + sw, y);
+    ctx.fillStyle = S.fam === lab.id ? COL.ink : COL.ink2; ctx.fillText(lab.name, x + 7 + sw, y);
   }
+  void sc;
 }
+let SIGNS = [];
 function pictureMain() { return picture(S.focus); }
 
 function drawGenomes() {
@@ -309,7 +404,7 @@ function drawChr() {
   const { w, h, ctx } = fit(cv, 0);
   ctx.clearRect(0, 0, w, h);
   const colW = (w - 16) / 2, most = Math.max(...shown.map((e) => e.c.bins)), perBin = (colW - CHR.left - 6) / most;
-  const sc = scale();
+  const sc = scale('bin');
   CHR.rows = []; CHR.perBin = perBin;
   ctx.font = '12px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textBaseline = 'middle';
   shown.forEach((e, i) => {
@@ -329,7 +424,7 @@ function drawChr() {
         } else {
           const r = reading(A.bin, g, q);
           if (Number.isNaN(r[0])) continue;
-          c = colour(r[0], S.focus === 0 ? scaleFor(g) : sc); a = Math.max(0.35, strength(r[1]));
+          c = colour(r[0], S.focus === 0 ? scaleFor(g, 'bin') : sc); a = Math.max(0.35, strength(r[1]));
         }
         ctx.fillStyle = paint(c, a);
         ctx.fillRect(x0 + b * perBin, y, Math.max(1, perBin + 0.3), CHR.lane);
@@ -357,7 +452,14 @@ function drawScale() {
     const t = x / 339, v = sc.two ? (2 * t - 1) * sc.top : t * sc.top;
     ctx.fillStyle = paint(colour(v, sc)); ctx.fillRect(x, 0, 1, 20);
   }
+  if (S.measure === 'alleles') {          // where the controls stand on this scale: what is not biology
+    ctx.fillStyle = COL.ink;
+    for (const c of META.shown.controls || []) ctx.fillRect(Math.round(c.differ / sc.top * 339), 0, 2, 20);
+  }
   box.append(el('span', null, sc.ends[0]), cv, el('span', null, sc.two ? sc.ends[2] : sc.ends[1]));
+  if (S.measure === 'alleles' && (META.shown.controls || []).length) {
+    box.append(el('span', 'floor', `black marks: ${META.shown.controls.map((c) => `${c.label} ${(100 * c.differ).toFixed(c.differ < 0.1 ? 1 : 0)}%`).join(', ')}`));
+  }
   const note = el('span', 'floor');
   note.append(el('i'), ' ');
   const sw = el('span', 'key'); const dot = el('i'); dot.style.background = paint(COL.same); sw.append(dot, META.shown.floorNote[S.measure] || 'the same');
@@ -382,7 +484,7 @@ function buildGenomes() {
 // ---------------------------------------------------------------- families, genome by genome
 
 function drawFamilies() {
-  const table = $('#fam-table'), v = A.fam, sc = scale();
+  const table = $('#fam-table'), v = A.fam, sc = scale('fam');
   const rows = [];
   for (let f = 0; f < NFAM; f++) if (v.nT[f] > 0) rows.push(f);
   rows.sort((a, b) => v.sumT[b] - v.sumT[a]);
@@ -405,7 +507,7 @@ function drawFamilies() {
         td.className = 'n'; td.textContent = Number.isNaN(r[0]) ? '' : S.measure === 'amount' ? (r[0] >= 0 ? '+' : '') + (100 * (2 ** r[0] - 1)).toFixed(0) + '%' : (100 * r[0]).toFixed(0) + '%';
       } else {
         const dot = el('i');
-        dot.style.background = Number.isNaN(r[0]) ? 'transparent' : paint(colour(r[0], S.focus === 0 ? scaleFor(g) : sc));
+        dot.style.background = Number.isNaN(r[0]) ? 'transparent' : paint(colour(r[0], S.focus === 0 ? scaleFor(g, 'fam') : sc));
         td.append(dot);
       }
       td.dataset.g = g;
@@ -609,7 +711,7 @@ const tip = (nodes, x, y) => {
   t.style.top = Math.min(window.innerHeight - r.height - 8, y + 14) + 'px';
 };
 function genomeRows(view, q) {     // one line for each genome at one place of one view
-  const table = el('table'), sc = scale();
+  const kind = view === A.cell ? 'cell' : view === A.bin ? 'bin' : 'fam', table = el('table'), sc = scale(kind);
   const head = el('tr');
   head.append(el('td'), el('td', 'n dim', 'bases in arrays'), el('td', 'n dim', 'another length'), el('td', 'n dim', 'by a unit or more'), el('td', 'n dim', 'T2T lacks'));
   table.append(head);
@@ -617,7 +719,7 @@ function genomeRows(view, q) {     // one line for each genome at one place of o
     const tr = el('tr'), name = el('td'), dot = el('i');
     if (g === 0) { dot.style.background = paint(COL.seq(Math.min(1, Math.log10(view.sumT[q] + 1) / 6.5))); name.append(dot, META.genomes[0].label); tr.append(name, el('td', 'n', bases(view.sumT[q])), el('td', 'n', `${fmt(view.nT[q])} arrays`), el('td'), el('td')); table.append(tr); continue; }
     const p = view.per[g], r = reading(view, g, q);
-    dot.style.background = Number.isNaN(r[0]) ? 'transparent' : paint(colour(r[0], S.focus === 0 ? scaleFor(g) : sc));
+    dot.style.background = Number.isNaN(r[0]) ? 'transparent' : paint(colour(r[0], S.focus === 0 ? scaleFor(g, kind) : sc));
     name.append(dot, META.genomes[g].label);
     if (g === S.focus) name.style.fontWeight = '650';
     tr.append(name, el('td', 'n', bases(p.sum[q] + p.xsum[q])), el('td', 'n', p.paired[q] ? `${fmt(p.differ[q])} of ${fmt(p.paired[q])}` : ''),
@@ -635,6 +737,13 @@ function mapEvents() {
   cv.addEventListener('pointermove', (ev) => {
     const [cx, cy, x, y] = cellAt(ev);
     if (drag.on) { drag.x1 = x; drag.y1 = y; drawMap(); tip(null); return; }
+    const sign = SIGNS.find((s) => x >= s.box[0] && x <= s.box[2] && y >= s.box[1] && y <= s.box[3]);
+    if (sign) {
+      const head = el('div');
+      head.append(el('b', null, familyName(sign.fam)), el('span', 'dim', `  one bar for each of ${PEOPLE.map((g) => META.genomes[g].label).join(', ')}`));
+      tip([head, genomeRows(A.fam, sign.fam)], ev.clientX, ev.clientY);
+      return;
+    }
     // the nearest square that holds something, within two squares
     let best = -1, far = 9;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
@@ -656,6 +765,8 @@ function mapEvents() {
   cv.addEventListener('pointerup', (ev) => {
     if (!drag.on) return;
     drag.on = false;
+    const sign = Math.abs(drag.x1 - drag.x0) < 3 && Math.abs(drag.y1 - drag.y0) < 3 && SIGNS.find((q) => drag.x1 >= q.box[0] && drag.x1 <= q.box[2] && drag.y1 >= q.box[1] && drag.y1 <= q.box[3]);
+    if (sign) { S.fam = S.fam === sign.fam ? -1 : sign.fam; refresh(true); return; }
     const r = cv.getBoundingClientRect(), s = r.width / CX;
     let x0 = Math.floor(Math.min(drag.x0, drag.x1) / s), x1 = Math.floor(Math.max(drag.x0, drag.x1) / s), y0 = Math.floor(Math.min(drag.y0, drag.y1) / s), y1 = Math.floor(Math.max(drag.y0, drag.y1) / s);
     if (x1 - x0 < 2 && y1 - y0 < 2) { x0 -= 2; x1 += 2; y0 -= 2; y1 += 2; }      // a click takes the squares around it

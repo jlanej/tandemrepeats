@@ -321,14 +321,15 @@ def sections(meta):
 
 
 STEPS = [
-    ('Find the arrays.', '`tandem.py` reads each assembly as it read T2T-CHM13, with the same settings.'),
+    ('Find the arrays.', 'Each record of an assembly is first turned onto the strand T2T-CHM13 has it on, because `tandem.py` does not read the two strands of a sequence alike. '
+     'Then `tandem.py` reads the assembly as it read T2T-CHM13, with the same settings.'),
     ('Name each array by its unit.', 'The unit is read as a circle with no strand, so that it has one name wherever a copy starts and whichever strand it is on.'),
     ('Place the unit on the map.', 'If the map of T2T-CHM13 has that very unit, the array stands on its mark. If not, the unit is laid base against base along its nearest '
      'units of the map, as `place.py` does: 0.8 alike or more and it stands beside the most alike one, in its family; else it has no relative. No mark of the map moves.'),
     ('Pair the arrays.', 'A unit that exactly one array of T2T-CHM13 and one array of the other genome have ties the two. Between two ties the arrays are paired in order, '
      'if their units are the same or alike. No genome is laid against another base by base.'),
-    ('Measure what is not biology.', 'The same genome is read a second time, cut into pieces with half of them turned over, and assembled a second time by a program alone. '
-     'What those differ by is the floor under every difference shown.'),
+    ('Measure what is not biology.', 'T2T-CHM13 itself is put through the same steps again: cut into pieces, cut with half the pieces turned over, and as another assembly of the '
+     'same cell line. What those differ by from T2T-CHM13 is the floor under every difference shown.'),
     ('Count and draw.', 'One row for each array of T2T-CHM13 holds what stands at its place in each genome. Every view counts from those rows, so a family, a square of the map '
      'or a stretch of a chromosome chosen in one view is chosen in all.'),
 ]
@@ -364,17 +365,22 @@ def readme(meta, blocks):
     out += [f'{k}. **{title}** {text}' for k, (title, text) in enumerate(STEPS, 1)]
     out += ['', '## What it cannot show', '', markdown(limits(meta)),
             '## Make it again', '',
-            '`WORK` is the folder the map was built in, `FETCHED`, `RUNS` and `OUT` any folders with about 60 GB free between them, and `hs1.fa` T2T-CHM13 unpacked with '
-            '`samtools faidx` run on it. Each assembly is unpacked and indexed the same way for the two steps that read sequence.', '', '```bash',
+            '`WORK` is the folder the map was built in; `FETCHED`, `ASSEMBLIES`, `RUNS` and `OUT` are any folders, with about 80 GB free between them; '
+            '`hs1.fa` is T2T-CHM13 unpacked. In `RUNS` the table of arrays of T2T-CHM13 itself is `CHM13.arrays.tsv` (`hs1.arrays.tsv.gz` of the repository\'s release, unpacked).', '', '```bash',
             'python3 scripts/samples/fetch.py scripts/samples/genomes.tsv FETCHED          # says what it would fetch; with --yes it fetches',
-            'python3 scripts/samples/cut.py FETCHED/hs1.fa.gz FETCHED/hs1.cut.fa OUT/hs1.cut.pieces.tsv        # the control that is made here',
-            'python3 scripts/samples/detect.py scripts/samples/genomes.tsv FETCHED RUNS    # tandem.py on each assembly: about 35 minutes each on 10 cores',
+            'python3 scripts/samples/cut.py FETCHED/hs1.fa.gz FETCHED/hs1.cut.fa OUT/CHM13.cut.pieces.tsv --turn 0 --seed 20261231    # the two controls that are made here',
+            'python3 scripts/samples/cut.py FETCHED/hs1.fa.gz FETCHED/hs1.turned.fa OUT/CHM13.turned.pieces.tsv',
+            'minimap2 -x asm5 -d hs1.mmi hs1.fa                                            # once: T2T-CHM13, to turn the other assemblies to its strand',
+            'python3 scripts/samples/prepare.py scripts/samples/genomes.tsv FETCHED hs1.mmi ASSEMBLIES     # each assembly turned, unpacked and indexed',
+            'python3 scripts/samples/detect.py scripts/samples/genomes.tsv ASSEMBLIES RUNS # tandem.py on each assembly: about 35 minutes each on 10 cores',
             'python3 scripts/samples/place_genomes.py WORK OUT --table scripts/samples/genomes.tsv --runs RUNS --check 500 --backwards 400',
             'python3 scripts/samples/loci.py WORK OUT --table scripts/samples/genomes.tsv',
-            'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.cut OUT/hs1.cut.pieces.tsv',
-            'python3 scripts/samples/loci_check.py OUT CHM13 hs1.fa NAME NAME.fa           # once for each genome NAME; needs minimap2',
-            'python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --fasta CHM13=hs1.fa --fasta NAME=NAME.fa   # --fasta for each genome',
+            'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.cut OUT/CHM13.cut.pieces.tsv',
+            'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.turned OUT/CHM13.turned.pieces.tsv',
+            'python3 scripts/samples/loci_check.py OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa     # once for each genome NAME; needs minimap2',
+            'python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --assemblies ASSEMBLIES',
             'python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt',
+            'Rscript scripts/samples/figure.R docs/genomes                                 # the two still pictures',
             '```', '',
             'The two tests of the placing need T2T-CHM13\'s own table of arrays only:', '', '```bash',
             'python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --own',

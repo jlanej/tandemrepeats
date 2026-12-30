@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Spell out, unit by unit, the alleles of chosen tandem repeat arrays in every genome.
 
-  python3 scripts/samples/alleles.py OUT SITE --genomes genomes.tsv --fasta NAME=ASSEMBLY.fa [--fasta ...] [--genes genes.json]
+  python3 scripts/samples/alleles.py OUT SITE --genomes genomes.tsv --work WORK --assemblies ASSEMBLIES [--genes genes.json]
 
 OUT holds what place_genomes.py and loci.py wrote; SITE is the site's folder
-(docs). Each assembly is given as a FASTA file with its samtools index
-(samtools faidx), T2T-CHM13 among them under its name in genomes.tsv.
+(docs). ASSEMBLIES is the folder prepare.py wrote: each assembly as NAME.fa
+with its samtools index, T2T-CHM13 among them under its name in genomes.tsv,
+and on the strand the arrays were found on. (--fasta NAME=FILE names one
+assembly's file where it lies elsewhere.)
 
 The page shows, for every array of T2T-CHM13, how long the array at the same
 place is in each genome. For the arrays chosen here it also shows what the
@@ -78,6 +80,7 @@ def main():
     ap.add_argument('--genomes', required=True, help='the table of genomes, T2T-CHM13 first')
     ap.add_argument('--work', required=True, help='the folder the map was built in')
     ap.add_argument('--fasta', action='append', default=[], metavar='NAME=FILE', help='an assembly as a FASTA file with its samtools index')
+    ap.add_argument('--assemblies', help='in place of --fasta for each: the folder prepare.py wrote, with NAME.fa and its index for every genome')
     ap.add_argument('--genes', help='genes and where they lie in T2T-CHM13, as tandem_check.py --genes writes them')
     ap.add_argument('--per-family', type=int, default=12)
     ap.add_argument('--random', type=int, default=300)
@@ -91,9 +94,12 @@ def main():
 
     genomes = read_genomes(args.genomes)
     fasta = dict(f.split('=', 1) for f in args.fasta)
-    missing = [g['name'] for g in genomes if g['name'] not in fasta]
+    if args.assemblies:
+        for g in genomes:
+            fasta.setdefault(g['name'], os.path.join(args.assemblies, g['name'] + '.fa'))
+    missing = [g['name'] for g in genomes if not os.path.exists(fasta.get(g['name'], '') + '.fai')]
     if missing:
-        sys.exit('no --fasta for: ' + ', '.join(missing))
+        sys.exit('no indexed FASTA file for: ' + ', '.join(missing))
     stage = genomes[0]['name']
     t = np.load(os.path.join(args.out, stage + '.arrays.npz'))
     t_records = [str(r) for r in t['records']]

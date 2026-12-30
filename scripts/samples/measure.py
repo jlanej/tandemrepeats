@@ -28,6 +28,7 @@ def measure(genomes, kept, t, units, names, labels, chroms, fam_bp, fam_bp_auto)
     """
     people = [g for g, e in enumerate(genomes) if e['role'] == 'genome']
     controls = [g for g, e in enumerate(genomes) if e['role'] == 'control']
+    controls.sort(key=lambda g: genomes[g].get('terms') == 'made here')          # another assembly before the controls made here, as on the page
     n = len(t['bp'])
     sex = np.array([c['name'] in ('chrX', 'chrY', 'chrM') for c in chroms])[t['chrom']]
     auto = ~sex

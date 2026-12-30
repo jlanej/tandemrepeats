@@ -51,6 +51,12 @@ and each array of T2T the same way round. An array of the other genome also
 gets a place in T2T's coordinates: its partner's, or one worked out from its
 paired neighbours'.
 
+T2T-CHM13 has a chrX and a chrY; a haplotype has one of them. A record of T2T
+that the other genome ties to hardly at all (under a tenth of the arrays that
+alone have their unit) is taken as not being in that genome, and nothing is
+tied to it: otherwise the stretches chrX and chrY share would pair a maternal
+chrX with chrY. The file names those records (`absent`).
+
 Writes OUT/NAME.loci.npz, and adds what was counted to OUT/loci.json. Needs numpy.
 """
 import argparse
@@ -65,6 +71,8 @@ import numpy as np
 
 CELLS = 250_000        # a stretch is paired in order only if arrays of T2T times arrays of the other genome is at most this
 SMALL_RUN = 5          # ties in a run that is not the record's main run
+ABSENT = 0.1           # a record of T2T is not in the other genome if under this share of the arrays it alone has a unit of is tied
+ABSENT_LEAST = 500     # and it has this many such arrays; a shorter record is not asked about
 REACH = 300            # arrays of T2T looked at beyond the last tie of a run
 UNTIED, ALONE, SAME, ALIKE, REREAD = 0, 1, 2, 3, 4
 KINDS = ['not tied to T2T', 'no array at its place', 'the same unit', 'a unit alike', 'the same place, read another way']
@@ -153,6 +161,7 @@ class Matcher:
         self.skipped_arrays = [0, 0]
         self.runs = []
         self.ties_found = 0
+        self.absent = []                       # records of T2T that the other genome has none of
 
     # -------------------------------------------------------------- ties
     def ties(self):
@@ -165,7 +174,17 @@ class Matcher:
         ok = t.unit >= 0
         where_t[t.unit[ok]] = np.flatnonzero(ok)
         gi = np.flatnonzero((g.unit >= 0) & single[np.maximum(g.unit, 0)])
-        return gi, where_t[g.unit[gi]]
+        ti = where_t[g.unit[gi]]
+        # A maternal haplotype has no chrY and a man's paternal haplotype no chrX, yet T2T-CHM13 has both, and the two share
+        # stretches (the pseudoautosomal ends). A record of T2T that the other genome ties to hardly at all is not in that
+        # genome: its ties are let go, so that what the two chromosomes share is paired with the one the genome has.
+        own = np.bincount(t.rec[ok][ct[t.unit[ok]] == 1], minlength=len(t.records))
+        tied = np.bincount(t.rec[ti], minlength=len(t.records))
+        gone = np.flatnonzero((own >= ABSENT_LEAST) & (tied < ABSENT * own))
+        self.absent = [t.records[r] for r in gone]
+        self.absent_ties = {t.records[r]: [int(tied[r]), int(own[r])] for r in gone}
+        keep = ~np.isin(t.rec[ti], gone)
+        return gi[keep], ti[keep]
 
     def agree(self, a1, b1, a2, b2):
         """Do two ties (array of the other genome, array of T2T) lie about as far apart in both genomes?"""
@@ -203,7 +222,8 @@ class Matcher:
         t, g = self.t, self.g
         gi, ti = self.ties()
         self.ties_found = len(gi)
-        say(f'{len(gi):,} units that one array of each genome has')
+        say(f'{len(gi):,} units that one array of each genome has'
+            + ''.join(f'; {r} is not in this genome ({a:,} of its {b:,} arrays with a unit of their own are tied)' for r, (a, b) in self.absent_ties.items()))
         runs = []
         for r in range(len(g.records)):
             lo, hi = np.searchsorted(gi, [g.first[r], g.first[r + 1]])
@@ -542,7 +562,7 @@ def write(path, t, g, m):
              turn=to_file(np.array(m.g_turn), g.order, np.int8),
              t2t_rec=to_file(rec, g.order, np.int16), t2t_pos=to_file(pos, g.order, np.int64),
              of_t2t_partner=to_file(tp, t.order, np.int32), of_t2t_kind=to_file(np.array(m.t_kind), t.order, np.int8),
-             t2t_records=np.array(t.records))
+             t2t_records=np.array(t.records), absent=np.array(m.absent, dtype=str))
 
 
 def counts(m):
@@ -550,6 +570,7 @@ def counts(m):
     for side, kind in (('this_genome', m.g_kind), ('t2t', m.t_kind)):
         tally = Counter(kind)
         out[side] = {KINDS[k]: int(tally.get(k, 0)) for k in range(len(KINDS))}
+    out['records_of_t2t_not_in_this_genome'] = m.absent_ties
     out['ties_kept'] = int(sum(len(p) for p, _, _ in m.runs))
     out['runs'] = len(m.runs)
     out['short_runs'] = sum(1 for _, _, main in m.runs if not main)

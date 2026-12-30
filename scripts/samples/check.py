@@ -7,7 +7,8 @@ build.py counts from the tables of arrays and then packs columns for the
 page. This script unpacks the columns as the page does and counts again by
 other code: for each genome, how many arrays of T2T-CHM13 have an array at
 their place, with the same unit, of the same length; how many of its arrays
-T2T-CHM13 has none for; and the bases in its arrays. Each count is set
+have no partner in T2T-CHM13, and how many of those lie between two ties; and
+the bases in its arrays. Each count is set
 beside the one in meta.json, and beside the one figure.R wrote if it has run
 (genomes_recount.tsv). A line that does not agree is marked WRONG and the
 script ends with an error.
@@ -70,7 +71,8 @@ def main():
         need('with no array at their place', int((k == 1).sum()), o['nothing_at_its_place'])
         need('not tied', int((k == 0).sum()), o['not_tied'])
         extras = column(f'x{g}b').astype(np.int64)
-        need('its arrays that T2T-CHM13 has none for', len(extras), e['own']['nothing_at_its_place'] + e['own']['not_tied'])
+        need('its arrays that have no partner in T2T-CHM13', len(extras), e['own']['nothing_at_its_place'] + e['own']['not_tied'])
+        need('of those, between two ties: where T2T-CHM13 has no array', int(((column(f'x{g}f') & 4) != 0).sum()), e['own']['nothing_at_its_place'])
         need('bases in its arrays, lengths added up', int((t_bp + d)[paired].sum() + extras.sum()), e['bases_summed'])
         r = recount.get(e['label'])
         if r:

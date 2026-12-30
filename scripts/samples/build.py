@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the page that shows several genomes on the map of T2T-CHM13, and its data.
 
-  python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt
+  python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt --assemblies ASSEMBLIES
 
 WORK is the folder the map was built in (read only). OUT holds what
 place_genomes.py, loci.py, floor.py, loci_check.py and alleles.py wrote. docs
@@ -111,6 +111,22 @@ def read_genomes(path):
     return [dict(zip(head, r + [''] * (len(head) - len(r)))) for r in rows[1:]]
 
 
+def said_chromosome(args, name, records, rank_of_record):
+    """For the records of one genome, the chromosome of T2T-CHM13 that another step said each is of: orient.py, which laid
+    stretches of it on T2T-CHM13 (ASSEMBLIES/NAME.turned.tsv), or cut.py, which cut it from one (OUT/NAME.pieces.tsv)."""
+    of = {}
+    for path, key, value in ((os.path.join(args.assemblies or '', name + '.turned.tsv'), 'record', 'chromosome'), (os.path.join(args.out, name + '.pieces.tsv'), 'piece', 'record')):
+        if not os.path.exists(path):
+            continue
+        with open(path) as handle:
+            col = {c: i for i, c in enumerate(handle.readline().rstrip('\n').split('\t'))}
+            for line in handle:
+                f = line.rstrip('\n').split('\t')
+                if len(f) > max(col[key], col[value]) and f[col[value]] in rank_of_record:
+                    of[f[col[key]]] = rank_of_record[f[col[value]]]
+    return {r: of[rec] for r, rec in enumerate(records) if rec in of}
+
+
 def read_new_units(path):
     """units.new.tsv: for each unit the map does not have, the unit of the map it stands on, how it was placed, its family and length."""
     root, how, family, length = {}, {}, {}, {}
@@ -203,6 +219,7 @@ def main():
     ap.add_argument('site', help="the site's folder (docs)")
     ap.add_argument('--genomes', required=True, help='the table of genomes, T2T-CHM13 first')
     ap.add_argument('--sizes', required=True, help="T2T-CHM13's sequence names and lengths")
+    ap.add_argument('--assemblies', help='the folder prepare.py wrote: its NAME.turned.tsv says which chromosome a record with too few paired arrays is of')
     ap.add_argument('--title', default='Genomes on one map of tandem repeats')
     args = ap.parse_args()
     started = time.time()
@@ -284,21 +301,33 @@ def main():
     bin_first_of = np.array([c['binFirst'] for c in chroms], np.int64)
     rank_of_record = {t_records[r]: k for k, r in enumerate(chrom_order)}
 
-    def tables(unit, rec_rank, pos, start, end, bp, rec_for_cover):
-        """One genome's three tables of bases in arrays: by cell of the map, by family, by stretch of T2T's chromosomes."""
+    is_autosome = np.array([bool(re.fullmatch(r'chr\d+', c['name'])) for c in chroms] + [False])
+
+    def tables(unit, rec_rank, pos, start, end, bp, rec_for_cover, said):
+        """One genome's tables of bases in arrays: by cell of the map, by family (on all its records, and on those that are
+        chromosomes 1 to 22), by stretch of T2T's chromosomes."""
         ok = unit >= 0
         u = unit[ok]
         cell = np.bincount(ucell[root[u]], weights=bp[ok], minlength=n_cells)
         fam_n = np.bincount(family[u], minlength=n_fam)
-        fam_bp = covered_by(family[u] * (int(rec_for_cover.max()) + 1) + rec_for_cover[ok], start[ok], end[ok], n_fam * (int(rec_for_cover.max()) + 1))
-        fam_bp = fam_bp.reshape(n_fam, -1).sum(axis=1)
+        n_rec = int(rec_for_cover.max()) + 1
+        by_record = covered_by(family[u] * n_rec + rec_for_cover[ok], start[ok], end[ok], n_fam * n_rec).reshape(n_fam, n_rec)
+        fam_bp = by_record.sum(axis=1)
+        # a record is of the chromosome most of its arrays were carried to (20 or more of them); one with fewer is of none
+        votes = np.zeros((n_rec, len(chroms)), np.int64)
+        carried = rec_rank >= 0
+        np.add.at(votes, (rec_for_cover[carried], rec_rank[carried]), 1)
+        major = np.where(votes.max(axis=1) >= 20, votes.argmax(axis=1), -1)
+        for r in np.flatnonzero(major < 0):                  # else of the chromosome its sequence was laid on when it was turned, or cut from
+            major[r] = said.get(r, -1)
+        fam_bp_auto = by_record[:, is_autosome[major]].sum(axis=1)
         placed = (rec_rank >= 0) & (pos >= 0)
         b = bin_first_of[rec_rank[placed]] + np.minimum(pos[placed] // BIN, np.array([c['bins'] for c in chroms])[rec_rank[placed]] - 1)
         bins = np.bincount(b, weights=bp[placed], minlength=n_bins)
-        return cell, fam_n, fam_bp, bins, int(bp[~placed].sum())
+        return cell, fam_n, fam_bp, bins, int(bp[~placed].sum()), fam_bp_auto, major
 
     columns = {}
-    cell_bp, fam_n, fam_bp, bin_bp = [], [], [], []
+    cell_bp, fam_n, fam_bp, bin_bp, fam_bp_auto = [], [], [], [], []
     out_genomes = []
     kept = {}
     for gi, g in enumerate(genomes):
@@ -338,11 +367,15 @@ def main():
             columns[f'x{gi}m'] = ('u16', family[unit[alone]].astype(np.uint16))
             same_len = has & (delta == 0)
             kept[gi] = {'kind': kind, 'delta': delta, 'unit': unit, 'partner_of_own': z['partner'], 'bp': a['bp']}
+            # a chromosome of T2T-CHM13 that this genome has none of (a maternal haplotype has no chrY), as loci.py found
+            entry['lacks'] = sorted((str(r) for r in z['absent']), key=natural) if 'absent' in z.files else []
+            there = ~np.isin(t_rank, [k for k, c in enumerate(chroms) if c['name'] in entry['lacks']])
+            t_bp_g = np.where(there, t_bp, 0)                # T2T's bases in arrays, as this genome is set beside them
             if g.get('role') == 'control':
                 # what the page shows for a genome that is the same genome: bases in arrays by square of the map (a square with those
                 # within SMOOTH of it, as the page counts), by stretch of chromosome and by family, in T2T's arrays and in this one's
                 def apart(key_t, key_x, size, least, smooth=False):
-                    sum_t = np.bincount(key_t, weights=t_bp, minlength=size)
+                    sum_t = np.bincount(key_t, weights=t_bp_g, minlength=size)
                     sum_c = np.bincount(key_t[has], weights=(t_bp[has] + delta[has]), minlength=size) + np.bincount(key_x, weights=a['bp'][alone][:len(key_x)], minlength=size)
                     if smooth:
                         sum_t, sum_c = box(sum_t.reshape(cells_y, CELLS_X)).ravel(), box(sum_c.reshape(cells_y, CELLS_X)).ravel()
@@ -353,7 +386,7 @@ def main():
                 placed_x = (rec_rank[alone] >= 0) & (pos[alone] >= 0)
                 x_bp, x_rank = a['bp'][alone][placed_x], rec_rank[alone][placed_x]
                 x_from = np.maximum(1, pos[alone][placed_x] - x_bp // 2)
-                sum_t = shared_out(t_rank, t_start, t_bp, t_bp, chroms, n_bins)
+                sum_t = shared_out(t_rank, t_start, t_bp, t_bp_g, chroms, n_bins)
                 sum_c = (shared_out(t_rank[has], t_start[has], t_bp[has], (t_bp + delta)[has], chroms, n_bins)
                          + shared_out(x_rank, x_from, x_bp, x_bp, chroms, n_bins))
                 loose = float(a['bp'][(z['t2t_pos'] < 0)].sum()) > 0.01 * float(a['bp'].sum())
@@ -377,11 +410,14 @@ def main():
             zk = z['kind']
             entry['own'] = {'not_tied': int((zk == 0).sum()), 'nothing_at_its_place': int((zk == 1).sum()), 'same_unit': int((zk == 2).sum()),
                             'unit_alike': int((zk == 3).sum()), 'read_another_way': int((zk == 4).sum())}
-        c, fn, fb, b, unplaced = tables(unit, rec_rank, pos, a['start'], a['end'], a['bp'], a['rec'].astype(np.int64))
+        c, fn, fb, b, unplaced, fb_auto, major = tables(unit, rec_rank, pos, a['start'], a['end'], a['bp'], a['rec'].astype(np.int64),
+                                                       said_chromosome(args, name, records, rank_of_record))
         cell_bp.append(c)
         fam_n.append(fn)
         fam_bp.append(fb)
+        fam_bp_auto.append(fb_auto)
         bin_bp.append(b)
+        entry['records_of_no_chromosome'] = int((major < 0).sum())
         mine = unit[unit >= 0]
         entry.update(
             arrays=int(len(unit)), left_out=int((unit < 0).sum()), records=len(records),
@@ -442,7 +478,7 @@ def main():
                            'alleles': 'grey: none', 'only': 'grey: none'},
              'controls': [{'label': e['label'], 'differ': e['measured_floor']['pairs_that_differ_in_length'] / max(1, e['measured_floor']['pairs'])} for e in controls]}
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},
-                          {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp)
+                          {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp, fam_bp_auto)
     meta = {
         'shown': shown, 'measured': measured,
         'title': args.title, 'n': n, 'nUnits': n_map, 'nFamilies': n_fam - 1, 'chroms': chroms, 'bin': BIN, 'nBins': n_bins,

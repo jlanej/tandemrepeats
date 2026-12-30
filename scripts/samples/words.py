@@ -128,6 +128,29 @@ def controls_section(meta):
     return out
 
 
+def same_dna_section(meta):
+    """One chromosome that two assemblies of this page share: T2T-CHM13v2.0's chrY is HG002's own."""
+    m = meta['measured']
+    rows = {r['genome']: r for r in m.get('sex_chromosomes', [])}
+    role = {g['label']: g['role'] for g in meta['genomes']}
+    lacks = {g['label']: g.get('lacks') or [] for g in meta['genomes']}
+    with_y = [g for g in meta['genomes'] if g['role'] == 'genome' and 'chrY' not in lacks[g['label']] and rows.get(g['label'], {}).get('chrY', {}).get('tied')]
+    own = [g for g in with_y if g['person'] == 'HG002']
+    if not own:
+        return []
+    out = []
+    table = []
+    for g in with_y:
+        y = rows[g['label']]['chrY']
+        table.append([g['label'] + (': the same man as T2T-CHM13\'s chrY' if g in own else ': another man'), n(y['arrays_of_t2t']), f'{n(y["tied"])} ({pc(y["tied"], y["arrays_of_t2t"])})',
+                      f'{n(y["paired"])} ({pc(y["paired"], y["tied"])})', f'{n(y["same_unit"])} ({pc(y["same_unit"], y["tied"])})',
+                      f'{n(y["same_length"])} ({pc(y["same_length"], y["paired"])})'])
+    out.append(('p', 'One chromosome is the same DNA in two of these assemblies: CHM13 has no chrY, so T2T-CHM13v2.0 carries the chrY of HG002, and HG002\'s paternal haplotype '
+                'here is a later assembly of that same chromosome. Set beside the chrY of the other men, it shows how much of a difference between two assemblies is the person:'))
+    out.append(('table', ['chrY of', 'arrays of T2T-CHM13 on chrY', 'tied to it', 'of those, an array at the place', 'with the same unit', 'of the pairs, the same length'], table))
+    return out
+
+
 def shared_section(meta):
     m = meta['measured']
     out = [('h', 'What the genomes share')]
@@ -181,14 +204,15 @@ def differs_section(meta):
         out.append(('p', f'Family by family, among the {n(len(fams))} families with at least {n(500 * len(people))} pairs: the ten in which pairs differ most often, and the eight in which they differ least.'))
         out.append(('table', ['family', 'arrays in T2T-CHM13', 'pairs', 'differ in length'] + [f'{c}: differ' for c in controls],
                     [line(f) if isinstance(f, dict) else f for f in shown]))
-    big = sorted([f for f in m['families'] if f['bases_t2t'] >= 1_000_000], key=lambda f: -f['bases_t2t'])
+    big = sorted([f for f in m['families'] if f['bases_t2t_1_to_22'] >= 1_000_000], key=lambda f: -f['bases_t2t_1_to_22'])
     if big:
         rows = []
         for f in big[:16]:
-            lo, hi = min(f['bases_people']), max(f['bases_people'])
-            rows.append([f['label'], mb(f['bases_t2t']), mb(lo), mb(hi)] + [mb(b) for b in f['bases_controls']])
-        out.append(('p', 'In bases the haplotypes differ most in the satellites. Bases in arrays, each base once, for the families with most bases in T2T-CHM13: '
-                    'T2T-CHM13, the least and the most among the haplotypes of people' + (', and each control' if controls else '') + '.'))
+            lo, hi = min(f['bases_people_1_to_22']), max(f['bases_people_1_to_22'])
+            rows.append([f['label'], mb(f['bases_t2t_1_to_22']), mb(lo), mb(hi)] + [mb(b) for b in f['bases_controls_1_to_22']])
+        out.append(('p', 'In bases the haplotypes differ most in the satellites. Bases in arrays on chromosomes 1 to 22, each base once, for the families with most '
+                    'bases in T2T-CHM13: T2T-CHM13, the least and the most among the haplotypes of people' + (', and each control' if controls else '') + '. '
+                    'A record of an assembly counts as the chromosome most of its arrays were carried to, or, with too few arrays to say, the chromosome its sequence was laid on when it was turned to T2T-CHM13\'s strand.'))
         out.append(('table', ['family', 'T2T-CHM13', 'least', 'most'] + controls, rows))
     return out
 
@@ -314,6 +338,7 @@ def sections(meta):
     blocks = []
     blocks += floor_section(meta)
     blocks += controls_section(meta)
+    blocks += same_dna_section(meta)
     blocks += shared_section(meta)
     blocks += differs_section(meta)
     blocks += new_units_section(meta)
@@ -404,7 +429,7 @@ def readme(meta, blocks):
             'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.turned OUT/CHM13.turned.pieces.tsv',
             'python3 scripts/samples/loci_check.py OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa     # once for each genome NAME; needs minimap2',
             'python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --assemblies ASSEMBLIES',
-            'python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt',
+            'python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt --assemblies ASSEMBLIES',
             'Rscript scripts/samples/figure.R docs/genomes                                 # the two still pictures',
             '```', '',
             'The two tests of the placing need T2T-CHM13\'s own table of arrays only:', '', '```bash',

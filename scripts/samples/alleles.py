@@ -21,9 +21,13 @@ Which arrays:
   named    the repeat inside each gene of --genes (a file as tandem_check.py
            --genes writes it: gene, chromosome, start, end), found as the
            longest array there with the unit length tandem_check.py expects
-  apart    for each family that the map describes, the arrays whose alleles
-           are furthest apart in length across the genomes, in proportion to
-           their length (--per-family of them)
+  most     the arrays of which the haplotypes have most different lengths:
+           the first --first of all, and for each family that the map
+           describes the first --per-family. That is the order the page
+           lists arrays in, so the arrays at the top of its list are spelled.
+           An array that a control shows with another length or not at all,
+           or of which one haplotype has over four times another's, is left
+           out, as on the page.
   drawn    arrays drawn at random among those that differ between genomes
            (--random of them), so that the ordinary case is there too
 
@@ -82,6 +86,7 @@ def main():
     ap.add_argument('--fasta', action='append', default=[], metavar='NAME=FILE', help='an assembly as a FASTA file with its samtools index')
     ap.add_argument('--assemblies', help='in place of --fasta for each: the folder prepare.py wrote, with NAME.fa and its index for every genome')
     ap.add_argument('--genes', help='genes and where they lie in T2T-CHM13, as tandem_check.py --genes writes them')
+    ap.add_argument('--first', type=int, default=300, help='the arrays with most different lengths of all, as the page lists them first (default 300)')
     ap.add_argument('--per-family', type=int, default=12)
     ap.add_argument('--random', type=int, default=300)
     ap.add_argument('--longest', type=int, default=30_000)
@@ -127,10 +132,20 @@ def main():
         has = p >= 0
         lengths[k, has] = a['bp'][p[has]]
     people = [k for k, g in enumerate(genomes) if g.get('role') != 'control']
+    controls = [k for k, g in enumerate(genomes) if g.get('role') == 'control']
     have = np.sum(~np.isnan(lengths[people]), axis=0)
     lo, hi = np.nanmin(lengths[people], axis=0), np.nanmax(lengths[people], axis=0)
-    apart = (hi - lo) / np.maximum(lo, 1)
-    usable = (np.nanmax(lengths, axis=0) <= args.longest) & (have >= max(2, (len(people) + 1) // 2))
+    # The page lists first the arrays of which the haplotypes have most different lengths, and leaves out those a control
+    # (the same genome, read or assembled again) shows with another length or not at all. The same order is used here, so that
+    # the arrays at the top of the page's list are the ones spelled.
+    ordered = np.sort(lengths[people], axis=0)
+    kinds = 1 + np.sum((np.diff(ordered, axis=0) != 0) & ~np.isnan(ordered[1:]), axis=0)
+    doubted = np.zeros(n, bool)
+    for k in controls:
+        g, a, z, _ = others[k - 1]
+        doubted |= (z['of_t2t_kind'] == 1) | (~np.isnan(lengths[k]) & (lengths[k] != lengths[0]))
+    score = kinds * 1e7 + np.minimum(9_999_999, (hi - lo) / np.maximum(t['period'], 1))
+    usable = (hi <= args.longest) & (hi <= 4 * lo) & ~doubted & (have >= max(2, (len(people) + 1) // 2))
 
     with open(os.path.join(args.work, 'units.layout.tsv')) as handle:
         head = handle.readline().rstrip('\n').split('\t')
@@ -161,24 +176,31 @@ def main():
                 i = int(inside[np.argmax(t['bp'][inside])])
                 chosen[i] = f'{gene}: {what}'
     named = len(chosen)
+    pool = np.flatnonzero(usable & (hi > lo))
+    for i in pool[np.argsort(-score[pool], kind='stable')][:args.first]:
+        chosen.setdefault(int(i), '')
+    first = len(chosen) - named
     for e in groups['families']:
         mine = np.flatnonzero((fam == e['id']) & usable & (hi > lo))
-        for i in mine[np.argsort(-apart[mine], kind='stable')][:args.per_family]:
+        for i in mine[np.argsort(-score[mine], kind='stable')][:args.per_family]:
             chosen.setdefault(int(i), '')
-    by_family = len(chosen) - named
+    by_family = len(chosen) - named - first
     rng = random.Random(args.seed)
-    pool = np.flatnonzero(usable & (hi > lo)).tolist()
+    pool = pool.tolist()
     for i in rng.sample(pool, min(args.random, len(pool))):
         chosen.setdefault(int(i), '')
     rows = sorted(chosen, key=lambda i: page_row[i])
-    say(f'{len(rows):,} arrays chosen: {named} in named genes, {by_family:,} furthest apart in their family, {len(rows) - named - by_family:,} drawn at random')
+    say(f'{len(rows):,} arrays chosen: {named} in named genes, the {first:,} with most different lengths of all, {by_family:,} more with most in their family, '
+        f'{len(rows) - named - first - by_family:,} drawn at random')
 
     # ---- the sequences
     texts = {i: [None] * len(genomes) for i in rows}
     notes = {i: [''] * len(genomes) for i in rows}
+    places = {i: [''] * len(genomes) for i in rows}              # where the allele lies in its own assembly: record:first-last, and - if it was turned
     got = cut(fasta[stage], [(t_records[t['rec'][i]], int(t['start'][i]), int(t['end'][i])) for i in rows])
     for i, s in zip(rows, got):
         texts[i][0] = s
+        places[i][0] = f'{t_records[t["rec"][i]]}:{int(t["start"][i]):,}-{int(t["end"][i]):,}'
     for k, (g, a, z, records) in enumerate(others, 1):
         want, owner = [], []
         for i in rows:
@@ -188,9 +210,10 @@ def main():
                 continue
             want.append((records[a['rec'][p]], int(a['start'][p]), int(a['end'][p])))
             owner.append((i, int(z['turn'][p]) or 1, kind))
-        for (i, turn, kind), s in zip(owner, cut(fasta[g['name']], want)):
+        for (i, turn, kind), s, (record, first, last) in zip(owner, cut(fasta[g['name']], want), want):
             texts[i][k] = s if turn > 0 else s.translate(COMPLEMENT)[::-1]
             notes[i][k] = {2: '', 3: 'a unit alike', 4: 'read another way'}[kind]
+            places[i][k] = f'{record}:{first:,}-{last:,}' + ('' if turn > 0 else ', turned round')
         say(f'{g["name"]}: {len(want):,} alleles cut')
 
     # ---- spelled together
@@ -215,7 +238,7 @@ def main():
         letters = {u: j for j, (_, u, _) in enumerate(alphabet)}
         alleles = []
         for k, g in enumerate(genomes):
-            entry = {'label': g['label'], 'bp': len(texts[i][k]) if texts[i][k] else 0, 'note': notes[i][k]}
+            entry = {'label': g['label'], 'bp': len(texts[i][k]) if texts[i][k] else 0, 'note': notes[i][k], 'at': places[i][k]}
             if k in asked and spelled[asked.index(k)] is not None:
                 s = spelled[asked.index(k)]
                 entry.update(units=[letters[u] for u in s['units']], head=len(s['head']) + s['start'], tail=len(s['tail']) + len(texts[i][k]) - s['end'])
@@ -231,7 +254,8 @@ def main():
         with open(os.path.join(folder, f'{written}.json'), 'w') as handle:
             json.dump(block, handle, separators=(',', ':'))
         written += 1
-    summary = {'arrays': len(index), 'in_named_genes': named, 'furthest_apart_in_their_family': by_family, 'drawn_at_random': len(rows) - named - by_family,
+    summary = {'arrays': len(index), 'in_named_genes': named, 'with_most_lengths_of_all': first, 'with_most_lengths_in_their_family': by_family,
+               'drawn_at_random': len(rows) - named - first - by_family,
                'left_out_as_too_large_to_lay_out': skipped, 'per_family': args.per_family, 'longest': args.longest, 'files': written,
                'named': {str(int(page_row[i])): why for i, why in chosen.items() if why and int(page_row[i]) in index}, 'index': index}
     with open(os.path.join(args.out, 'alleles.json'), 'w') as handle:

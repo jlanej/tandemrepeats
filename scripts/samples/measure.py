@@ -20,11 +20,11 @@ def length_class(period):
     return np.searchsorted([c[0] for c in CLASSES], period, side='right') - 1
 
 
-def measure(genomes, kept, t, units, names, labels, chroms, fam_bp):
+def measure(genomes, kept, t, units, names, labels, chroms, fam_bp, fam_bp_auto):
     """genomes: the entries build.py made. kept[g]: for each other genome, what build.py read for it.
 
     t: T2T's arrays in the page's order (chrom, bp, period, unit, family). units: n_map, family, how, length, root.
-    fam_bp[g][family]: bases in arrays of that family in genome g, each base once.
+    fam_bp[g][family]: bases in arrays of that family in genome g, each base once; fam_bp_auto: the same on chromosomes 1 to 22 only.
     """
     people = [g for g, e in enumerate(genomes) if e['role'] == 'genome']
     controls = [g for g, e in enumerate(genomes) if e['role'] == 'control']
@@ -82,6 +82,8 @@ def measure(genomes, kept, t, units, names, labels, chroms, fam_bp):
         mine = (fam == f) & auto
         row = {'id': f, 'name': names[f], 'label': labels[f] or names[f], 'arrays_of_t2t': int(mine.sum()), 'bases_t2t': int(fam_bp[0][f]),
                'bases_people': [int(fam_bp[g][f]) for g in people], 'bases_controls': [int(fam_bp[g][f]) for g in controls],
+               'bases_t2t_1_to_22': int(fam_bp_auto[0][f]), 'bases_people_1_to_22': [int(fam_bp_auto[g][f]) for g in people],
+               'bases_controls_1_to_22': [int(fam_bp_auto[g][f]) for g in controls],
                'pairs': 0, 'differ': 0, 'no_array': 0, 'controls': {}}
         for g in people + controls:
             k, d = kept[g]['kind'][mine], kept[g]['delta'][mine]

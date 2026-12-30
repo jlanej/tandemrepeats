@@ -350,7 +350,9 @@ def main():
                 sum_t = shared_out(t_rank, t_start, t_bp, t_bp, chroms, n_bins)
                 sum_c = (shared_out(t_rank[has], t_start[has], t_bp[has], (t_bp + delta)[has], chroms, n_bins)
                          + shared_out(x_rank, x_from, x_bp, x_bp, chroms, n_bins))
-                untied_t = shared_out(t_rank[kind == 0], t_start[kind == 0], t_bp[kind == 0], t_bp[kind == 0], chroms, n_bins)
+                loose = float(a['bp'][(z['t2t_pos'] < 0)].sum()) > 0.01 * float(a['bp'].sum())
+                lost = (kind == 0) | ((kind == 1) & loose)
+                untied_t = shared_out(t_rank[lost], t_start[lost], t_bp[lost], t_bp[lost], chroms, n_bins)
                 extras_c = shared_out(x_rank, x_from, x_bp, x_bp, chroms, n_bins)
                 big = (sum_t >= 10_000) & ~((extras_c == 0) & (untied_t > 0.5 * sum_t))      # the page leaves the others empty
                 off = np.abs(np.log2((sum_c[big] + 1) / (sum_t[big] + 1)))
@@ -378,7 +380,7 @@ def main():
         entry.update(
             arrays=int(len(unit)), left_out=int((unit < 0).sum()), records=len(records),
             bases_each_once=sum(covered(a['start'][a['rec'] == r], a['end'][a['rec'] == r]) for r in range(len(records))),
-            bases_summed=int(a['bp'].sum()), bases_not_placed_on_t2t=unplaced,
+            bases_summed=int(a['bp'].sum()), bases_not_placed_on_t2t=unplaced, loose=bool(unplaced > 0.01 * a['bp'].sum()),
             placed={'same': int((how[mine] == 0).sum()), 'alike': int((how[mine] == 1).sum()), 'none': int((how[mine] == 2).sum())},
             distinct_units=int(len(np.unique(mine))), units_not_on_the_map=int(len(np.unique(mine[mine >= n_map]))))
         out_genomes.append(entry)

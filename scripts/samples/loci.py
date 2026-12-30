@@ -477,7 +477,13 @@ class Matcher:
 
     # -------------------------------------------------------------- a place in T2T's coordinates for every array
     def places(self):
-        """For each array of the other genome: the record of T2T and the base where it lies, from its partner or from its paired neighbours."""
+        """For each array of the other genome: the record of T2T and the base where its middle lies.
+
+        A paired array lies where its partner does. An unpaired one is carried over from its paired neighbours: its distance from
+        the start of the neighbour before it, and from the start of the neighbour after it, is taken to be the same in T2T, and
+        the two answers are weighed by which neighbour is nearer. Starts are used, not middles, because one array of megabases
+        in one genome can be several arrays in the other, of which only the first is its partner.
+        """
         g = self.g
         ts, te, tr, gs, ge, gr = self.ts, self.te, self.tr, self.gs, self.ge, self.gr
         rec = [-1] * g.n
@@ -488,6 +494,12 @@ class Matcher:
             if a >= 0:
                 rec[b], pos[b] = tr[a], (ts[a] + te[a]) // 2
                 paired.append(b)
+
+        def carried(x, nb):
+            """Where base x of the other genome falls in T2T, going by the paired array nb."""
+            a, turn = self.g_partner[nb], self.g_turn[nb] or 1
+            return ts[a] + (x - gs[nb]) if turn > 0 else te[a] - (x - gs[nb])
+
         for b in range(g.n):
             if self.g_partner[b] >= 0:
                 continue
@@ -496,15 +508,14 @@ class Matcher:
             right = paired[at] if at < len(paired) and gr[paired[at]] == gr[b] else None
             mid = (gs[b] + ge[b]) // 2
             if left is not None and right is not None and rec[left] == rec[right]:
-                ml, mr = (gs[left] + ge[left]) // 2, (gs[right] + ge[right]) // 2
-                f = (mid - ml) / (mr - ml) if mr > ml else 0.5
-                rec[b], pos[b] = rec[left], int(round(pos[left] + f * (pos[right] - pos[left])))
+                span = gs[right] - gs[left]
+                w = (mid - gs[left]) / span if span > 0 else 0.5
+                rec[b], pos[b] = rec[left], max(1, int(round((1 - w) * carried(mid, left) + w * carried(mid, right))))
             else:
                 nb = left if left is not None else right
                 if nb is None:
                     continue
-                turn = self.g_turn[nb] or 1
-                rec[b], pos[b] = rec[nb], max(1, pos[nb] + turn * (mid - (gs[nb] + ge[nb]) // 2))
+                rec[b], pos[b] = rec[nb], max(1, carried(mid, nb))
         return np.array(rec, np.int64), np.array(pos, np.int64)
 
 

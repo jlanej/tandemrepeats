@@ -95,7 +95,7 @@ function familyName(f, short = false) {
 function blank(n) {
   return { n, sumT: new Float64Array(n), nT: new Uint32Array(n),
     per: Array.from({ length: G }, () => ({ sum: new Float64Array(n), paired: new Uint32Array(n), differ: new Uint32Array(n), nothing: new Uint32Array(n),
-      untied: new Uint32Array(n), untiedBp: new Float64Array(n), same: new Uint32Array(n), byUnit: new Uint32Array(n), extras: new Uint32Array(n), xsum: new Float64Array(n) })) };
+      untied: new Uint32Array(n), untiedBp: new Float64Array(n), nothingBp: new Float64Array(n), same: new Uint32Array(n), byUnit: new Uint32Array(n), extras: new Uint32Array(n), xsum: new Float64Array(n) })) };
 }
 
 function count() {
@@ -127,7 +127,7 @@ function count() {
         }
       } else {
         if (person) every = false;
-        for (let v = 0; v < 4; v++) if (on[v]) { const p = views[v].per[g]; if (k === 1) p.nothing[key[v]]++; else { p.untied[key[v]]++; p.untiedBp[key[v]] += bp; } }
+        for (let v = 0; v < 4; v++) if (on[v]) { const p = views[v].per[g]; if (k === 1) { p.nothing[key[v]]++; p.nothingBp[key[v]] += bp; } else { p.untied[key[v]]++; p.untiedBp[key[v]] += bp; } }
       }
     }
     if (on[3] && tauto[i]) { A.autosomal++; if (every) { A.everyPaired++; if (same) A.everySame++; } }
@@ -164,6 +164,7 @@ function spread(f, cm) {
     for (let g = 1; g < G; g++) {
       const k = D.kind[g][i], p = A.bin.per[g];
       if (k === 0) { p.untiedBp[mid] -= bp; share(i, from, to, (b, part) => { p.untiedBp[b] += bp * part; }); }
+      if (k === 1) { p.nothingBp[mid] -= bp; share(i, from, to, (b, part) => { p.nothingBp[b] += bp * part; }); }
       if (k < 2) continue;
       const len = bp + D.delta[g][i];
       p.sum[mid] -= len;
@@ -192,7 +193,9 @@ function reading(view, g, q) {
     const p = view.per[g], w = v.per[g];
     if (m === 'amount') {
       const here = Math.max(view.sumT[q], p.sum[q] + p.xsum[q]);
-      if (view === A.bin && p.xsum[q] === 0 && p.untiedBp[q] > 0.5 * view.sumT[q]) return [NaN, 0];
+      // a stretch where nothing ties this genome to T2T and none of its arrays could be put is not compared; nor, for a genome
+      // much of which could be put nowhere, a stretch where T2T's arrays found no partner
+      if (view === A.bin && p.xsum[q] === 0 && p.untiedBp[q] + (META.genomes[g].loose ? p.nothingBp[q] : 0) > 0.5 * view.sumT[q]) return [NaN, 0];
       return here > 0 ? [Math.log2((w.s[q] + 1) / (v.t[q] + 1)), here] : [NaN, 0];
     }
     if (m === 'alleles') return p.paired[q] ? [w.differ[q] / w.paired[q], p.paired[q]] : [NaN, 0];

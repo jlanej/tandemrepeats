@@ -30,6 +30,13 @@ def mb(x):
     return f'{x / 1e6:.2f} Mb' if x < 1e7 else f'{x / 1e6:.1f} Mb'
 
 
+def in_order(meta):
+    """The genomes as the page's lanes have them: T2T-CHM13, the people, then the controls, another assembly before the ones made here."""
+    g = meta['genomes']
+    controls = sorted((x for x in g if x['role'] == 'control'), key=lambda x: x.get('terms') == 'made here')
+    return [x for x in g if x['role'] == 'stage'] + [x for x in g if x['role'] == 'genome'] + controls
+
+
 def a_list(items):
     items = list(items)
     return items[0] if len(items) == 1 else ', '.join(items[:-1]) + ' and ' + items[-1]
@@ -112,7 +119,7 @@ def controls_section(meta):
     """What the controls that are whole genomes of their own say: the same DNA, assembled or read another time."""
     out = []
     rows = []
-    for g in meta['genomes']:
+    for g in in_order(meta):
         if g['role'] != 'control' or 'of_t2t' not in g:
             continue
         o = g['of_t2t']
@@ -250,13 +257,13 @@ def new_units_section(meta):
 
 def no_partner_section(meta):
     """Arrays of a genome with no array of T2T-CHM13 at their place, and what T2T-CHM13's own sequence holds there."""
-    rows, sample = [], None
-    people = [g for g in meta['genomes'] if g['role'] == 'genome' and g.get('no_partner')]
-    for g in meta['genomes']:
+    rows = []
+    people = [g for g in meta['genomes'] if g['role'] == 'genome' and (g.get('no_partner') or {}).get('looked_at')]
+    for g in in_order(meta):
         x = g.get('no_partner')
         if g['role'] == 'stage' or not x:
             continue
-        rows.append([g['label'] + (' (control)' if g['role'] == 'control' else ''), n(x['between_ties']), mb(x['bases_between_ties']), n(x['looked_at']) if x['looked_at'] else 'not read',
+        rows.append([g['label'] + (' (control)' if g['role'] == 'control' else ''), n(x['between_ties']), mb(x['bases_between_ties']), n(x['looked_at']) if x['looked_at'] else 'not read yet',
                      f'{n(x["there_about_as_long"])} ({pc(x["there_about_as_long"], x["looked_at"])})' if x['looked_at'] else '',
                      f'{n(x["there_shorter"])} ({pc(x["there_shorter"], x["looked_at"])})' if x['looked_at'] else '',
                      f'{n(x["hardly_there"])} ({pc(x["hardly_there"], x["looked_at"])})' if x['looked_at'] else '', mb(x['bases_hardly_there']) if x['looked_at'] else ''])
@@ -382,11 +389,12 @@ def placing_section(meta):
                     f'Of the {n(a["held_out"])} arrays on those chromosomes, {n(a["unit_still_on_the_stage"])} have a unit that other chromosomes have as well and are found by name; '
                     f'of the {n(a["of_those_in_a_family"])} others whose unit is in a family, {n(a["back_in_its_family"])} ({pc(a["back_in_its_family"], a["of_those_in_a_family"])}) land back in it.'))
         out.append(('table', ['unit length, bases', 'units in a family', 'placed back in it', 'in another family', 'no relative', 'units in no family', 'still in none'], rows))
-    took = placing.get('took') or {}
+    took = meta.get('placingRuns') or placing.get('took') or {}
     if took.get('units'):
         out.append(('p', f'Placing the genomes of this page: {n(took["units"])} units that the map does not have were placed, in {n(took["search"])} seconds to find their nearest units '
-                    f'among all {n(meta["nUnits"])} of the map and {n(took["reading"])} seconds to read {n(took["pairs"])} pairs base against base. '
-                    'A unit that several genomes have is placed once.'))
+                    f'among all {n(meta["nUnits"])} of the map and {n(took["reading"])} seconds to read {n(took["pairs"])} pairs base against base'
+                    + (f', over {n(took["runs"])} runs on a machine that was reading another assembly at the same time' if took.get('runs', 0) > 1 else '')
+                    + '. A unit that several genomes have is placed once.'))
     chk = placing.get('check')
     if chk:
         out.append(('p', f'The search is `place.py`\'s own, run on several threads: for {n(chk["same_list"])} of {n(chk["units"])} units it gave the very list of nearest units that `place.py` gives.'))
@@ -395,8 +403,11 @@ def placing_section(meta):
 
 def limits(meta):
     people = [g for g in meta['genomes'] if g['role'] == 'genome']
+    groups = sorted({g['population'] for g in people})
     items = [
-        '**A handful of genomes.** ' + f'{n(len(people))} haplotypes of {n(len({g["person"] for g in people}))} people say what can differ, not how often it does in any population.',
+        '**A handful of genomes.** ' + f'{n(len(people))} haplotypes of {n(len({g["person"] for g in people}))} people ({a_list(groups) if groups else "none yet"}) say what can differ, '
+        'not how often it does in any population. No finished genome of a person from the Americas or from Oceania was to be had, and none of continental African ancestry: '
+        'the African American genome here is of mixed ancestry.',
         '**T2T-CHM13 is the stage.** A repeat that T2T-CHM13 lacks altogether has no mark of its own: its arrays stand beside the most alike unit, or are counted as having no relative. '
         'Nothing is laid out again, so nothing here can show a family that only other genomes have.',
         '**Length, not sequence.** Two arrays of the same length count as the same. The spelled alleles show what is inside an array, for the arrays chosen for spelling only.',
@@ -407,6 +418,11 @@ def limits(meta):
         '**Places are T2T-CHM13\'s.** An array of another genome is drawn where its partner lies, or where its paired neighbours put it. A stretch that is turned round or moved in one genome '
         'is paired only if it holds five ties or more.',
         '**Every limit of the map of T2T-CHM13 holds here too:** units over 2,000 bases are not found, old satellite whose copies have drifted apart is missed, and a family of short units is one cut through a continuum.',
+        '**What could not be checked.** Whether an array with no partner is in T2T-CHM13\'s sequence all the same was read only for arrays up to 5,000 bases with units up to 100; '
+        'for the longer ones the page says "no partner" and no more. The other way round, T2T-CHM13\'s arrays with none at their place in a genome, was read for a sample. '
+        'Pairs were tested against the sequence around them for a sample of 3,000 a genome, not for all. Inside a stretch that runs the other way in a genome the detector read the '
+        'other strand, and what it then reports differently was not separated from what differs. And each assembly is taken as its makers published it: an error in an assembly '
+        'shows here as a difference.',
     ]
     return [('ul', items)]
 
@@ -449,7 +465,7 @@ def _with_links(text):
 def sources(meta):
     """Where each genome comes from: the archive, the paper and the terms, as the table of genomes gives them."""
     rows, notes = [], []
-    for g in meta['genomes']:
+    for g in in_order(meta):
         papers = [p.strip() for p in g.get('paper', '').split(';') if p.strip()]
         dois = g.get('doi', '').split()
         paper = '; '.join(f'{p}, doi:{d}' if d else p for p, d in zip(papers, dois + [''] * len(papers)))
@@ -507,6 +523,7 @@ def readme(meta, blocks):
             'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.cut OUT/CHM13.cut.pieces.tsv',
             'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.turned OUT/CHM13.turned.pieces.tsv',
             'python3 scripts/samples/loci_check.py OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa     # once for each genome NAME; needs minimap2',
+            'python3 scripts/samples/lone_check.py WORK OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa --all     # once for each genome NAME',
             'python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --assemblies ASSEMBLIES',
             'python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt --assemblies ASSEMBLIES',
             'Rscript scripts/samples/figure.R docs/genomes                                 # the two still pictures',

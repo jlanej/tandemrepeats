@@ -486,6 +486,14 @@ def main():
         path = os.path.join(args.out, name)
         return json.load(open(path)) if os.path.exists(path) else None
 
+    # how long placing took, added up over the runs that placed units (a unit is placed once)
+    took_path, runs = os.path.join(args.out, 'placing.took.tsv'), None
+    if os.path.exists(took_path):
+        with open(took_path) as handle:
+            rows = [line.rstrip('\n').split('\t') for line in handle][1:]
+        runs = {'runs': len(rows), 'units': sum(int(r[1]) for r in rows), 'search': round(sum(float(r[2]) for r in rows)), 'reading': round(sum(float(r[3]) for r in rows)),
+                'pairs': sum(int(r[4]) for r in rows)}
+
     data = os.path.join(args.site, 'genomes')
     os.makedirs(data, exist_ok=True)
     for old in os.listdir(data):
@@ -515,7 +523,7 @@ def main():
         'described': described, 'labels': labels,
         'columns': {name: kind for name, (kind, _) in columns.items()}, 'files': files,
         'floors': {e['name']: load(f'floor.{e["name"]}.json') for e in out_genomes if e['role'] == 'control' and load(f'floor.{e["name"]}.json')},
-        'placing': load('placing.json'), 'loci': load('loci.json'), 'lociCheck': load('loci_check.json'), 'loneCheck': load('lone_check.json'),
+        'placing': load('placing.json'), 'placingRuns': runs, 'loci': load('loci.json'), 'lociCheck': load('loci_check.json'), 'loneCheck': load('lone_check.json'),
         'holdOut': load('hold_out.json'), 'own': load('own.json'), 'alleles': load('alleles.json'),
     }
     with open(os.path.join(data, 'meta.json'), 'w') as handle:

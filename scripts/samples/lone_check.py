@@ -71,19 +71,25 @@ def cut(fasta, regions):
 
 
 def longest_stretch(seq, unit):
-    """Bases in the longest stretch of seq made of exact copies of unit one after another, in any rotation, on either strand."""
-    size, best = len(unit), 0
+    """Bases in the longest stretch of seq made of exact copies of unit one after another, in any rotation, on either strand.
+
+    A stretch of exact copies of a unit of L bases is a stretch in which every base equals the base L before it; such
+    stretches are found in one pass, and each is kept if its first L bases are the unit, turned to some rotation or strand.
+    """
+    size = len(unit)
+    if len(seq) < 2 * size:
+        return 0
+    rotations = set()
     for strand in (unit, unit.translate(COMPLEMENT)[::-1]):
-        rotations = {strand[k:] + strand[:k] for k in range(size)}
-        run = 0
-        for i in range(len(seq) - size + 1):
-            if seq[i:i + size] in rotations:
-                run += 1
-                if run + size - 1 > best:
-                    best = run + size - 1
-            else:
-                run = 0
-    return best if best >= 2 * size or size == 1 else 0        # one copy alone is not a repeat
+        rotations.update(strand[k:] + strand[:k] for k in range(size))
+    b = np.frombuffer(seq.encode(), np.uint8)
+    same = np.concatenate([[False], b[size:] == b[:-size], [False]])
+    edges = np.flatnonzero(same[1:] != same[:-1])
+    best = 0
+    for first, last in zip(edges[::2].tolist(), edges[1::2].tolist()):          # seq[first:last + size] has the period
+        if last - first >= size and last - first + size > best and seq[first:first + size] in rotations:
+            best = last - first + size
+    return best
 
 
 def units_text(work, out):

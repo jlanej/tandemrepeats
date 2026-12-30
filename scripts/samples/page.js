@@ -528,7 +528,8 @@ function drawGenomes() {
       facts.append(el('b', null, bases(a.sumT[0])), ` in ${fmt(a.nT[0])} arrays`);
     } else {
       const p = a.per[g];
-      facts.append(el('b', null, bases(p.sum[0] + p.xsum[0])), ` \u00b7 ${pct(p.differ[0], p.paired[0], 0)} differ`);
+      const lacks = META.genomes[g].lacks || [];
+      facts.append(el('b', null, bases(p.sum[0] + p.xsum[0])), ` \u00b7 ${pct(p.differ[0], p.paired[0], 0)} differ${lacks.length ? ' \u00b7 no ' + lacks.join(', no ') : ''}`);
     }
   }
 }
@@ -567,6 +568,16 @@ function drawChr() {
         }
         ctx.fillStyle = paint(c, a);
         ctx.fillRect(x0 + b * perBin, y, Math.max(1, perBin + 0.3), CHR.lane);
+      }
+    }
+    for (let lane = 1; lane < G; lane++) {               // a stretch that runs the other way in a genome: a dark line along the foot of its lane
+      const t = META.genomes[ORDER[lane]].turned;
+      if (!t) continue;
+      ctx.fillStyle = COL.ink;
+      for (const [name, from, to] of t.stretches) {
+        if (name !== e.c.name) continue;
+        const a = Math.floor(from / META.bin), b = Math.floor(to / META.bin) + 1;
+        ctx.fillRect(x0 + a * perBin, y0 + lane * (CHR.lane + CHR.gap) + CHR.lane - 1, Math.max(2, (b - a) * perBin), 1);
       }
     }
     if (S.focus > 0) {                                   // the lane of the genome in view, marked at its left end
@@ -706,7 +717,12 @@ function drawChips() {
   const box = $('#chips');
   box.textContent = '';
   const chip = (text, off) => { const c = el('span', 'chip', text); const b = el('button', null, '\u00d7'); b.title = 'Let go of this'; b.addEventListener('click', off); c.append(b); box.append(c); };
-  if (S.fam >= 0) chip(`family: ${familyName(S.fam)}`, () => { S.fam = -1; refresh(true); });
+  if (S.fam >= 0) {
+    chip(`family: ${familyName(S.fam)}`, () => { S.fam = -1; refresh(true); });
+    const there = el('a', 'dim', 'this family on the map of T2T-CHM13 alone');      // the T2T page takes a family from its address
+    there.href = `index.html#fam=${S.fam}`;
+    box.append(there);
+  }
   if (S.cells) chip(`units in the squares marked on the map`, () => { S.cells = null; S.cellBox = null; refresh(true); });
   if (S.bin) {
     const c = META.chroms.find((e) => S.bin[0] >= e.binFirst && S.bin[0] < e.binFirst + e.bins);
@@ -716,7 +732,7 @@ function drawChips() {
   $('#reset').hidden = !(S.fam >= 0 || S.cells || S.bin || S.focus);
   const who = S.focus ? META.genomes[S.focus].label : `all ${G} genomes`;
   $('#map-title').textContent = S.focus ? `${META.genomes[S.focus].label} beside T2T-CHM13: ${MEASURES[S.measure].one}` : `All genomes together: ${MEASURES[S.measure].all}`;
-  $('#map-sub').textContent = `One square holds the units that lie there on the map of T2T-CHM13. The fainter a square, the less there is in it. Showing ${who}.`;
+  $('#map-sub').textContent = `One square holds the units that lie there on the map of T2T-CHM13. A grey square is the fainter the less there is in it. Showing ${who}.`;
 }
 
 // ---------------------------------------------------------------- arrays, one row each
@@ -987,7 +1003,9 @@ function chrEvents() {
     if (!hit) { tip(null); unlight(); return; }
     const q = hit.row.c.binFirst + hit.b, head = el('div'), name = `${hit.row.c.name}: ${fmt(hit.b * META.bin / 1e6)} to ${fmt(Math.min(hit.row.c.size, (hit.b + 1) * META.bin) / 1e6)} Mb`;
     head.append(el('b', null, name));
-    tip([head, genomeRows(A.bin, q)], ev.clientX, ev.clientY);
+    const from = hit.b * META.bin, to = from + META.bin, turned = ORDER.slice(1).filter((g) => ((META.genomes[g].turned || {}).stretches || []).some(([c, a, b]) => c === hit.row.c.name && a < to && b >= from));
+    const more = turned.length ? [el('div', 'dim', `Runs the other way here in ${turned.map((g) => META.genomes[g].label).join(', ')}.`)] : [];
+    tip([head, ...more, genomeRows(A.bin, q)], ev.clientX, ev.clientY);
     if (!LIT || LIT.at !== q || LIT.from !== 'chr') light('chr', rowsOf(D.byBin, [q]), { at: q, name });     // the map lights up with the units of the arrays there
   });
   cv.addEventListener('pointerleave', () => { tip(null); unlight(); });
@@ -1054,6 +1072,8 @@ function buildGenes() {             // the arrays inside well-known genes, one c
 
 function refresh(recount) {
   LIT = null;
+  if (css('--surface') !== COL.surface) theme();           // the look changed between light and dark and nobody said so
+
   if (recount) count();
   pictures.clear();
   drawTiles(); drawChips(); drawScale(); drawGenomes(); drawMap(); drawFamilies(); drawChr();
@@ -1075,7 +1095,7 @@ async function main() {
   refresh(true);
   let wait = 0;
   window.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => refresh(false), 120); });
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { theme(); refresh(false); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { theme(); refresh(false); drawLoci(); drawLocus(); });
   window.GENOMES = { META, D, S, get A() { return A; }, refresh };
 }
 

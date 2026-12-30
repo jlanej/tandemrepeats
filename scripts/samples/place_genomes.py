@@ -31,6 +31,9 @@ Writes to OUT:
   NAME.arrays.npz    one row per array of that genome: its record, bounds,
                      measures and its unit's number
   placing.json       what was counted, and how long each part took
+  placing.took.tsv   one line for each run that placed units: how many, and
+                     the seconds it took to find their nearest units and to
+                     read the pairs base against base
 
 The tests, which need T2T-CHM13's own table of arrays:
 
@@ -293,6 +296,13 @@ def main():
         json.dump(summary, handle, indent=1)
     if took.get('units'):
         say(f'{took["units"]:,} units placed: {took["search"]:.0f} s to find their nearest, {took["reading"]:.0f} s to read {took["pairs"]:,} pairs base against base')
+        # a unit is placed once, in whichever run first meets it: the runs' times are kept one line each, for the page to add up
+        log = os.path.join(args.out, 'placing.took.tsv')
+        fresh = not os.path.exists(log)
+        with open(log, 'a') as handle:
+            if fresh:
+                handle.write('genomes\tunits_placed\tsearch_seconds\treading_seconds\tpairs_read\n')
+            handle.write(f'{",".join(name for name, _ in genomes)}\t{took["units"]}\t{took["search"]}\t{took["reading"]}\t{took["pairs"]}\n')
     stage.close()
 
 

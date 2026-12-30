@@ -87,6 +87,12 @@ for (g in seq_len(G)[-1]) {
     differ = sum_by(tfam[paired & delta != 0] + 1, rep(1, sum(paired & delta != 0)), length(meta$families)))
 }
 
+# what was counted here, for check.py to set beside the other counts
+recount <- data.frame(genome = label[-1],
+                      pairs = vapply(per[-1], function(p) sum(p$pairs), 0),
+                      differ = vapply(per[-1], function(p) sum(p$differ), 0))
+write.table(recount, file.path(folder, "genomes_recount.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+
 # ---- colours: the page's own, light look
 less <- c("#efefef", "#b6d5f8", "#6aabf1", "#257de0", "#0f4a96")
 more <- c("#efefef", "#f6c3be", "#ea8780", "#d04947", "#892223")
@@ -96,7 +102,18 @@ ink <- "#191919"
 ink2 <- "#666666"
 ramp <- function(stops) { f <- colorRamp(stops); function(t) { m <- f(pmin(1, pmax(0, t))); rgb(m[, 1], m[, 2], m[, 3], maxColorValue = 255) } }
 c_less <- ramp(less); c_more <- ramp(more); c_seq <- ramp(seqr)
-floor_at <- meta$shown$amountFloor
+floor_at <- meta$shown$amountFloor$cell
+reach <- meta$shown$smooth
+# a square with the squares within reach of it, added up: what the page colours a square by
+around <- function(v) {
+  m <- matrix(v, nrow = cy, ncol = cx, byrow = TRUE)
+  out <- matrix(0, nrow = cy, ncol = cx)
+  for (dy in -reach:reach) for (dx in -reach:reach) {
+    ys <- max(1, 1 + dy):min(cy, cy + dy); xs <- max(1, 1 + dx):min(cx, cx + dx)
+    out[ys - dy, xs - dx] <- out[ys - dy, xs - dx] + m[ys, xs]
+  }
+  as.vector(t(out))
+}
 two_sided <- function(v) ifelse(abs(v) <= floor_at, same, ifelse(v < 0, c_less(-v), c_more(v)))
 strength <- function(w) pmax(0.16, pmin(1, 0.16 + 0.84 * (log10(w + 1) - 2) / 3.5))
 
@@ -128,7 +145,7 @@ panel(colour, strength(cell_t), label[1], sprintf("%s: the darker, the more base
 for (g in seq_len(G)[-1]) {
   s <- per[[g]]$cell
   shown <- (cell_t + s) > 0
-  v <- log2((s + 1) / (cell_t + 1))
+  v <- log2((around(s) + 1) / (around(cell_t) + 1))
   colour <- rep(NA_character_, ncell); colour[shown] <- two_sided(v[shown])
   panel(colour, strength(pmax(cell_t, s)), label[g], paste0(if (role[g] == "control") "control: " else "", from[g]))
 }
@@ -139,9 +156,9 @@ rect(xs[-200], 0.62, xs[-1] + 0.002, 0.72, col = two_sided(seq(-1, 1, length.out
 text(c(0.06, 0.5, 0.94), 0.55, c("half as much", "the same", "twice as much"), adj = c(0.5, 1), cex = 0.78, col = ink2)
 text(0.06, 0.86, "Bases in arrays, beside T2T-CHM13's", adj = 0, cex = 0.9, font = 2, col = ink)
 rect(0.06, 0.26, 0.10, 0.34, col = same, border = NA)
-text(0.12, 0.30, "no further apart than two readings of one genome", adj = 0, cex = 0.74, col = ink2)
-text(0.06, 0.14, "One square holds the units that lie there on the map;", adj = 0, cex = 0.74, col = ink2)
-text(0.06, 0.05, "the fainter a square, the fewer bases it holds.", adj = 0, cex = 0.74, col = ink2)
+text(0.12, 0.30, sub("^grey: ", "", meta$shown$floorNote$amount), adj = 0, cex = 0.7, col = ink2)
+text(0.06, 0.16, "One square holds the units that lie there on the map and is coloured by", adj = 0, cex = 0.7, col = ink2)
+text(0.06, 0.08, "itself and its neighbours; the fainter it is, the fewer bases it holds.", adj = 0, cex = 0.7, col = ink2)
 mtext("The tandem repeats of each genome on the map of T2T-CHM13", outer = TRUE, side = 3, line = 0.9, adj = 0, cex = 1.05, font = 2, col = ink)
 invisible(dev.off())
 

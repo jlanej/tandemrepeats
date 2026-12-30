@@ -26,20 +26,23 @@ REFS = [
     'Altemose N et al. 2022. Complete genomic and epigenetic maps of human centromeres. Science 376:eabl4178. doi:10.1126/science.abl4178. Main text; supplement not opened.',
     'Altemose N. NTRprism v0.22, `NTRprism_ProcessFasta_v0.22.pl` and README, github.com/altemose/NTRprism. Code, read twice.',
     'Gluncic M, Paar V. 2013. Nucleic Acids Res 41:e17. doi:10.1093/nar/gks721. Full text.',
-    'Wlodzimierz P, Hong M, Henderson IR. 2023. TRASH. Bioinformatics 39:btad308. doi:10.1093/bioinformatics/btad308. Full text and parts of the code.',
+    'Wlodzimierz P, Hong M, Henderson IR. 2023. TRASH. Bioinformatics 39:btad308. doi:10.1093/bioinformatics/btad308. Full text and parts of the code. '
+    'Read a second time by a helper of the session that checked this report; its section 3.2 a third time, by the author.',
     "Sweeten A, Schatz MC, Phillippy AM. 2026. AniAnn's. Bioinformatics 42:btag581. doi:10.1093/bioinformatics/btag581. The preprint in full (doi:10.64898/2026.01.27.702063).",
     'Dvorkina T, Bzikadze AV, Pevzner PA. 2020. StringDecomposer. Bioinformatics. doi:10.1093/bioinformatics/btaa454. Full text.',
     'Kunyavskaya O et al. 2022. HORmon. Genome Res 32:1137. doi:10.1101/gr.276362.121. Full text.',
     'Gao S et al. 2023. HiCAT. Genome Biol 24:58. doi:10.1186/s13059-023-02900-5. Full text.',
     'Zhang Y, Chu J, Cheng H, Li H. 2023. Satellite Repeat Finder. Genome Res 33:1994. doi:10.1101/gr.278005.123. Full text.',
-    'Daponte A et al. 2025. CENdetectHOR. bioRxiv. doi:10.1101/2025.01.07.631657. Preprint, most of it.',
+    'Daponte A et al. 2025. CENdetectHOR. bioRxiv. doi:10.1101/2025.01.07.631657. Preprint, version 1, most of it. Its full-text page a second time, by a '
+    'helper of the session that checked this report; results, discussion, methods and Table 2 a third time, by the author. No supplement.',
     'Ren J, Gu B, Chaisson MJP. 2023. vamos. Genome Biol 24:175. doi:10.1186/s13059-023-03010-y. Full text.',
     'Masutani B, Kawahara R, Morishita S. 2023. uTR. Bioinformatics 39:btad185. doi:10.1093/bioinformatics/btad185. Full text.',
     'Park J, Kaufman E, Valdmanis PN, Bafna V. 2023. TRviz. Bioinform Adv 3:vbad058. doi:10.1093/bioadv/vbad058. Full text.',
     'Dolzhenko E et al. 2024. TRGT. Nat Biotechnol 42:1606. doi:10.1038/s41587-023-02057-3. Full text.',
     'Zhang Y et al. 2025. MotifScope. Genome Res 35:850. doi:10.1101/gr.279278.124. Full text.',
     'Frith MC. 2011. tantan. Nucleic Acids Res 39:e23. doi:10.1093/nar/gkq1212. Full text.',
-    'Olson DR, Wheeler TJ. 2024. ULTRA. Bioinform Adv 4:vbae149. doi:10.1093/bioadv/vbae149. Full text; supplement not read.',
+    'Olson DR, Wheeler TJ. 2024. ULTRA. Bioinform Adv 4:vbae149. doi:10.1093/bioadv/vbae149. Full text; supplement not read. Read a second time by a helper of '
+    'the session that checked this report; its section 3.4 and Table 3 a third time, by the author, with the README of github.com/TravisWheelerLab/ULTRA.',
     'Kolpakov R, Kucherov G. 1999. Finding maximal repetitions in a word in linear time. FOCS 1999. First two pages.',
     'Kolpakov R, Bana G, Kucherov G. 2003. mreps. Nucleic Acids Res 31:3672. doi:10.1093/nar/gkg617. Full text.',
     'Wheeler TJ et al. 2013. Dfam. Nucleic Acids Res 41:D70. doi:10.1093/nar/gks1265. Full text.',
@@ -142,8 +145,11 @@ def main():
     if 'pairs' in n:
         w(f"| Two neighbouring elements read as a repeat | {n['pairs'][0]:,} arrays of under three copies over two pieces of one kind of element, "
           f"{mb(n['pairs'][1], 1)}. | **Leave.** What belongs in a catalogue is a matter of taste, and the map labels them. |")
-    w(f"| Hidden-state models, exact repetitions, Fourier spectra, monomer-string tools | Exact runs hold {pct(s['exact_in_arrays'], n['array_bases'])} of the bases in arrays; "
+    w(f"| Hidden-state models, exact repetitions, Fourier spectra | Exact runs hold {pct(s['exact_in_arrays'], n['array_bases'])} of the bases in arrays; "
       'the rest are in [FIELD.md](FIELD.md). | **Leave.** |')
+    w('| Monomer-string tools, which read the order of the kinds of unit in a set | Nothing read suggests they find more arrays. For alpha satellite the annotation of this '
+      'genome already names the higher-order repeats, and one tool without a template is reported to find the annotated active repeat on 23 of 24 chromosomes '
+      '([FIELD.md](FIELD.md)). | **Leave** here; **later** for a genome with no annotation. |')
     w('')
 
     w('## Where it stands')
@@ -283,14 +289,25 @@ def main():
       f"it last stood; the commonest distance is the period. | Periods beyond 2,000 and periods inside periods, for arrays already found. | **Adopt the idea**, read by steps: "
       f"`periods.py`. On the made-up plain sets the highest value of such a spectrum names the set in {tp['word']['the set']} of {found_plain} "
       f"(here and below, a length within 3% of the planted one counts as naming it). |")
-    w('| Cutting an array into known monomers and reading the string: StringDecomposer [6], HORmon [7], HiCAT [8]; without a template: TRASH [4], SRF [9], CENdetectHOR [10] | '
-      'Monomers are classified against a template, and the higher-order repeat is a cycle or a compression of the string. | The order of the kinds of unit inside a set, not only its length. | '
-      '**Leave.** They need a monomer template or hours for one array, and none reproduces the annotation of alpha satellite: TRASH matched its period on 17 of 24 chromosomes [4], '
-      'CENdetectHOR on 13 of 23 [10]. |')
+    censat = n['censat']
+
+    def in_arrays(*kinds):
+        return pct(sum(censat[k][1] for k in kinds), sum(censat[k][0] for k in kinds))
+    w('| Cutting an array into monomers and reading the string of their kinds. With a monomer template: StringDecomposer [6], HORmon [7], HiCAT [8]; without one: '
+      'TRASH [4], SRF [9], CENdetectHOR [10] | Monomers are sorted into kinds, against a template or by clustering them, and the higher-order repeat is a cycle or a '
+      'compression of the string. | The order of the kinds of unit inside a set, not only its length. Nothing read suggests they find more arrays: TRASH, the one that '
+      "reads a whole genome for every satellite, reports repeats over 96.2% of this genome's annotated alpha satellite, 56.5% of its beta satellite, 90.8% of its HSat2 "
+      f"and 73.4% of its HSat3 [4]; the arrays here hold {in_arrays('hor', 'dhor', 'mon')}, {in_arrays('bsat')}, {in_arrays('hsat2')} and {in_arrays('hsat3')} of the bases "
+      "the centromere satellite track has for them, which is not the same count and may not be the same version of the annotation. | **Leave here, later for other genomes.** On this genome the annotation already names "
+      'the higher-order repeats of alpha satellite [1]. Where there is none, CENdetectHOR, which by its preprint needs no template, is the one to try [10]; what it '
+      'reports, and what TRASH reports, is under the second conclusion below. |')
     w('| Sets of motifs shared across genomes: vamos [11], uTR [12], TRviz [13], TRGT [14], MotifScope [15] | One alphabet of units for a locus across genomes, '
       'and each allele as a string in it. | Nothing for one genome. For several, see the last part. | **Later**, with the other genomes. |')
     w('| Hidden-state models: tantan [16], ULTRA [17] | Each base is compared with the base one period back, with states for bases gained and lost. | '
-      'Looser arrays, at a stated rate of false finds. No units over a few hundred bases, no hierarchy. | **Leave.** ULTRA took 115 CPU hours on this genome with periods up to 500 [17]. |')
+      "Looser arrays, at a stated rate of false finds; how many on this genome was not measured. ULTRA's paper tries a longest period of 10, 100 and 500 and states no "
+      'limit; the README of its repository has 100 as the default and shows runs at 1,000 and 2,000, the last marked as slow. No hierarchy: its authors name that as a need '
+      'still open [17]. | **Leave.** With its longest period at 500, a quarter of the 2,000 of this detector, ULTRA took 114.83 hours of user time on this genome, '
+      '7.17 hours on the clock with 16 threads [17]. |')
     w(f"| Exact combinatorics: maximal repetitions [18], mreps [19] | Every run of exact copies, in linear time; a fixed number of changed bases, none gained or lost. | "
       f"Nothing: exact runs hold {pct(s['exact_in_arrays'], n['array_bases'])} of the bases in arrays. | **Leave.** |")
     w(f"| Search with a consensus or a profile: RepeatMasker and Dfam [20,21] | Each copy is laid against a model of its family, not against its neighbour. | "
@@ -308,9 +325,16 @@ def main():
       f"of {pairs['arrays']}, and in {tc['word'].get('the pair', 0)} of the {tc['arrays']} in which the set is the better length. The cause is not multiples, which fade "
       f"in such a spectrum: a word that both units of a pair hold comes again one pair on, never one set on. The plain highest share does fail by multiples, "
       f"naming one in {tp['top']['a multiple of the set']} of {found_plain} plain sets. Steps, or the ratio of neighbouring multiples that AniAnn's uses [5], is what a reading needs.")
-    w('- **"The higher-order repeats of alpha satellite are better taken from the annotation than rebuilt."** It holds for their names on this genome: the annotation names '
-      'every array, from profiles built by hand, and no tool reproduces it [4,7,10]. It does not carry to other genomes, which hold higher-order repeats that CHM13 lacks [26], '
-      'nor to beta satellite and the satellites built from AATGG, which have no such annotation. Their lengths can be read from any genome by `periods.py`.')
+    w('- **"The higher-order repeats of alpha satellite are better taken from the annotation than rebuilt."** It holds for this genome, because the annotation is at hand '
+      'and names every array [1]. It does not hold that no tool can rebuild it. CENdetectHOR, by its preprint, needs no template: run on the centromere regions of this '
+      'genome (with the alpha satellite consensus, which by its account sets only where a monomer starts), it confirmed the annotated active repeat on 23 of 24 chromosomes. '
+      'Its most abundant repeat was that of the annotation [1] on 13 of the 23, all 23 were in line with the annotation of Logsdon et al. as the preprint cites it, '
+      'and chromosome 5 was the exception. Its Table 2 sets the three most abundant repeats of each chromosome beside the two annotations by their length in monomers, and '
+      'the repeats were picked by hand, in a viewer, from 1,748 raw calls [10]. TRASH gave the same period as the annotation on 17 of 24 chromosomes: what it compares is '
+      'one period for a chromosome, counted in monomers, not places or the order of the monomers [4]. Other genomes hold higher-order repeats that CHM13 lacks [26]. For them '
+      'the repeats can be rebuilt in this way, with a last step done by hand, or, in a human genome, mapped with profiles of alpha satellite made beforehand '
+      '(HumAS-HMMER, with which the preprint says the second annotation was made [10]). Beta satellite and the satellites built from AATGG have no such annotation in any genome; their lengths can be '
+      'read by `periods.py`.')
     w('')
     w('## For the work that sets other genomes beside this one')
     w('')
@@ -322,11 +346,15 @@ def main():
       'every exact unit a letter. vamos [11] goes further and merges rare units into common ones within a stated cost, which suits hundreds of genomes and loses the rare '
       'variants; if that is wanted, keep the exact spelling beside it. Strings of units are then compared by alignment, with scores for how alike two units are [13,15].')
     w('- **Units over 2,000** need the second table in every genome, or the arrays of one genome will be set beside nothing in another.')
+    w('- **The order of the kinds in alpha satellite** has no annotation in another genome. For a human genome, profiles of alpha satellite made beforehand can be '
+      'applied (HumAS-HMMER, as [10] describes it); without profiles CENdetectHOR is the one to try [10], a preprint whose last step is a choice by hand. Neither was run here.')
     w('')
     w('## What was read')
     w('')
-    w('Three helper sessions read these and reported what each had open; the author of the report read none of the papers. One point was read a second time, '
-      'independently: the script of NTRprism [2]. "Full text" is the open text in PubMed Central. No dataset was fetched and no tool was installed or run.')
+    w('Three helper sessions read these and reported what each had open. Three figures were then read a second time, by a helper of the session that checked this '
+      "report, and a third time by the author: the 17 of 24 of TRASH [4], the 23 of 24 and 13 of 23 of CENdetectHOR [10], and ULTRA's hours [17] with the README of its "
+      'repository; the entries below say which parts. The script of NTRprism [2] was read twice, independently. The author read nothing else of the papers. '
+      '"Full text" is the open text in PubMed Central. No dataset was fetched and no tool was installed or run.')
     w('')
     for i, r in enumerate(REFS, 1):
         w(f'{i}. {r}')

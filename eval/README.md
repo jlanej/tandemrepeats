@@ -14,7 +14,8 @@
 | Copies far from their unit | `tandem.py` sees an array until its copies are 20 to 30% from the unit, sooner for a longer unit. RepeatMasker has 1.15 Mb of beta satellite outside arrays. | **Later.** A search that is given the unit works on made-up arrays; here it could add 0.4% to the repeat bases. |
 | One reading whatever the strand | On chr21, 84.5% of the arrays come out the same on the other strand, and 99.6% of their bases are in arrays of both runs. | **Leave** the detector. Compare arrays by the bases and units they share, never by their ends. |
 | Two neighbouring elements read as a repeat | 58,966 arrays of under three copies over two pieces of one kind of element, 27.2 Mb. | **Leave.** What belongs in a catalogue is a matter of taste, and the map labels them. |
-| Hidden-state models, exact repetitions, Fourier spectra, monomer-string tools | Exact runs hold 7.0% of the bases in arrays; the rest are in [FIELD.md](FIELD.md). | **Leave.** |
+| Hidden-state models, exact repetitions, Fourier spectra | Exact runs hold 7.0% of the bases in arrays; the rest are in [FIELD.md](FIELD.md). | **Leave.** |
+| Monomer-string tools, which read the order of the kinds of unit in a set | Nothing read suggests they find more arrays. For alpha satellite the annotation of this genome already names the higher-order repeats, and one tool without a template is reported to find the annotated active repeat on 23 of 24 chromosomes ([FIELD.md](FIELD.md)). | **Leave** here; **later** for a genome with no annotation. |
 
 ## Where it stands
 

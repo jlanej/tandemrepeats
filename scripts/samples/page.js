@@ -35,6 +35,8 @@ function prepare() {
   N = META.n; G = META.genomes.length; CX = META.cellsX; CY = META.cellsY; NCELL = CX * CY; NBIN = META.nBins; NFAM = META.families.length;
   D.tfam = new Uint16Array(N); D.tcell = new Uint32Array(N); D.tbin = new Uint16Array(N); D.tchr = new Uint8Array(N); D.tauto = new Uint8Array(N);
   D.long = [];                         // arrays that lie over more than one stretch of a chromosome: their bases are shared out
+  D.t_start = new Uint32Array(N);      // a start is stored as its distance from the start before it on the same chromosome
+  for (const c of META.chroms) { let at = 0; for (let i = c.first; i < c.first + c.count; i++) { at += D.t_step[i]; D.t_start[i] = at; } }
   META.chroms.forEach((c, k) => {
     const autosome = /^chr\d+$/.test(c.name) ? 1 : 0;
     for (let i = c.first; i < c.first + c.count; i++) {
@@ -60,7 +62,7 @@ function prepare() {
     }
     const xb = D[`x${g}b`], long = [];
     for (let j = 0; j < u.length; j++) if (xb[j] > META.bin / 4 && bin[j] !== 65535) long.push(j);
-    D.x.push({ u, bp: xb, chr, pos, flag: D[`x${g}f`], fam: D[`x${g}m`], period: D[`x${g}l`], bin, cell, n: u.length, long });
+    D.x.push({ u, bp: xb, chr, pos, flag: D[`x${g}f`], fam: D[`x${g}m`], bin, cell, n: u.length, long });
   }
   // the units of each square of the map, the ones with most arrays first
   const perUnit = new Uint32Array(META.nUnits);
@@ -867,7 +869,8 @@ async function main() {
   if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unpack the data (it has no DecompressionStream). Any browser from 2023 or later can.');
   META = await (await fetch('genomes/meta.json')).json();
   const names = Object.keys(META.columns);
-  const got = await Promise.all(names.map(column));
+  let fetched = 0;
+  const got = await Promise.all(names.map((name) => column(name).then((values) => { fetched++; $('#loading').textContent = `Fetching the genomes: ${fetched} of ${names.length} columns\u2026`; return values; })));
   names.forEach((name, k) => { D[name] = got[k]; });
   prepare();
   theme();

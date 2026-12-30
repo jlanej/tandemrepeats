@@ -330,7 +330,6 @@ def main():
             columns[f'x{gi}p'] = ('u32', np.maximum(pos[alone], 0).astype(np.uint32))
             columns[f'x{gi}f'] = ('u8', (how[unit[alone]] | ((z['kind'][alone] == 1) << 2)).astype(np.uint8))
             columns[f'x{gi}m'] = ('u16', family[unit[alone]].astype(np.uint16))
-            columns[f'x{gi}l'] = ('u16', np.minimum(a['period'][alone], 65535).astype(np.uint16))
             same_len = has & (delta == 0)
             kept[gi] = {'kind': kind, 'delta': delta, 'unit': unit, 'partner_of_own': z['partner'], 'bp': a['bp']}
             if g.get('role') == 'control':
@@ -385,13 +384,14 @@ def main():
         out_genomes.append(entry)
         say(f'{name}: {entry["arrays"]:,} arrays, {entry["bases_each_once"] / 1e6:.1f} Mb in arrays')
 
+    # a start is kept as the distance from the start before it on the same chromosome: small numbers pack better
+    t_step = t_start.astype(np.int64).copy()
+    for c in chroms:
+        t_step[c['first'] + 1:c['first'] + c['count']] = np.diff(t_start[c['first']:c['first'] + c['count']].astype(np.int64))
     columns.update({
-        'ux': ('u16', ux), 'uy': ('u16', uy), 'ufam': ('u16', fam_map.astype(np.uint16)), 'ulen': ('u16', np.minimum(ulen, 65535).astype(np.uint16)),
-        'ucell': ('u32', ucell.astype(np.uint32)),
-        't_unit': ('u32', t_unit.astype(np.uint32)), 't_start': ('u32', t_start.astype(np.uint32)), 't_bp': ('u32', t_bp.astype(np.uint32)),
+        'ufam': ('u16', fam_map.astype(np.uint16)), 'ulen': ('u16', np.minimum(ulen, 65535).astype(np.uint16)), 'ucell': ('u32', ucell.astype(np.uint32)),
+        't_unit': ('u32', t_unit.astype(np.uint32)), 't_step': ('u32', t_step.astype(np.uint32)), 't_bp': ('u32', t_bp.astype(np.uint32)),
         't_period': ('u16', t_period.astype(np.uint16)),
-        'cell_bp': ('f32', np.array(cell_bp, np.float32)), 'bin_bp': ('f32', np.array(bin_bp, np.float32)),
-        'fam_bp': ('f32', np.array(fam_bp, np.float32)), 'fam_n': ('u32', np.array(fam_n, np.uint32)),
     })
     short = ulen <= SHORT_UNIT
     columns['useq'] = ('u8', np.frombuffer(''.join(s for s, k in zip(seqs, short) if k).encode(), np.uint8))

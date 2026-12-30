@@ -15,7 +15,7 @@ A genome whose NAME.stats.json says the run ended well is not run again, so
 the script can be stopped and started. tandem.py is run in Python's isolated
 mode: an assembly is a file from somewhere else.
 
-A whole human assembly takes about 35 minutes on 10 cores and 10 GB.
+A whole human assembly takes about 25 minutes on 10 cores and 10 to 12 GB.
 Standard library only.
 """
 import argparse

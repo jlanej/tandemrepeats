@@ -306,7 +306,7 @@ def main():
         a = np.load(os.path.join(args.out, name + '.arrays.npz'))
         unit = a['unit'].astype(np.int64)
         records = [str(r) for r in a['records']]
-        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor')}
+        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor', 'from', 'paper', 'doi')}
         if gi == 0:
             rec_rank = rank[a['rec']]
             pos = (a['start'] + a['end']) // 2
@@ -464,7 +464,7 @@ def main():
     page = open(os.path.join(HERE, 'page.html')).read().replace('__TITLE__', args.title)
     steps = '<ol class="steps">' + ''.join(f'<li><b>{WD._inline_html(title)}</b> {WD._inline_html(text)}</li>' for title, text in WD.STEPS) + '</ol>'
     page = page.replace('__MADE__', drawing(ux, uy, seqs, cy0, cells_y) + steps).replace('__LEDE__', WD._inline_html(WD.lede(meta)))
-    page = page.replace('__MEASURED__', WD.html(blocks)).replace('__LIMITS__', WD.html(WD.limits(meta))).replace('__SOURCE__', '')
+    page = page.replace('__MEASURED__', WD.html(blocks)).replace('__LIMITS__', WD.html(WD.limits(meta))).replace('__SOURCES__', WD.html(WD.sources(meta)))
     with open(os.path.join(args.site, 'genomes.html'), 'w') as handle:
         handle.write(page)
     total = sum(files.values())

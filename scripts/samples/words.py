@@ -8,8 +8,9 @@ docs/genomes/README.md, so the two cannot say different things, and no
 number is typed: each comes out of the data.
 
 A block is ('h', text), ('p', text), ('ul', [text, ...]) or
-('table', [header, ...], [[cell, ...], ...]). In a text, `x` is code and
-**x** is strong.
+('table', [header, ...], [[cell, ...], ...]); a table of words and no numbers
+has 'words' as a fourth part. In a text, `x` is code, **x** is strong and
+[x](https://...) is a link.
 """
 import html as H
 import re
@@ -336,11 +337,35 @@ STEPS = [
 ]
 
 
-def genome_table(meta):
-    rows = []
+def _with_links(text):
+    """A DOI written as doi:10.x/y becomes a link to it."""
+    return re.sub(r'doi:(10\.[^\s,;)]+[^\s,;).])', r'[doi:\1](https://doi.org/\1)', text)
+
+
+def sources(meta):
+    """Where each genome comes from: the archive, the paper and the terms, as the table of genomes gives them."""
+    rows, notes = [], []
     for g in meta['genomes']:
-        rows.append([g['label'], g['person'], g['population'], g['haplotype'], g['assembly'], g['terms'], {'stage': 'the stage', 'genome': 'a haplotype of a person', 'control': 'control'}[g['role']]])
-    return ('table', ['shown as', 'whose', 'ancestry or what it is', 'haplotype', 'assembly', 'terms', 'role'], rows)
+        papers = [p.strip() for p in g.get('paper', '').split(';') if p.strip()]
+        dois = g.get('doi', '').split()
+        paper = '; '.join(f'{p}, doi:{d}' if d else p for p, d in zip(papers, dois + [''] * len(papers)))
+        rows.append([g['label'], g['person'], g['population'], g['haplotype'], g['assembly'], _with_links(g.get('from', '')), _with_links(paper), g['terms']])
+        if g.get('note') and g['role'] != 'control':
+            notes.append(f'**{g["label"]}.** {g["note"]}')
+    out = [('table', ['shown as', 'whose', 'ancestry, or what it is', 'haplotype', 'assembly', 'taken from', 'paper', 'terms'], rows, 'words')]
+    seen, uniq = set(), []
+    for note in notes:
+        key = note.split('** ', 1)[1]
+        people = [m.split('**')[1].rstrip('.') for m in notes if m.split('** ', 1)[1] == key]
+        if key not in seen:
+            seen.add(key)
+            uniq.append(f'**{a_list(people)}.** {key}')
+    if uniq:
+        out.append(('ul', uniq))
+    out.append(('p', 'No assembly is copied into this page or into the repository. The page holds, for each genome, where its arrays lie, how long they are and what their '
+                'units are, and for the arrays chosen for spelling the sequence of those arrays. Each file was checked against the length and the digest its archive gives '
+                'before anything read it.'))
+    return out
 
 
 def readme(meta, blocks):
@@ -349,8 +374,7 @@ def readme(meta, blocks):
            '**The page is `../genomes.html`.** It is served like the map itself:', '', '```bash',
            'cd docs && python3 -m http.server 8000      # then open http://localhost:8000/genomes.html', '```', '',
            'This file is written by `scripts/samples/build.py` together with the page, from the same counts, so its numbers are the page\'s numbers.', '',
-           '## The genomes', '', markdown([genome_table(meta)]),
-           'Sources and papers are in `scripts/samples/genomes.tsv`.', '',
+           '## The genomes, and where they come from', '', markdown(sources(meta)),
            '## What the page shows', '',
            f'- **The genomes side by side.** One small copy of the map for T2T-CHM13 and for each of the {n(len(people))} other haplotypes and the controls. '
            'Grey is the same as T2T-CHM13; blue is less of it or shorter, red more or longer. A click puts one genome beside T2T-CHM13 in every view.',
@@ -394,7 +418,8 @@ def readme(meta, blocks):
 # ---------------------------------------------------------------- written out
 
 def _inline_html(text):
-    text = H.escape(text, quote=False)
+    text = H.escape(text, quote=True)
+    text = re.sub(r'\[([^\]]+)\]\((https://[^\s)]+)\)', r'<a href="\2">\1</a>', text)
     text = re.sub(r'`([^`]+)`', r'<code>\1</code>', text)
     return re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', text)
 
@@ -409,9 +434,10 @@ def html(blocks):
         elif b[0] == 'ul':
             out.append('<ul>' + ''.join(f'<li>{_inline_html(item)}</li>' for item in b[1]) + '</ul>')
         elif b[0] == 'table':
+            words = len(b) > 3 and b[3] == 'words'           # a table of words: nothing in it is a number to line up
             head = ''.join(f'<th>{_inline_html(c)}</th>' for c in b[1])
-            rows = ''.join('<tr>' + ''.join(f'<td class="{"n" if k else ""}">{_inline_html(str(c))}</td>' for k, c in enumerate(r)) + '</tr>' for r in b[2])
-            out.append(f'<div class="tablewrap"><table class="wide"><tr>{head}</tr>{rows}</table></div>')
+            rows = ''.join('<tr>' + ''.join(f'<td class="{"n" if k and not words else ""}">{_inline_html(str(c))}</td>' for k, c in enumerate(r)) + '</tr>' for r in b[2])
+            out.append(f'<div class="tablewrap"><table class="wide{" words" if words else ""}"><tr>{head}</tr>{rows}</table></div>')
     return '\n'.join(out)
 
 
@@ -426,7 +452,7 @@ def markdown(blocks, level='###'):
             out.append('\n'.join(f'- {item}' for item in b[1]) + '\n')
         elif b[0] == 'table':
             out.append('| ' + ' | '.join(b[1]) + ' |')
-            out.append('| ' + ' | '.join(['---'] + ['---:'] * (len(b[1]) - 1)) + ' |')
+            out.append('| ' + ' | '.join(['---'] + ['---' if len(b) > 3 and b[3] == 'words' else '---:'] * (len(b[1]) - 1)) + ' |')
             out.extend('| ' + ' | '.join(str(c) for c in r) + ' |' for r in b[2])
             out.append('')
     return '\n'.join(out)

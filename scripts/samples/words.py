@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+"""The sentences of the page of several genomes and of its write-up, made from what was counted.
+
+build.py calls sections() with the page's data (meta.json's content) and
+gets the text back as blocks: a heading, a paragraph, a list or a table.
+html() and markdown() write the same blocks for the page and for
+docs/genomes/README.md, so the two cannot say different things, and no
+number is typed: each comes out of the data.
+
+A block is ('h', text), ('p', text), ('ul', [text, ...]) or
+('table', [header, ...], [[cell, ...], ...]). In a text, `x` is code and
+**x** is strong.
+"""
+import html as H
+import re
+
+CLASS_NAMES = {(1, 6): '1 to 6', (7, 12): '7 to 12', (13, 19): '13 to 19', (20, 39): '20 to 39', (40, 99): '40 to 99', (100, 100_000): '100 and over'}
+
+
+def n(x):
+    return f'{int(round(x)):,}'
+
+
+def pc(a, b, digits=1):
+    return f'{100 * a / b:.{digits}f}%' if b else 'none'
+
+
+def mb(x):
+    return f'{x / 1e6:.2f} Mb' if x < 1e7 else f'{x / 1e6:.1f} Mb'
+
+
+def a_list(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ', '.join(items[:-1]) + ' and ' + items[-1]
+
+
+# ---------------------------------------------------------------- what each section says
+
+def lede(meta):
+    people = [g for g in meta['genomes'] if g['role'] == 'genome']
+    persons = sorted({g['person'] for g in people})
+    controls = [g for g in meta['genomes'] if g['role'] == 'control']
+    text = (f'T2T-CHM13 and {n(len(people))} more haplotype{"" if len(people) == 1 else "s"} of {n(len(persons))} '
+            f'{"person" if len(persons) == 1 else "people"} on one map: the map of the tandem repeats of T2T-CHM13, which is not laid out again. '
+            'Every array of every genome is put on the mark of its unit, or beside the most alike unit if the map lacks it, '
+            'and is paired with the array at the same place in T2T-CHM13. '
+            'Grey is what a genome shares with T2T-CHM13 and colour is where it differs')
+    if controls:
+        text += f'; {n(len(controls))} control{"" if len(controls) == 1 else "s"}, the same genome read or assembled a second time, show how much of that is not biology.'
+    else:
+        text += '.'
+    return text
+
+
+def floor_section(meta):
+    f = meta.get('floor')
+    out = [('h', 'What is not biology')]
+    if not f:
+        out.append(('p', 'No control has been run yet.'))
+        return out
+    w, far_plain, far_turned, near = (f['arrays_of_the_whole'][k] for k in ('all', 'away_from_a_cut_in_a_piece_not_turned', 'away_from_a_cut_in_a_piece_turned', 'near_a_cut'))
+    out.append(('p',
+                f'T2T-CHM13 was cut into {n(f["pieces"])} pieces at random places, {n(f["pieces_turned"])} of them were turned onto the other strand, '
+                f'and `tandem.py` read the pieces. No base changed, so whatever differs between that reading and the reading of the whole chromosomes '
+                f'is the program\'s own doing: where a piece ends, which strand it is on, and what stands around a repeat when it is read. '
+                f'The first reading has {n(f["whole"]["arrays"])} arrays over {mb(f["whole"]["bases_each_once"])}, the second {n(f["pieces_reading"]["arrays"])} over '
+                f'{mb(f["pieces_reading"]["bases_each_once"])}.'))
+    rows = []
+    for label, t in (('all arrays', w), (f'over {n(f["near_a_cut_means_within"])} bases from a cut, piece not turned', far_plain),
+                     (f'over {n(f["near_a_cut_means_within"])} bases from a cut, piece turned', far_turned), (f'within {n(f["near_a_cut_means_within"])} bases of a cut', near)):
+        rows.append([label, n(t['arrays']), f'{n(t["the same array"])} ({pc(t["the same array"], t["arrays"])})', n(t['the same unit']), n(t['a unit alike']),
+                     n(t['read another way']), f'{n(t["nothing"])} ({pc(t["nothing"], t["arrays"], 2)})'])
+    out.append(('table', ['arrays of the first reading', 'how many', 'the very same array in the second', 'the same unit, other bounds', 'a unit alike', 'read another way', 'not found'], rows))
+    ln = f['length_of_pairs_with_the_same_unit']
+    nu = f['units_new_to_the_map']
+    fam = f['families'][-1]
+    out.append(('p',
+                f'Of the {n(ln["pairs"])} pairs with the same unit that lie away from a cut, {n(ln["pairs"] - ln["same_length"])} ({pc(ln["pairs"] - ln["same_length"], ln["pairs"], 2)}) '
+                f'differ in length, {n(ln["differ_by_a_unit_or_more"])} of them by a whole unit or more. '
+                f'The second reading has {n(nu["arrays"])} arrays whose unit the map does not have ({n(nu["distinct_units"])} distinct units): '
+                f'a unit that is "new" is not thereby new sequence. '
+                f'Family by family, the bases in arrays hold still: of the {n(fam["families"])} families with a megabase or more, '
+                f'{n(fam["bases_differ_by_under_1_percent"])} differ by under 1 in 100 between the two readings, and the largest difference is {fam["largest_difference_percent"]}%.'))
+    return out
+
+
+def controls_section(meta):
+    """What the controls that are whole genomes of their own say: the same DNA, assembled or read another time."""
+    out = []
+    rows = []
+    for g in meta['genomes']:
+        if g['role'] != 'control' or 'of_t2t' not in g:
+            continue
+        o = g['of_t2t']
+        tied = meta['n'] - o['not_tied']
+        pairs = o['same_unit'] + o['unit_alike'] + o['read_another_way']
+        rows.append([f'{g["label"]}: {g["population"]}', n(g['arrays']), mb(g['bases_each_once']), f'{n(tied)} ({pc(tied, meta["n"])})', f'{n(pairs)} ({pc(pairs, tied)})',
+                     f'{n(o["same_unit"])} ({pc(o["same_unit"], tied)})', f'{n(o["same_length"])} ({pc(o["same_length"], pairs)})', n(g['own']['nothing_at_its_place'])])
+    if rows:
+        out.append(('p', 'The controls as the page shows them, set beside T2T-CHM13 exactly as a person\'s genome is. '
+                    f'Each line is the same DNA as T2T-CHM13, so none of what it shows is a difference between people.'))
+        out.append(('table', ['control', 'arrays', 'in arrays', 'arrays of T2T-CHM13 tied to it', 'of those, an array at the place', 'with the same unit',
+                              'of the pairs, the same length', 'its arrays where T2T-CHM13 has none'], rows))
+    return out
+
+
+def shared_section(meta):
+    m = meta['measured']
+    out = [('h', 'What the genomes share')]
+    if 'shared' not in m:
+        return out
+    s, p = m['shared'], len(m['people'])
+    a = s['arrays_on_chromosomes_1_to_22']
+    out.append(('p',
+                f'Of the {n(a)} arrays of T2T-CHM13 on chromosomes 1 to 22, {n(s["an_array_at_the_place_in_every_genome"])} ({pc(s["an_array_at_the_place_in_every_genome"], a)}) '
+                f'have an array at the same place in every one of the {n(p)} other haplotype{"" if p == 1 else "s"}, '
+                f'{n(s["the_same_unit_in_every_genome"])} ({pc(s["the_same_unit_in_every_genome"], a)}) with the very same unit in all of them, and '
+                f'{n(s["the_same_length_in_every_genome"])} ({pc(s["the_same_length_in_every_genome"], a)}) with the same length to the base in all. '
+                f'{n(s["no_array_in_at_least_one"])} have no array at their place in at least one haplotype, and {n(s["no_array_in_any"])} in none of them. '
+                f'The sex chromosomes are left out of these counts: a maternal haplotype has no chrY, and a man\'s paternal haplotype no chrX.'))
+    rows = []
+    for g in meta['genomes']:
+        if g['role'] != 'genome':
+            continue
+        o = g['of_t2t']
+        tied = meta['n'] - o['not_tied']
+        pairs = o['same_unit'] + o['unit_alike'] + o['read_another_way']
+        rows.append([f'{g["label"]} ({g["population"]})', n(g['arrays']), mb(g['bases_each_once']), f'{n(tied)} ({pc(tied, meta["n"])})', f'{n(pairs)} ({pc(pairs, tied)})',
+                     f'{n(o["same_unit"])} ({pc(o["same_unit"], tied)})', f'{n(o["same_length"])} ({pc(o["same_length"], pairs)})', n(g['own']['nothing_at_its_place'])])
+    out.append(('table', ['haplotype', 'arrays', 'in arrays', 'arrays of T2T-CHM13 tied to it', 'of those, an array at the place', 'with the same unit',
+                          'of the pairs, the same length', 'its arrays where T2T-CHM13 has none'], rows))
+    out.append(('p', '"Tied" means that the array lies between two places that tie the haplotype to T2T-CHM13; an array that is not tied lies in a stretch too '
+                'large or too repetitive to pair one by one (the long satellites), or on a chromosome the haplotype does not have.'))
+    return out
+
+
+def differs_section(meta):
+    m = meta['measured']
+    out = [('h', 'What differs most')]
+    people, controls = m['people'], m['controls']
+    if not people:
+        return out
+    rows = []
+    for r in m['by_unit_length']:
+        row = [CLASS_NAMES[tuple(r['unit_length'])], n(r['people']['pairs']), pc(r['people']['differ'], r['people']['pairs'])]
+        row += [pc(r['controls'][c]['differ'], r['controls'][c]['pairs'], 2) for c in controls]
+        rows.append(row)
+    out.append(('p', 'A pair is an array of T2T-CHM13 and the array at its place in another haplotype. How often the two differ in length, by the length of the unit, '
+                'for all haplotypes of people together' + (' and for each control' if controls else '') + ':'))
+    out.append(('table', ['unit length, bases', 'pairs', 'differ in length'] + [f'{c}: differ' for c in controls], rows))
+    fams = [f for f in m['families'] if f['pairs'] >= 500 * len(people)]
+    fams.sort(key=lambda f: -f['differ'] / f['pairs'])
+    if fams:
+        def line(f):
+            return [f['label'], n(f['arrays_of_t2t']), n(f['pairs']), pc(f['differ'], f['pairs'])] + [pc(f['controls'][c]['differ'], f['controls'][c]['pairs'], 2) for c in controls]
+        shown = fams[:10] + ([['\u2026', '', '', ''] + [''] * len(controls)] if len(fams) > 18 else []) + fams[-8:] if len(fams) > 18 else fams
+        out.append(('p', f'Family by family, among the {n(len(fams))} families with at least {n(500 * len(people))} pairs: the ten in which pairs differ most often, and the eight in which they differ least.'))
+        out.append(('table', ['family', 'arrays in T2T-CHM13', 'pairs', 'differ in length'] + [f'{c}: differ' for c in controls],
+                    [line(f) if isinstance(f, dict) else f for f in shown]))
+    big = sorted([f for f in m['families'] if f['bases_t2t'] >= 1_000_000], key=lambda f: -f['bases_t2t'])
+    if big:
+        rows = []
+        for f in big[:16]:
+            lo, hi = min(f['bases_people']), max(f['bases_people'])
+            rows.append([f['label'], mb(f['bases_t2t']), mb(lo), mb(hi)] + [mb(b) for b in f['bases_controls']])
+        out.append(('p', 'In bases the haplotypes differ most in the satellites. Bases in arrays, each base once, for the families with most bases in T2T-CHM13: '
+                    'T2T-CHM13, the least and the most among the haplotypes of people' + (', and each control' if controls else '') + '.'))
+        out.append(('table', ['family', 'T2T-CHM13', 'least', 'most'] + controls, rows))
+    return out
+
+
+def new_units_section(meta):
+    m = meta['measured']
+    out = [('h', 'Units that T2T-CHM13 does not have')]
+    if 'new_units' not in m:
+        return out
+    u, p = m['new_units'], len(m['people'])
+    times = u['in_how_many_genomes']
+    out.append(('p',
+                f'The {n(p)} haplotype{"" if p == 1 else "s"} of people hold {n(u["units"])} distinct units that are not on the map. '
+                f'{n(u["alike"])} of them ({pc(u["alike"], u["units"])}) are 0.8 alike or more to a unit of the map and stand beside it, '
+                f'{n(u["alike_in_a_family"])} of those in a family; {n(u["no_relative"])} ({pc(u["no_relative"], u["units"])}) have no relative. '
+                + (f'{n(times[1])} are in one haplotype only and {n(sum(times[2:]))} in two or more' + (f', {n(times[p])} in all {n(p)}' if p > 2 else '') + '. ' if p > 1 else '')
+                + 'A unit that is not on the map is seldom a repeat that T2T-CHM13 lacks: most are the consensus of an array that T2T-CHM13 has too, a base or two apart.'))
+    out.append(('table', ['unit length, bases', 'units not on the map', 'alike to a unit of the map', 'no relative', 'units of the map of that length'],
+                [[CLASS_NAMES[tuple(r['unit_length'])], n(r['units']), n(r['alike']), n(r['no_relative']), n(r['units_of_the_map'])] for r in u['by_unit_length']]))
+    out.append(('p', 'Where they fall: the families that most of the placed units went to. '
+                + '; '.join(f'{f["name"]}, {n(f["new_units"])} (the map has {n(f["units_of_the_map"])} units there)' for f in u['families_with_most'][:8]) + '.'))
+    rows = [[r['genome'] + (' (control)' if r['role'] == 'control' else ''), n(r['units']), n(r['arrays']), n(r['arrays_with_an_array_of_t2t_at_the_place']),
+             n(r['arrays_where_t2t_has_none']), n(r['arrays_no_relative']), mb(r['bases_no_relative'])] for r in m['new_units_by_genome']]
+    out.append(('p', 'Haplotype by haplotype, the arrays whose unit the map does not have, and whether T2T-CHM13 has an array at the same place:'))
+    out.append(('table', ['haplotype', 'units not on the map', 'arrays with such a unit', 'T2T-CHM13 has an array at the place', 'it has none there',
+                          'arrays with no relative', 'bases in those'], rows))
+    back = (meta.get('placing') or {}).get('backwards')
+    if back:
+        out.append(('p', 'What a placement is worth, as on the page of T2T-CHM13: placed units were read backwards, which keeps what a unit is made of and '
+                    'destroys what it is, and placed again. Read backwards, '
+                    + '; '.join(f'{n(b["in_the_same_family"])} of {n(b["read_backwards"])} units of {CLASS_NAMES.get(tuple(b["unit_length"]), "1 to 12" if b["unit_length"][1] == 12 else str(b["unit_length"]))} bases' for b in back)
+                    + ' land in the very family the unit was placed in. For short units a family says what the unit is made of and no more.'))
+    return out
+
+
+def pairing_section(meta):
+    out = [('h', 'How far the pairing holds')]
+    loci, check, floor = meta.get('loci') or {}, meta.get('lociCheck') or {}, meta.get('floor') or {}
+    label = {g['name']: g['label'] for g in meta['genomes']}
+    lp = floor.get('loci_py')
+    if lp:
+        out.append(('p',
+                    f'`loci.py` pairs arrays from their order and their units alone, with no coordinates. On the cut and turned T2T-CHM13 the right answer is known from the coordinates: '
+                    f'of its {n(lp["pairs"])} pairs, {n(lp["on_the_same_bases"])} ({pc(lp["on_the_same_bases"], lp["pairs"], 2)}) stand on the same bases. '
+                    f'Of the {n(lp["arrays_with_the_same_unit_on_the_same_bases"])} arrays of the pieces that have an array with their unit on their bases in the first reading, '
+                    f'{n(lp["of_those_paired_with_that_array"])} ({pc(lp["of_those_paired_with_that_array"], lp["arrays_with_the_same_unit_on_the_same_bases"], 2)}) were paired with it, '
+                    f'{n(lp["of_those_paired_with_another"])} with another array and {n(lp["of_those_not_paired"])} with none. '
+                    f'{n(lp["place_within_1000_bases"])} of the {n(lp["given_a_place"])} arrays given a place in T2T-CHM13\'s coordinates lie within 1,000 bases of their true place.'))
+    rows = []
+    for name, c in loci.items():
+        if name not in label:
+            continue
+        rows.append([label[name], n(c['single_units_in_both']), n(c['ties_kept']), n(c['runs']), n(c['runs_turned']), n(c['short_runs']),
+                     f'{n(c["stretches_too_large_to_pair"])} ({n(c["arrays_in_those"]["this_genome"])} arrays)'])
+    if rows:
+        out.append(('table', ['haplotype', 'units that one array of each genome has', 'ties kept', 'runs of ties', 'runs on the other strand', 'short runs out of the main order',
+                              'stretches too large to pair one by one'], rows))
+    rows = []
+    for name, c in check.items():
+        if name not in label:
+            continue
+        for kind, k in c['by_kind'].items():
+            tested = k['stand'] + k['do_not']
+            rows.append([label[name], kind, n(k['pairs']), n(k['could_not_be_tested']), f'{n(k["stand"])} of {n(tested)} ({pc(k["stand"], tested)})'])
+    if rows:
+        out.append(('p', 'A check that shares nothing with the pairing: for a sample of pairs the 2,000 bases before and after the array of T2T-CHM13 were laid on the other '
+                    'assembly with minimap2. A pair stands if both pieces land at the two ends of its partner, on the strand the pairing says. '
+                    'A piece that lands in two places as well cannot test its pair.'))
+        out.append(('table', ['haplotype', 'kind of pair', 'pairs drawn', 'could not be tested', 'stand'], rows))
+    return out
+
+
+def placing_section(meta):
+    out = [('h', 'The placing, tested on T2T-CHM13 alone')]
+    own, hold, placing = meta.get('own'), meta.get('holdOut'), meta.get('placing') or {}
+    if own:
+        out.append(('p', f'T2T-CHM13\'s own table of arrays went through the same steps as any other genome: {n(own["on_its_own_mark"])} of its {n(own["arrays"])} arrays '
+                    'came back to the mark the map has for that very array.'))
+    if hold:
+        rows = [[CLASS_NAMES.get(tuple(r['unit_length']), '1 to 12' if r['unit_length'][1] == 12 else ''), n(r['in_a_family']),
+                 f'{n(r["back_in_its_family"])} ({pc(r["back_in_its_family"], r["in_a_family"])})', n(r['in_another_family']), n(r['no_relative'] + r['alike_to_units_in_no_family']),
+                 n(r['in_no_family']), n(r['still_in_none'])] for r in hold['by_unit_length']]
+        a = hold['arrays']
+        out.append(('p', f'A harder test: every unit that only {a_list(hold["records"])} have was taken off the map, {n(hold["units_taken_off"])} units, and placed as if new. '
+                    f'That removes a unit\'s relatives on its own chromosome too, which no new genome does. '
+                    f'Of the {n(a["held_out"])} arrays on those chromosomes, {n(a["unit_still_on_the_stage"])} have a unit that other chromosomes have as well and are found by name; '
+                    f'of the {n(a["of_those_in_a_family"])} others whose unit is in a family, {n(a["back_in_its_family"])} ({pc(a["back_in_its_family"], a["of_those_in_a_family"])}) land back in it.'))
+        out.append(('table', ['unit length, bases', 'units in a family', 'placed back in it', 'in another family', 'no relative', 'units in no family', 'still in none'], rows))
+    took = placing.get('took') or {}
+    if took.get('units'):
+        out.append(('p', f'Placing the genomes of this page: {n(took["units"])} units that the map does not have were placed, in {n(took["search"])} seconds to find their nearest units '
+                    f'among all {n(meta["nUnits"])} of the map and {n(took["reading"])} seconds to read {n(took["pairs"])} pairs base against base. '
+                    'A unit that several genomes have is placed once.'))
+    chk = placing.get('check')
+    if chk:
+        out.append(('p', f'The search is `place.py`\'s own, run on several threads: for {n(chk["same_list"])} of {n(chk["units"])} units it gave the very list of nearest units that `place.py` gives.'))
+    return out
+
+
+def limits(meta):
+    people = [g for g in meta['genomes'] if g['role'] == 'genome']
+    items = [
+        '**A handful of genomes.** ' + f'{n(len(people))} haplotypes of {n(len({g["person"] for g in people}))} people say what can differ, not how often it does in any population.',
+        '**T2T-CHM13 is the stage.** A repeat that T2T-CHM13 lacks altogether has no mark of its own: its arrays stand beside the most alike unit, or are counted as having no relative. '
+        'Nothing is laid out again, so nothing here can show a family that only other genomes have.',
+        '**Length, not sequence.** Two arrays of the same length count as the same. The spelled alleles show what is inside an array, for the arrays chosen for spelling only.',
+        '**The long satellites are compared as a whole.** Where a stretch holds too many arrays of one kind, arrays are not paired one by one; the bases in arrays are still counted, '
+        'family by family and stretch by stretch.',
+        '**An assembly is a reading too.** Ribosomal DNA is left as gaps in some of these assemblies and written out from a model in others, so its families differ for that reason alone. '
+        'What the controls differ by is the least that any difference must exceed.',
+        '**Places are T2T-CHM13\'s.** An array of another genome is drawn where its partner lies, or where its paired neighbours put it. A stretch that is turned round or moved in one genome '
+        'is paired only if it holds five ties or more.',
+        '**Every limit of the map of T2T-CHM13 holds here too:** units over 2,000 bases are not found, old satellite whose copies have drifted apart is missed, and a family of short units is one cut through a continuum.',
+    ]
+    return [('ul', items)]
+
+
+def sections(meta):
+    blocks = []
+    blocks += floor_section(meta)
+    blocks += controls_section(meta)
+    blocks += shared_section(meta)
+    blocks += differs_section(meta)
+    blocks += new_units_section(meta)
+    blocks += pairing_section(meta)
+    blocks += placing_section(meta)
+    return blocks
+
+
+STEPS = [
+    ('Find the arrays.', '`tandem.py` reads each assembly as it read T2T-CHM13, with the same settings.'),
+    ('Name each array by its unit.', 'The unit is read as a circle with no strand, so that it has one name wherever a copy starts and whichever strand it is on.'),
+    ('Place the unit on the map.', 'If the map of T2T-CHM13 has that very unit, the array stands on its mark. If not, the unit is laid base against base along its nearest '
+     'units of the map, as `place.py` does: 0.8 alike or more and it stands beside the most alike one, in its family; else it has no relative. No mark of the map moves.'),
+    ('Pair the arrays.', 'A unit that exactly one array of T2T-CHM13 and one array of the other genome have ties the two. Between two ties the arrays are paired in order, '
+     'if their units are the same or alike. No genome is laid against another base by base.'),
+    ('Measure what is not biology.', 'The same genome is read a second time, cut into pieces with half of them turned over, and assembled a second time by a program alone. '
+     'What those differ by is the floor under every difference shown.'),
+    ('Count and draw.', 'One row for each array of T2T-CHM13 holds what stands at its place in each genome. Every view counts from those rows, so a family, a square of the map '
+     'or a stretch of a chromosome chosen in one view is chosen in all.'),
+]
+
+
+def genome_table(meta):
+    rows = []
+    for g in meta['genomes']:
+        rows.append([g['label'], g['person'], g['population'], g['haplotype'], g['assembly'], g['terms'], {'stage': 'the stage', 'genome': 'a haplotype of a person', 'control': 'control'}[g['role']]])
+    return ('table', ['shown as', 'whose', 'ancestry or what it is', 'haplotype', 'assembly', 'terms', 'role'], rows)
+
+
+def readme(meta, blocks):
+    people = [g for g in meta['genomes'] if g['role'] == 'genome']
+    out = [f'# {meta["title"]}', '', lede(meta), '',
+           '**The page is `../genomes.html`.** It is served like the map itself:', '', '```bash',
+           'cd docs && python3 -m http.server 8000      # then open http://localhost:8000/genomes.html', '```', '',
+           'This file is written by `scripts/samples/build.py` together with the page, from the same counts, so its numbers are the page\'s numbers.', '',
+           '## The genomes', '', markdown([genome_table(meta)]),
+           'Sources and papers are in `scripts/samples/genomes.tsv`.', '',
+           '## What the page shows', '',
+           f'- **The genomes side by side.** One small copy of the map for T2T-CHM13 and for each of the {n(len(people))} other haplotypes and the controls. '
+           'Grey is the same as T2T-CHM13; blue is less of it or shorter, red more or longer. A click puts one genome beside T2T-CHM13 in every view.',
+           '- **The map.** The first view of the T2T-CHM13 page, cut into small squares. A square holds the units that lie there.',
+           '- **Families, genome by genome.** One row for a family, one column for a genome.',
+           '- **Where it lies.** The chromosomes of T2T-CHM13 with one lane for each genome, in T2T-CHM13\'s coordinates.',
+           '- **One place, every genome.** The arrays that are not the same in every genome, each with the length of the array at its place in every genome; '
+           'for the arrays chosen for it, the alleles spelled unit by unit with one alphabet.', '',
+           'The colour can show three things: bases in arrays beside T2T-CHM13\'s; the share of T2T-CHM13\'s arrays whose array in the genome has another length; '
+           'and the share of a genome\'s arrays that T2T-CHM13 has no array for. A family, squares of the map or a stretch of a chromosome chosen in one view is chosen in all.', '',
+           '## What was measured', '', markdown(blocks),
+           '## How it was made', '']
+    out += [f'{k}. **{title}** {text}' for k, (title, text) in enumerate(STEPS, 1)]
+    out += ['', '## What it cannot show', '', markdown(limits(meta)),
+            '## Make it again', '',
+            '`WORK` is the folder the map was built in, `FETCHED`, `RUNS` and `OUT` any folders with about 60 GB free between them, and `hs1.fa` T2T-CHM13 unpacked with '
+            '`samtools faidx` run on it. Each assembly is unpacked and indexed the same way for the two steps that read sequence.', '', '```bash',
+            'python3 scripts/samples/fetch.py scripts/samples/genomes.tsv FETCHED          # says what it would fetch; with --yes it fetches',
+            'python3 scripts/samples/cut.py FETCHED/hs1.fa.gz FETCHED/hs1.cut.fa OUT/hs1.cut.pieces.tsv        # the control that is made here',
+            'python3 scripts/samples/detect.py scripts/samples/genomes.tsv FETCHED RUNS    # tandem.py on each assembly: about 35 minutes each on 10 cores',
+            'python3 scripts/samples/place_genomes.py WORK OUT --table scripts/samples/genomes.tsv --runs RUNS --check 500 --backwards 400',
+            'python3 scripts/samples/loci.py WORK OUT --table scripts/samples/genomes.tsv',
+            'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.cut OUT/hs1.cut.pieces.tsv',
+            'python3 scripts/samples/loci_check.py OUT CHM13 hs1.fa NAME NAME.fa           # once for each genome NAME; needs minimap2',
+            'python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --fasta CHM13=hs1.fa --fasta NAME=NAME.fa   # --fasta for each genome',
+            'python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt',
+            '```', '',
+            'The two tests of the placing need T2T-CHM13\'s own table of arrays only:', '', '```bash',
+            'python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --own',
+            'python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --hold-out chr4,chr13,chr19,chrX', '```', '',
+            'The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), `samtools`, and `minimap2` for `loci_check.py`. '
+            'The page loads nothing from any other site.', '']
+    return '\n'.join(out)
+
+
+# ---------------------------------------------------------------- written out
+
+def _inline_html(text):
+    text = H.escape(text, quote=False)
+    text = re.sub(r'`([^`]+)`', r'<code>\1</code>', text)
+    return re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', text)
+
+
+def html(blocks):
+    out = []
+    for b in blocks:
+        if b[0] == 'h':
+            out.append(f'<h3>{_inline_html(b[1])}</h3>')
+        elif b[0] == 'p':
+            out.append(f'<p>{_inline_html(b[1])}</p>')
+        elif b[0] == 'ul':
+            out.append('<ul>' + ''.join(f'<li>{_inline_html(item)}</li>' for item in b[1]) + '</ul>')
+        elif b[0] == 'table':
+            head = ''.join(f'<th>{_inline_html(c)}</th>' for c in b[1])
+            rows = ''.join('<tr>' + ''.join(f'<td class="{"n" if k else ""}">{_inline_html(str(c))}</td>' for k, c in enumerate(r)) + '</tr>' for r in b[2])
+            out.append(f'<div class="tablewrap"><table class="wide"><tr>{head}</tr>{rows}</table></div>')
+    return '\n'.join(out)
+
+
+def markdown(blocks, level='###'):
+    out = []
+    for b in blocks:
+        if b[0] == 'h':
+            out.append(f'{level} {b[1]}\n')
+        elif b[0] == 'p':
+            out.append(b[1] + '\n')
+        elif b[0] == 'ul':
+            out.append('\n'.join(f'- {item}' for item in b[1]) + '\n')
+        elif b[0] == 'table':
+            out.append('| ' + ' | '.join(b[1]) + ' |')
+            out.append('| ' + ' | '.join(['---'] + ['---:'] * (len(b[1]) - 1)) + ' |')
+            out.extend('| ' + ' | '.join(str(c) for c in r) + ' |' for r in b[2])
+            out.append('')
+    return '\n'.join(out)

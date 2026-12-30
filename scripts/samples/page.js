@@ -1,0 +1,773 @@
+// The page that shows several genomes on the map of the tandem repeats of T2T-CHM13.
+// It holds one row per array of T2T-CHM13 and, for each other genome, what stands at that array's place there
+// and how much longer or shorter it is; and each other genome's arrays that have no partner in T2T-CHM13.
+// Every view counts from those rows, so a choice made in one view (a family, squares of the map, a stretch of a
+// chromosome) is the same choice in the others. Nothing is fetched from another site.
+
+const $ = (s, root = document) => root.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const TYPES = { u8: Uint8Array, u16: Uint16Array, u32: Uint32Array, i16: Int16Array, i32: Int32Array, f32: Float32Array };
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const pct = (a, b, digits = 1) => (b ? (100 * a / b).toFixed(digits) + '%' : 'no count');
+const bases = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : n >= 1e7 ? 1 : 2) + ' Mb' : n >= 1e4 ? (n / 1e3).toFixed(0) + ' kb' : fmt(n) + ' bases');
+
+let META, G, N, CX, CY, NCELL, NBIN, NFAM, COL, A, PEOPLE;
+const D = {};
+const S = { focus: 0, measure: 'amount', fam: -1, cells: null, cellBox: null, bin: null, locus: -1, numbers: false, sort: 'share' };
+const MEASURES = {
+  amount: { one: 'bases in arrays, beside T2T-CHM13', all: 'how far the genomes are apart in bases in arrays' },
+  alleles: { one: "share of T2T-CHM13's arrays whose array here has another length", all: "share of T2T-CHM13's arrays whose array has another length, over all genomes" },
+  only: { one: 'share of this genome\u2019s arrays that T2T-CHM13 has no array for', all: 'share of the other genomes\u2019 arrays that T2T-CHM13 has no array for' },
+};
+
+// ---------------------------------------------------------------- data
+
+async function column(name) {
+  const r = await fetch(`genomes/${name}.bin`);
+  if (!r.ok) throw new Error(`${name}: ${r.status}`);
+  const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return new TYPES[META.columns[name]](buf);
+}
+
+function prepare() {
+  PEOPLE = META.genomes.map((g, i) => i).filter((i) => META.genomes[i].role === 'genome');
+  if (!PEOPLE.length) PEOPLE = META.genomes.map((g, i) => i).slice(1);
+  N = META.n; G = META.genomes.length; CX = META.cellsX; CY = META.cellsY; NCELL = CX * CY; NBIN = META.nBins; NFAM = META.families.length;
+  D.tfam = new Uint16Array(N); D.tcell = new Uint32Array(N); D.tbin = new Uint16Array(N); D.tchr = new Uint8Array(N); D.tauto = new Uint8Array(N);
+  META.chroms.forEach((c, k) => {
+    const autosome = /^chr\d+$/.test(c.name) ? 1 : 0;
+    for (let i = c.first; i < c.first + c.count; i++) {
+      D.tchr[i] = k; D.tauto[i] = autosome;
+      D.tbin[i] = c.binFirst + Math.min(c.bins - 1, Math.floor((D.t_start[i] + (D.t_bp[i] >> 1)) / META.bin));
+    }
+  });
+  for (let i = 0; i < N; i++) { const u = D.t_unit[i]; D.tfam[i] = D.ufam[u]; D.tcell[i] = D.ucell[u]; }
+  D.delta = [null]; D.kind = [null]; D.x = [null];
+  for (let g = 1; g < G; g++) {
+    const d = D['d' + g], far = D['far' + g], delta = new Int32Array(N);
+    for (let i = 0; i < N; i++) delta[i] = d[i];
+    const h = far.length / 2;
+    for (let j = 0; j < h; j++) delta[far[j]] = far[h + j];
+    D.delta.push(delta); D.kind.push(D['k' + g]);
+    const u = D[`x${g}u`], chr = D[`x${g}c`], pos = D[`x${g}p`];
+    const bin = new Uint16Array(u.length), cell = new Uint32Array(u.length);
+    for (let j = 0; j < u.length; j++) {
+      cell[j] = D.ucell[u[j]];
+      const c = META.chroms[chr[j]];
+      bin[j] = c ? c.binFirst + Math.min(c.bins - 1, Math.floor(pos[j] / META.bin)) : 65535;
+    }
+    D.x.push({ u, bp: D[`x${g}b`], chr, pos, flag: D[`x${g}f`], fam: D[`x${g}m`], period: D[`x${g}l`], bin, cell, n: u.length });
+  }
+  // the units of each square of the map, the ones with most arrays first
+  const perUnit = new Uint32Array(META.nUnits);
+  for (let i = 0; i < N; i++) perUnit[D.t_unit[i]]++;
+  D.unitArrays = perUnit;
+  const count = new Uint32Array(NCELL + 1);
+  for (let u = 0; u < META.nUnits; u++) count[D.ucell[u] + 1]++;
+  for (let c = 0; c < NCELL; c++) count[c + 1] += count[c];
+  const at = count.slice(0, NCELL), list = new Uint32Array(META.nUnits);
+  for (let u = 0; u < META.nUnits; u++) list[at[D.ucell[u]]++] = u;
+  D.cellFirst = count; D.cellUnits = list;
+  D.textOf = new TextDecoder();
+}
+
+function unitText(u, most = 40) {
+  const a = D.uoff[u], b = D.uoff[u + 1];
+  if (b > a) { const s = D.textOf.decode(D.useq.subarray(a, b)); return s.length > most ? s.slice(0, most - 1) + '…' : s; }
+  return `a unit of ${fmt(D.ulen[u])} bases`;
+}
+
+function familyName(f, short = false) {
+  if (!f) return 'in no family';
+  return (short && META.familyLabels[f]) || META.families[f];
+}
+
+// ---------------------------------------------------------------- counting
+
+function blank(n) {
+  return { n, sumT: new Float64Array(n), nT: new Uint32Array(n),
+    per: Array.from({ length: G }, () => ({ sum: new Float64Array(n), paired: new Uint32Array(n), differ: new Uint32Array(n), nothing: new Uint32Array(n),
+      untied: new Uint32Array(n), same: new Uint32Array(n), byUnit: new Uint32Array(n), extras: new Uint32Array(n), xsum: new Float64Array(n) })) };
+}
+
+function count() {
+  // each view leaves out the choice made in itself, so that it still shows what could be chosen there
+  const f = S.fam, cm = S.cells, bn = S.bin;
+  A = { cell: blank(NCELL), bin: blank(NBIN), fam: blank(NFAM), all: blank(1), everyPaired: 0, everySame: 0, autosomal: 0 };
+  const { tfam, tcell, tbin, t_bp, t_period, tauto } = D;
+  const views = [A.cell, A.bin, A.fam, A.all];
+  const key = [0, 0, 0, 0], on = [false, false, false, false];
+  const isPerson = META.genomes.map((g, i) => PEOPLE.includes(i));
+  for (let i = 0; i < N; i++) {
+    const fam = tfam[i], c = tcell[i], b = tbin[i], bp = t_bp[i];
+    const okF = f < 0 || fam === f, okC = !cm || cm[c] === 1, okB = !bn || (b >= bn[0] && b < bn[1]);
+    on[0] = okF && okB; on[1] = okF && okC; on[2] = okC && okB; on[3] = okF && okC && okB;
+    if (!(on[0] || on[1] || on[2])) continue;
+    key[0] = c; key[1] = b; key[2] = fam;
+    for (let v = 0; v < 4; v++) if (on[v]) { views[v].sumT[key[v]] += bp; views[v].nT[key[v]]++; }
+    let every = true, same = true;
+    for (let g = 1; g < G; g++) {
+      const k = D.kind[g][i], person = isPerson[g];
+      if (k >= 2) {
+        const dl = D.delta[g][i];
+        if (dl !== 0 && person) same = false;
+        for (let v = 0; v < 4; v++) if (on[v]) {
+          const p = views[v].per[g], q = key[v];
+          p.sum[q] += bp + dl; p.paired[q]++;
+          if (dl !== 0) { p.differ[q]++; if (dl >= t_period[i] || -dl >= t_period[i]) p.byUnit[q]++; }
+          if (k === 2) p.same[q]++;
+        }
+      } else {
+        if (person) every = false;
+        for (let v = 0; v < 4; v++) if (on[v]) { const p = views[v].per[g]; if (k === 1) p.nothing[key[v]]++; else p.untied[key[v]]++; }
+      }
+    }
+    if (on[3] && tauto[i]) { A.autosomal++; if (every) { A.everyPaired++; if (same) A.everySame++; } }
+  }
+  for (let g = 1; g < G; g++) {
+    const x = D.x[g];
+    for (let j = 0; j < x.n; j++) {
+      const fam = x.fam[j], c = x.cell[j], b = x.bin[j], bp = x.bp[j];
+      const okF = f < 0 || fam === f, okC = !cm || cm[c] === 1, okB = !bn || (b >= bn[0] && b < bn[1]);
+      on[0] = okF && okB; on[1] = okF && okC && b !== 65535; on[2] = okC && okB; on[3] = okF && okC && okB;
+      key[0] = c; key[1] = b; key[2] = fam;
+      for (let v = 0; v < 4; v++) if (on[v]) { const p = views[v].per[g]; p.extras[key[v]]++; p.xsum[key[v]] += bp; }
+    }
+  }
+}
+
+// What the colour says for one genome (or for all, g = 0) at one key of one view: [value, weight], value NaN where there is nothing.
+function reading(view, g, q) {
+  const m = S.measure;
+  if (g > 0) {
+    const p = view.per[g];
+    if (m === 'amount') {
+      const t = view.sumT[q], s = p.sum[q] + p.xsum[q];
+      return t + s > 0 ? [Math.log2((s + 1) / (t + 1)), Math.max(t, s)] : [NaN, 0];
+    }
+    if (m === 'alleles') return p.paired[q] ? [p.differ[q] / p.paired[q], p.paired[q]] : [NaN, 0];
+    const all = p.extras[q] + p.paired[q];
+    return all ? [p.extras[q] / all, all] : [NaN, 0];
+  }
+  if (m === 'amount') {
+    const t = view.sumT[q];
+    let lo = 0, hi = 0, w = t;
+    for (const h of PEOPLE) {
+      const s = view.per[h].sum[q] + view.per[h].xsum[q];
+      const v = Math.max(-3, Math.min(3, Math.log2((s + 1) / (t + 1))));
+      if (v < lo) lo = v; if (v > hi) hi = v; if (s > w) w = s;
+    }
+    return w > 0 ? [hi - lo, w] : [NaN, 0];
+  }
+  let a = 0, b = 0;
+  for (const h of PEOPLE) {
+    const p = view.per[h];
+    if (m === 'alleles') { a += p.differ[q]; b += p.paired[q]; } else { a += p.extras[q]; b += p.extras[q] + p.paired[q]; }
+  }
+  return b ? [a / b, b] : [NaN, 0];
+}
+
+// ---------------------------------------------------------------- colour
+
+const css = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+const rgb = (hex) => { const h = hex.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+function ramp(stops) {
+  const c = stops.map(rgb), last = c.length - 1;
+  return (t) => {
+    const x = Math.max(0, Math.min(1, t)) * last, i = Math.min(last - 1, Math.floor(x)), f = x - i;
+    return [c[i][0] + f * (c[i + 1][0] - c[i][0]), c[i][1] + f * (c[i + 1][1] - c[i][1]), c[i][2] + f * (c[i + 1][2] - c[i][2])];
+  };
+}
+function theme() {
+  COL = {
+    less: ramp([css('--mid'), css('--less-1'), css('--less-2'), css('--less-3'), css('--less-4')]),
+    more: ramp([css('--mid'), css('--more-1'), css('--more-2'), css('--more-3'), css('--more-4')]),
+    seq: ramp([css('--seq-0'), css('--seq-1'), css('--seq-2'), css('--seq-3'), css('--seq-4')]),
+    same: rgb(css('--same')), ink: css('--ink'), ink2: css('--ink2'), grid: css('--grid'), axis: css('--axis'), surface: css('--surface'), mute: css('--mute'),
+    track: css('--track'),
+  };
+}
+// The scale in use: two-sided for one genome's bases beside T2T's, one-sided for the rest.
+function scale() {
+  const m = S.measure, one = S.focus > 0;
+  if (m === 'amount' && one) return { two: true, top: 1, floor: META.shown.amountFloor, ends: ['half as much', 'the same', 'twice as much'] };
+  if (m === 'amount') return { two: false, top: 1, floor: META.shown.amountFloor, ends: ['all alike', 'one has twice another\u2019s'] };
+  if (m === 'alleles') return { two: false, top: 1, floor: META.shown.allelesFloor, ends: ['none differ', 'all differ'] };
+  return { two: false, top: 0.5, floor: 0, ends: ['none', 'half or more'] };
+}
+function colour(v, sc) {
+  if (sc.two) {
+    if (Math.abs(v) <= sc.floor) return COL.same;
+    return v < 0 ? COL.less(-v / sc.top) : COL.more(v / sc.top);
+  }
+  if (v <= sc.floor) return COL.same;
+  return COL.seq(v / sc.top);
+}
+const paint = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+function strength(w) {            // how much there is decides how strongly a square is drawn
+  return S.measure === 'amount' ? Math.max(0.16, Math.min(1, 0.16 + 0.84 * (Math.log10(w + 1) - 2) / 3.5)) : Math.max(0.22, Math.min(1, 0.22 + 0.78 * Math.log10(w + 1) / 2));
+}
+
+// ---------------------------------------------------------------- drawing
+
+function fit(cv, ratio) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = ratio ? Math.round(w / ratio) : cv.clientHeight;
+  if (ratio) cv.style.height = h + 'px';
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h, ctx };
+}
+
+const pictures = new Map();
+function picture(g) {              // the map as one small picture, a square of the map to a dot
+  const key = `${g}|${S.measure}|${S.focus > 0}`;
+  if (pictures.has(key)) return pictures.get(key);
+  const off = document.createElement('canvas');
+  off.width = CX; off.height = CY;
+  const img = new ImageData(CX, CY), px = img.data, sc = g === 0 && S.focus > 0 ? null : scaleFor(g);
+  for (let q = 0; q < NCELL; q++) {
+    let c, w;
+    if (g === 0 && sc === null) {                    // T2T itself, beside one other genome: how much it has
+      w = A.cell.sumT[q];
+      if (!(w > 0)) continue;
+      c = COL.seq(Math.min(1, Math.log10(w + 1) / 6.5));
+    } else {
+      const r = reading(A.cell, g, q);
+      if (Number.isNaN(r[0])) continue;
+      c = colour(r[0], sc); w = r[1];
+    }
+    const at = 4 * q;
+    px[at] = c[0]; px[at + 1] = c[1]; px[at + 2] = c[2]; px[at + 3] = 255 * strength(w);
+  }
+  off.getContext('2d').putImageData(img, 0, 0);
+  pictures.set(key, off);
+  return off;
+}
+function scaleFor(g) {             // a small picture of one genome always uses that genome's own scale
+  const keep = S.focus;
+  S.focus = g; const sc = scale(); S.focus = keep;
+  return sc;
+}
+
+function drawMap() {
+  const cv = $('#c-map'), { w, h, ctx } = fit(cv, CX / CY);
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = false;
+  const pic = pictureMain();
+  ctx.drawImage(pic, 0, 0, w, h);
+  if (S.cellBox) {
+    const [x0, y0, x1, y1] = S.cellBox, s = w / CX;
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5;
+    ctx.strokeRect(x0 * s - 1, y0 * s - 1, (x1 - x0 + 1) * s + 2, (y1 - y0 + 1) * s + 2);
+  }
+  if (drag.on && drag.view === 'map') {
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+    ctx.strokeRect(Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.abs(drag.x1 - drag.x0), Math.abs(drag.y1 - drag.y0));
+    ctx.setLineDash([]);
+  }
+  // the names of the largest families, where their units lie
+  ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const placed = [];
+  for (const lab of META.labels) {
+    const x = lab.x * w, y = (lab.y * CX - META.cellY0) / CY * h, tw = ctx.measureText(lab.name).width;
+    const box = [x + 6, y - 7, x + 10 + tw, y + 7];
+    if (box[2] > w - 2 || y < 8 || y > h - 8 || placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) continue;
+    placed.push(box);
+    ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = COL.surface; ctx.lineWidth = 3; ctx.strokeText(lab.name, x + 7, y);
+    ctx.fillStyle = S.fam === lab.id ? COL.ink : COL.ink2; ctx.fillText(lab.name, x + 7, y);
+  }
+}
+function pictureMain() { return picture(S.focus); }
+
+function drawGenomes() {
+  for (let g = 0; g < G; g++) {
+    const cv = $(`#g-${g} canvas`);
+    const { w, h, ctx } = fit(cv, CX / CY);
+    ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(picture(g === 0 && S.focus === 0 ? 0 : g), 0, 0, w, h);
+    const card = $(`#g-${g}`), facts = $('.facts', card), a = A.all;
+    card.setAttribute('aria-pressed', String(S.focus === g));
+    facts.textContent = '';
+    if (g === 0) {
+      facts.append(el('b', null, bases(a.sumT[0])), ` in ${fmt(a.nT[0])} arrays`);
+    } else {
+      const p = a.per[g];
+      facts.append(el('b', null, bases(p.sum[0] + p.xsum[0])), ` \u00b7 ${pct(p.differ[0], p.paired[0], 0)} differ`);
+    }
+  }
+}
+
+const CHR = { rows: [], lane: 4, gap: 1, left: 46 };
+function drawChr() {
+  const cv = $('#c-chr');
+  const shown = META.chroms.map((c, k) => ({ c, k })).filter((e) => e.c.size >= 5e6);
+  const perCol = Math.ceil(shown.length / 2), rowH = G * (CHR.lane + CHR.gap) + 12;
+  cv.style.height = perCol * rowH + 6 + 'px';
+  const { w, h, ctx } = fit(cv, 0);
+  ctx.clearRect(0, 0, w, h);
+  const colW = (w - 16) / 2, most = Math.max(...shown.map((e) => e.c.bins)), perBin = (colW - CHR.left - 6) / most;
+  const sc = scale();
+  CHR.rows = []; CHR.perBin = perBin;
+  ctx.font = '12px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textBaseline = 'middle';
+  shown.forEach((e, i) => {
+    const col = i < perCol ? 0 : 1, x0 = col * (colW + 16) + CHR.left, y0 = (i % perCol) * rowH + 6;
+    CHR.rows.push({ x0, y0, c: e.c, k: e.k });
+    ctx.fillStyle = COL.ink2; ctx.fillText(e.c.name.replace('chr', ''), x0 - 26, y0 + G * (CHR.lane + CHR.gap) / 2 - 1);
+    for (let g = 0; g < G; g++) {
+      const y = y0 + g * (CHR.lane + CHR.gap);
+      ctx.fillStyle = COL.track; ctx.fillRect(x0, y, e.c.bins * perBin, CHR.lane);
+      for (let b = 0; b < e.c.bins; b++) {
+        const q = e.c.binFirst + b;
+        let c, a = 1;
+        if (g === 0) {
+          const t = A.bin.sumT[q];
+          if (!(t > 0)) continue;
+          c = COL.seq(Math.min(1, Math.log10(t + 1) / 6.5));
+        } else {
+          const r = reading(A.bin, g, q);
+          if (Number.isNaN(r[0])) continue;
+          c = colour(r[0], S.focus === 0 ? scaleFor(g) : sc); a = Math.max(0.35, strength(r[1]));
+        }
+        ctx.fillStyle = paint(c, a);
+        ctx.fillRect(x0 + b * perBin, y, Math.max(1, perBin + 0.3), CHR.lane);
+      }
+    }
+    if (S.focus > 0) {                                   // the lane of the genome in view, marked at its left end
+      ctx.fillStyle = COL.ink; ctx.fillRect(x0 - 5, y0 + S.focus * (CHR.lane + CHR.gap), 3, CHR.lane);
+    }
+    if (S.bin && S.bin[0] >= e.c.binFirst && S.bin[0] < e.c.binFirst + e.c.bins) {
+      ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5;
+      ctx.strokeRect(x0 + (S.bin[0] - e.c.binFirst) * perBin - 1, y0 - 2, (S.bin[1] - S.bin[0]) * perBin + 2, G * (CHR.lane + CHR.gap) + 3);
+    }
+  });
+  $('#chr-sub').textContent = `Lanes, top to bottom: ${META.genomes.map((g) => g.label).join(', ')}. The first lane is T2T-CHM13 itself: the darker, the more bases in arrays. `
+    + `The other lanes show ${S.focus === 0 && S.measure === 'amount' ? 'each genome\u2019s bases in arrays beside T2T-CHM13\u2019s' : MEASURES[S.measure].one}. One mark is ${fmt(META.bin / 1e6)} Mb.`;
+}
+
+function drawScale() {
+  const box = $('#scale'), sc = scale();
+  box.textContent = '';
+  const cv = el('canvas');
+  cv.width = 340; cv.height = 20;
+  const ctx = cv.getContext('2d');
+  for (let x = 0; x < 340; x++) {
+    const t = x / 339, v = sc.two ? (2 * t - 1) * sc.top : t * sc.top;
+    ctx.fillStyle = paint(colour(v, sc)); ctx.fillRect(x, 0, 1, 20);
+  }
+  box.append(el('span', null, sc.ends[0]), cv, el('span', null, sc.two ? sc.ends[2] : sc.ends[1]));
+  const note = el('span', 'floor');
+  note.append(el('i'), ' ');
+  const sw = el('span', 'key'); const dot = el('i'); dot.style.background = paint(COL.same); sw.append(dot, META.shown.floorNote[S.measure] || 'the same');
+  box.append(sw);
+}
+
+// ---------------------------------------------------------------- the genomes, side by side
+
+function buildGenomes() {
+  const row = $('#genomes');
+  row.style.setProperty('--n', G);
+  META.genomes.forEach((g, i) => {
+    const card = el('button', 'card genome');
+    card.id = `g-${i}`;
+    card.append(el('div', 'who', g.label), el('div', 'from', (g.role === 'control' ? 'control: ' : '') + (g.population || '\u00a0')), el('canvas'), el('div', 'facts'));
+    card.title = i === 0 ? 'T2T-CHM13 itself. Click to see all genomes together.' : `Click to see ${g.label} beside T2T-CHM13 in every view.`;
+    card.addEventListener('click', () => { S.focus = i === S.focus ? 0 : i; refresh(false); });
+    row.append(card);
+  });
+}
+
+// ---------------------------------------------------------------- families, genome by genome
+
+function drawFamilies() {
+  const table = $('#fam-table'), v = A.fam, sc = scale();
+  const rows = [];
+  for (let f = 0; f < NFAM; f++) if (v.nT[f] > 0) rows.push(f);
+  rows.sort((a, b) => v.sumT[b] - v.sumT[a]);
+  const shown = rows.slice(0, 70);
+  if (S.fam >= 0 && !shown.includes(S.fam)) shown.push(S.fam);
+  table.textContent = '';
+  const head = el('tr');
+  head.append(el('th', null, 'family'), el('th', 'n', 'T2T, Mb'), el('th', 'n', 'arrays'));
+  for (let g = 1; g < G; g++) head.append(el('th', 'g', META.genomes[g].label));
+  table.append(head);
+  for (const f of shown) {
+    const tr = el('tr', 'pick' + (f === S.fam ? ' on' : ''));
+    tr.dataset.fam = f;
+    const name = el('td', 'name', familyName(f, true));
+    name.title = familyName(f);
+    tr.append(name, el('td', 'n', (v.sumT[f] / 1e6).toFixed(v.sumT[f] >= 1e7 ? 1 : 2)), el('td', 'n', fmt(v.nT[f])));
+    for (let g = 1; g < G; g++) {
+      const td = el('td', 'c'), r = reading(v, g, f);
+      if (S.numbers) {
+        td.className = 'n'; td.textContent = Number.isNaN(r[0]) ? '' : S.measure === 'amount' ? (r[0] >= 0 ? '+' : '') + (100 * (2 ** r[0] - 1)).toFixed(0) + '%' : (100 * r[0]).toFixed(0) + '%';
+      } else {
+        const dot = el('i');
+        dot.style.background = Number.isNaN(r[0]) ? 'transparent' : paint(colour(r[0], S.focus === 0 ? scaleFor(g) : sc));
+        td.append(dot);
+      }
+      td.dataset.g = g;
+      tr.append(td);
+    }
+    table.append(tr);
+  }
+  $('#fam-sub').textContent = '';
+  const sub = $('#fam-sub');
+  sub.append(`The ${shown.length} families with most bases${S.cells || S.bin ? ' among the arrays chosen' : ''}, one column for each genome: ${S.focus === 0 && S.measure === 'amount' ? 'bases in arrays beside T2T-CHM13\u2019s' : MEASURES[S.measure].one}. Click a family to keep to it. `);
+  const toggle = el('button', null, S.numbers ? 'Show colours' : 'Show numbers');
+  toggle.style.cssText = 'font-size:12px;padding:1px 8px;border-radius:10px';
+  toggle.addEventListener('click', () => { S.numbers = !S.numbers; drawFamilies(); });
+  sub.append(toggle);
+}
+
+// ---------------------------------------------------------------- the headline numbers, and what is chosen
+
+function drawTiles() {
+  const box = $('#tiles'), a = A.all;
+  box.textContent = '';
+  const tile = (value, label) => { const t = el('div', 'card tile'); t.append(el('div', 'value', value), el('div', 'label', label)); box.append(t); };
+  const chosen = S.fam >= 0 || S.cells || S.bin;
+  tile(fmt(a.nT[0]), `arrays of T2T-CHM13${chosen ? ' among those chosen' : ''}, ${bases(a.sumT[0])}`);
+  if (S.focus === 0) {
+    tile(pct(A.everyPaired, A.autosomal), `of those on chromosomes 1 to 22 have an array at the same place in all ${PEOPLE.length} other genomes`);
+    tile(pct(A.everySame, A.autosomal), 'of those have one of the very same length in all of them');
+    let x = 0, d = 0, p = 0;
+    for (const g of PEOPLE) { x += a.per[g].extras[0]; d += a.per[g].differ[0]; p += a.per[g].paired[0]; }
+    tile(pct(d, p), 'of pairs of arrays, one in T2T-CHM13 and one in another genome, differ in length');
+    tile(fmt(x / PEOPLE.length), 'arrays a genome, on average, that T2T-CHM13 has no array for');
+  } else {
+    const p = a.per[S.focus], name = META.genomes[S.focus].label, tied = a.nT[0] - p.untied[0];
+    tile(pct(p.paired[0], tied), `have an array at the same place in ${name}`);
+    tile(pct(p.same[0], tied), 'have one with the very same unit');
+    tile(pct(p.paired[0] - p.differ[0], tied), 'have one of the very same length');
+    tile(fmt(p.extras[0]), `arrays of ${name} that T2T-CHM13 has no array for, ${bases(p.xsum[0])}`);
+  }
+}
+
+function drawChips() {
+  const box = $('#chips');
+  box.textContent = '';
+  const chip = (text, off) => { const c = el('span', 'chip', text); const b = el('button', null, '\u00d7'); b.title = 'Let go of this'; b.addEventListener('click', off); c.append(b); box.append(c); };
+  if (S.fam >= 0) chip(`family: ${familyName(S.fam)}`, () => { S.fam = -1; refresh(true); });
+  if (S.cells) chip(`units in the squares marked on the map`, () => { S.cells = null; S.cellBox = null; refresh(true); });
+  if (S.bin) {
+    const c = META.chroms.find((e) => S.bin[0] >= e.binFirst && S.bin[0] < e.binFirst + e.bins);
+    chip(`${c.name}: ${fmt((S.bin[0] - c.binFirst) * META.bin / 1e6)} to ${fmt(Math.min(c.size, (S.bin[1] - c.binFirst) * META.bin) / 1e6)} Mb`, () => { S.bin = null; refresh(true); });
+  }
+  if (!box.children.length) box.append(el('span', 'dim', 'Nothing is chosen: every view shows every array. Click a genome, a family, a square of the map or a stretch of a chromosome.'));
+  $('#reset').hidden = !(S.fam >= 0 || S.cells || S.bin || S.focus);
+  const who = S.focus ? META.genomes[S.focus].label : `all ${G} genomes`;
+  $('#map-title').textContent = S.focus ? `${META.genomes[S.focus].label} beside T2T-CHM13: ${MEASURES[S.measure].one}` : `All genomes together: ${MEASURES[S.measure].all}`;
+  $('#map-sub').textContent = `One square holds the units that lie there on the map of T2T-CHM13. The fainter a square, the less there is in it. Showing ${who}.`;
+}
+
+// ---------------------------------------------------------------- arrays, one row each
+
+let LOCI = [];
+function drawLoci() {
+  const f = S.fam, cm = S.cells, bn = S.bin, { tfam, tcell, tbin, t_bp } = D;
+  const idx = [], score = [];
+  for (let i = 0; i < N; i++) {
+    if ((f >= 0 && tfam[i] !== f) || (cm && cm[tcell[i]] !== 1) || (bn && (tbin[i] < bn[0] || tbin[i] >= bn[1]))) continue;
+    let lo = t_bp[i], hi = lo, gone = 0;
+    for (let g = 1; g < G; g++) {
+      const k = D.kind[g][i];
+      if (k >= 2) { const L = lo === hi && D.delta[g][i] === 0 ? t_bp[i] : t_bp[i] + D.delta[g][i]; if (L < lo) lo = L; if (L > hi) hi = L; } else if (k === 1) gone++;
+    }
+    const s = S.sort === 'bases' ? hi - lo : (hi - lo) / lo;
+    if (hi > lo || gone) { idx.push(i); score.push(s); }
+  }
+  const order = idx.map((_, j) => j).sort((a, b) => score[b] - score[a]).slice(0, 300);
+  LOCI = order.map((j) => idx[j]);
+  const table = $('#loci-table');
+  table.textContent = '';
+  const head = el('tr');
+  head.append(el('th', null, 'place in T2T-CHM13'), el('th', null, 'unit'), el('th', 'n', 'bases'), el('th', 'n', 'shortest to longest'));
+  for (let g = 1; g < G; g++) { const th = el('th', 'g', META.genomes[g].label); th.style.cssText = 'writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500;height:86px;padding:4px 1px'; head.append(th); }
+  table.append(head);
+  for (const i of LOCI) {
+    const tr = el('tr', 'pick' + (i === S.locus ? ' on' : '')), c = META.chroms[D.tchr[i]];
+    tr.dataset.i = i;
+    let lo = t_bp[i], hi = lo;
+    const cells = [];
+    for (let g = 1; g < G; g++) {
+      const td = el('td', 'c'), dot = el('i'), k = D.kind[g][i];
+      if (k >= 2) {
+        const dl = D.delta[g][i], L = t_bp[i] + dl;
+        if (L < lo) lo = L; if (L > hi) hi = L;
+        dot.style.background = paint(dl === 0 ? COL.same : dl < 0 ? COL.less(Math.min(1, 0.35 + Math.abs(Math.log2(L / t_bp[i])))) : COL.more(Math.min(1, 0.35 + Math.abs(Math.log2(L / t_bp[i])))));
+        td.title = `${META.genomes[g].label}: ${fmt(L)} bases${k === 3 ? ', a unit alike' : k === 4 ? ', read another way' : ''}`;
+      } else {
+        dot.style.cssText = k === 1 ? `background:transparent;border:1px solid ${COL.axis};box-sizing:border-box` : 'background:transparent';
+        td.title = `${META.genomes[g].label}: ${k === 1 ? 'no array at this place' : 'nothing ties this place to T2T-CHM13'}`;
+      }
+      td.append(dot); cells.push(td);
+    }
+    const unit = el('td', 'mono', unitText(D.t_unit[i], 24));
+    tr.append(el('td', null, `${c.name}:${fmt(D.t_start[i])}`), unit, el('td', 'n', fmt(t_bp[i])), el('td', 'n', `${fmt(lo)} to ${fmt(hi)}`), ...cells);
+    table.append(tr);
+  }
+  $('#loci-title').textContent = `Arrays of T2T-CHM13 that are not the same in every genome${S.fam >= 0 || S.cells || S.bin ? ', among those chosen' : ''}`;
+  const sub = $('#loci-sub');
+  sub.textContent = `${fmt(idx.length)} arrays have another length in some genome, or are missing from one. Listed: the ${fmt(LOCI.length)} whose longest and shortest are furthest apart, `;
+  const how = el('button', null, S.sort === 'bases' ? 'in bases' : 'for their length');
+  how.title = 'Click to rank the other way';
+  how.style.cssText = 'font-size:12px;padding:1px 8px;border-radius:10px';
+  how.addEventListener('click', () => { S.sort = S.sort === 'bases' ? 'share' : 'bases'; drawLoci(); });
+  sub.append(how, '. A filled mark: an array at this place, blue if shorter than T2T-CHM13\u2019s, red if longer, grey if the same. A ring: no array there. No mark: nothing ties the place to T2T-CHM13.');
+}
+
+function drawLocus() {
+  const box = $('#locus'), i = S.locus;
+  box.textContent = '';
+  if (i < 0) { box.append(el('h3', null, 'One array in every genome'), el('div', 'dim', 'Click a row of the table to see the array at that place in each genome.')); return; }
+  const c = META.chroms[D.tchr[i]], u = D.t_unit[i], bp = D.t_bp[i];
+  const why = META.alleles && META.alleles.named && META.alleles.named[i];
+  box.append(el('h3', null, `${why ? why + ' \u00b7 ' : ''}${c.name}:${fmt(D.t_start[i])}-${fmt(D.t_start[i] + bp - 1)}`));
+  const what = el('div', 'dim');
+  what.style.fontSize = '12.5px';
+  what.append(`Unit of ${fmt(D.t_period[i])} bases: `, el('span', 'mono', unitText(u, 80)), `. Family: ${familyName(D.tfam[i])}. ${fmt(D.unitArrays[u])} arrays of T2T-CHM13 have this unit.`);
+  box.append(what);
+  let most = bp;
+  for (let g = 1; g < G; g++) if (D.kind[g][i] >= 2) most = Math.max(most, bp + D.delta[g][i]);
+  const rows = el('div', 'alleles');
+  for (let g = 0; g < G; g++) {
+    const row = el('div', 'allele'), k = g ? D.kind[g][i] : 2, L = g ? bp + D.delta[g][i] : bp;
+    const bar = el('div');
+    bar.style.cssText = `height:10px;border-radius:0 4px 4px 0;width:${k >= 2 ? Math.max(0.5, 100 * L / most) : 0}%;background:${paint(k < 2 || L === bp ? COL.same : L < bp ? COL.less(0.7) : COL.more(0.7))}`;
+    const track = el('div'); track.append(bar);
+    row.append(el('div', 'name', META.genomes[g].label), track,
+      el('div', 'len', k >= 2 ? fmt(L) + (k === 3 ? ' *' : k === 4 ? ' \u2020' : '') : k === 1 ? 'no array' : 'not tied'));
+    rows.append(row);
+  }
+  box.append(rows);
+  const note = el('div', 'dim', '* an array with a unit alike   \u2020 the same place, read with another unit. Bars are lengths in bases; blue is shorter than T2T-CHM13\u2019s, red longer.');
+  note.style.cssText = 'font-size:12px;margin-top:6px';
+  box.append(note);
+  const spelled = el('div'); spelled.id = 'spelled'; box.append(spelled);
+  showAlleles(i);
+}
+
+// The alleles of one array, spelled unit by unit with one alphabet: written by alleles.py for some arrays only.
+const chunks = new Map();
+async function showAlleles(i) {
+  const box = $('#spelled'), index = META.alleles && META.alleles.index;
+  if (!box || !index) return;
+  const where = index[i];
+  if (where === undefined) { box.append(el('div', 'dim', 'This array\u2019s alleles were not spelled out: that was done for the arrays named in the write-up.')); box.firstChild.style.cssText = 'font-size:12px;margin-top:8px'; return; }
+  if (!chunks.has(where)) chunks.set(where, fetch(`genomes/alleles/${where}.json`).then((r) => r.json()));
+  const data = (await chunks.get(where))[i];
+  if (S.locus !== i || !data) return;
+  drawAlleles(box, data);
+}
+function drawAlleles(box, data) {
+  box.textContent = '';
+  const title = el('div', 'title', 'Spelled unit by unit'); title.style.cssText = 'font-weight:650;margin-top:12px';
+  const sub = el('div', 'dim', `Every allele is cut into units at the same place of the unit, and each kind of unit has one letter and one shade in all genomes: A is the commonest. ${data.alphabet.length} kinds of unit in all.`);
+  sub.style.fontSize = '12.5px';
+  box.append(title, sub);
+  const kinds = data.alphabet.length, most = Math.max(1, ...data.alleles.map((a) => (a.units ? a.units.length : 0)));
+  const shade = (k) => (k === 0 ? COL.same : COL.seq(0.25 + 0.75 * (k / Math.max(1, Math.min(kinds, 12) - 1))));
+  const rows = el('div', 'alleles');
+  data.alleles.forEach((a) => {
+    const row = el('div', 'allele'), cv = el('canvas');
+    row.append(el('div', 'name', a.label), cv, el('div', 'len', a.units ? `${a.units.length} units` : a.note || ''));
+    rows.append(row);
+    requestAnimationFrame(() => {
+      const { w, h, ctx } = fit(cv, 0);
+      if (!a.units) return;
+      const step = Math.min(14, w / most);
+      for (let j = 0; j < a.units.length; j++) {
+        const k = a.units[j];
+        ctx.fillStyle = paint(k < 12 ? shade(k) : rgb(COL.mute));
+        ctx.fillRect(j * step, 1, Math.max(1, step - (step > 4 ? 1 : 0)), h - 2);
+        if (step >= 10 && k < 62) { ctx.fillStyle = k > 5 ? '#ffffff' : COL.ink; ctx.font = '9px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(data.alphabet[k][0], j * step + (step - 1) / 2, h / 2 + 0.5); }
+      }
+    });
+  });
+  box.append(rows);
+  const key = el('div', 'alphabet');
+  data.alphabet.slice(0, 12).forEach(([letter, seq, n], k) => {
+    const s = el('span'), dot = el('i'); dot.style.background = paint(shade(k));
+    s.append(dot, `${letter}  `, el('span', 'mono', seq.length > 44 ? seq.slice(0, 43) + '…' : seq), ` \u00d7${fmt(n)}`);
+    key.append(s);
+  });
+  if (kinds > 12) key.append(el('span', 'dim', `and ${kinds - 12} rarer kinds, drawn grey`));
+  box.append(key);
+}
+
+// ---------------------------------------------------------------- pointing and choosing
+
+const tip = (nodes, x, y) => {
+  const t = $('#tip');
+  if (!nodes) { t.style.display = 'none'; return; }
+  t.textContent = ''; t.append(...nodes); t.style.display = 'block';
+  const r = t.getBoundingClientRect();
+  t.style.left = Math.min(window.innerWidth - r.width - 8, x + 14) + 'px';
+  t.style.top = Math.min(window.innerHeight - r.height - 8, y + 14) + 'px';
+};
+function genomeRows(view, q) {     // one line for each genome at one place of one view
+  const table = el('table'), sc = scale();
+  const head = el('tr');
+  head.append(el('td'), el('td', 'n dim', 'bases in arrays'), el('td', 'n dim', 'another length'), el('td', 'n dim', 'by a unit or more'), el('td', 'n dim', 'T2T lacks'));
+  table.append(head);
+  for (let g = 0; g < G; g++) {
+    const tr = el('tr'), name = el('td'), dot = el('i');
+    if (g === 0) { dot.style.background = paint(COL.seq(Math.min(1, Math.log10(view.sumT[q] + 1) / 6.5))); name.append(dot, META.genomes[0].label); tr.append(name, el('td', 'n', bases(view.sumT[q])), el('td', 'n', `${fmt(view.nT[q])} arrays`), el('td'), el('td')); table.append(tr); continue; }
+    const p = view.per[g], r = reading(view, g, q);
+    dot.style.background = Number.isNaN(r[0]) ? 'transparent' : paint(colour(r[0], S.focus === 0 ? scaleFor(g) : sc));
+    name.append(dot, META.genomes[g].label);
+    if (g === S.focus) name.style.fontWeight = '650';
+    tr.append(name, el('td', 'n', bases(p.sum[q] + p.xsum[q])), el('td', 'n', p.paired[q] ? `${fmt(p.differ[q])} of ${fmt(p.paired[q])}` : ''),
+      el('td', 'n', p.paired[q] ? fmt(p.byUnit[q]) : ''), el('td', 'n', p.extras[q] ? fmt(p.extras[q]) : ''));
+    table.append(tr);
+  }
+  return table;
+}
+
+const drag = { on: false, view: '', x0: 0, y0: 0, x1: 0, y1: 0 };
+function mapEvents() {
+  const cv = $('#c-map');
+  const cellAt = (ev) => { const r = cv.getBoundingClientRect(), s = r.width / CX; return [Math.max(0, Math.min(CX - 1, Math.floor((ev.clientX - r.left) / s))), Math.max(0, Math.min(CY - 1, Math.floor((ev.clientY - r.top) / s))), ev.clientX - r.left, ev.clientY - r.top]; };
+  cv.addEventListener('pointerdown', (ev) => { const [, , x, y] = cellAt(ev); Object.assign(drag, { on: true, view: 'map', x0: x, y0: y, x1: x, y1: y }); cv.setPointerCapture(ev.pointerId); });
+  cv.addEventListener('pointermove', (ev) => {
+    const [cx, cy, x, y] = cellAt(ev);
+    if (drag.on) { drag.x1 = x; drag.y1 = y; drawMap(); tip(null); return; }
+    // the nearest square that holds something, within two squares
+    let best = -1, far = 9;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const X = cx + dx, Y = cy + dy;
+      if (X < 0 || Y < 0 || X >= CX || Y >= CY) continue;
+      const q = Y * CX + X, d = dx * dx + dy * dy;
+      if (d < far && (A.cell.nT[q] > 0 || hasExtras(q))) { best = q; far = d; }
+    }
+    if (best < 0) { tip(null); return; }
+    const a = D.cellFirst[best], b = D.cellFirst[best + 1];
+    const units = Array.from(D.cellUnits.subarray(a, b)).sort((p, q) => D.unitArrays[q] - D.unitArrays[p]);
+    const head = el('div');
+    head.append(el('b', null, `${fmt(b - a)} unit${b - a === 1 ? '' : 's'} of the map here`), units.length ? ': ' : '',
+      ...units.slice(0, 3).flatMap((u, j) => [j ? ', ' : '', el('span', 'mono', unitText(u, 26))]), units.length > 3 ? ' and others' : '');
+    const fam = units.length ? el('div', 'dim', `Family of the first: ${familyName(D.ufam[units[0]])}`) : el('div');
+    tip([head, fam, genomeRows(A.cell, best)], ev.clientX, ev.clientY);
+  });
+  cv.addEventListener('pointerleave', () => tip(null));
+  cv.addEventListener('pointerup', (ev) => {
+    if (!drag.on) return;
+    drag.on = false;
+    const r = cv.getBoundingClientRect(), s = r.width / CX;
+    let x0 = Math.floor(Math.min(drag.x0, drag.x1) / s), x1 = Math.floor(Math.max(drag.x0, drag.x1) / s), y0 = Math.floor(Math.min(drag.y0, drag.y1) / s), y1 = Math.floor(Math.max(drag.y0, drag.y1) / s);
+    if (x1 - x0 < 2 && y1 - y0 < 2) { x0 -= 2; x1 += 2; y0 -= 2; y1 += 2; }      // a click takes the squares around it
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(CX - 1, x1); y1 = Math.min(CY - 1, y1);
+    const mask = new Uint8Array(NCELL);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) mask[y * CX + x] = 1;
+    S.cells = mask; S.cellBox = [x0, y0, x1, y1];
+    refresh(true);
+  });
+}
+function hasExtras(q) { for (let g = 1; g < G; g++) if (A.cell.per[g].extras[q]) return true; return false; }
+
+function chrEvents() {
+  const cv = $('#c-chr');
+  const at = (ev) => {
+    const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, rowH = G * (CHR.lane + CHR.gap);
+    for (const row of CHR.rows) {
+      if (y >= row.y0 - 3 && y <= row.y0 + rowH + 3 && x >= row.x0 && x <= row.x0 + row.c.bins * CHR.perBin) return { row, b: Math.min(row.c.bins - 1, Math.floor((x - row.x0) / CHR.perBin)) };
+    }
+    return null;
+  };
+  cv.addEventListener('pointermove', (ev) => {
+    const hit = at(ev);
+    if (!hit) { tip(null); return; }
+    const q = hit.row.c.binFirst + hit.b, head = el('div');
+    head.append(el('b', null, `${hit.row.c.name}: ${fmt(hit.b * META.bin / 1e6)} to ${fmt(Math.min(hit.row.c.size, (hit.b + 1) * META.bin) / 1e6)} Mb`));
+    tip([head, genomeRows(A.bin, q)], ev.clientX, ev.clientY);
+  });
+  cv.addEventListener('pointerleave', () => tip(null));
+  cv.addEventListener('click', (ev) => {
+    const hit = at(ev);
+    if (!hit) return;
+    const lo = Math.max(hit.row.c.binFirst, hit.row.c.binFirst + hit.b - 1), hi = Math.min(hit.row.c.binFirst + hit.row.c.bins, hit.row.c.binFirst + hit.b + 2);
+    S.bin = S.bin && S.bin[0] === lo ? null : [lo, hi];
+    refresh(true);
+  });
+}
+
+function tableEvents() {
+  $('#fam-table').addEventListener('click', (ev) => {
+    const tr = ev.target.closest('tr.pick');
+    if (!tr) return;
+    const f = Number(tr.dataset.fam);
+    S.fam = S.fam === f ? -1 : f;
+    refresh(true);
+  });
+  $('#fam-table').addEventListener('pointermove', (ev) => {
+    const tr = ev.target.closest('tr.pick');
+    if (!tr) { tip(null); return; }
+    const f = Number(tr.dataset.fam), head = el('div');
+    head.append(el('b', null, familyName(f)));
+    const about = META.described[f] && META.described[f].about ? el('div', 'dim', META.described[f].about) : el('div', 'dim', `${fmt(META.familyUnits[f])} units of the map`);
+    tip([head, about, genomeRows(A.fam, f)], ev.clientX, ev.clientY);
+  });
+  $('#fam-table').addEventListener('pointerleave', () => tip(null));
+  $('#loci-table').addEventListener('click', (ev) => {
+    const tr = ev.target.closest('tr.pick');
+    if (!tr) return;
+    S.locus = Number(tr.dataset.i);
+    for (const row of $('#loci-table').querySelectorAll('tr.on')) row.classList.remove('on');
+    tr.classList.add('on');
+    drawLocus();
+  });
+  $('#measure').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    S.measure = b.dataset.m;
+    for (const other of $('#measure').children) other.setAttribute('aria-pressed', String(other === b));
+    refresh(false);
+  });
+  $('#reset').addEventListener('click', () => { S.fam = -1; S.cells = null; S.cellBox = null; S.bin = null; S.focus = 0; refresh(true); });
+}
+
+function buildGenes() {             // the arrays inside well-known genes, one click away
+  const box = $('#genes'), named = (META.alleles && META.alleles.named) || {};
+  const rows = Object.entries(named).map(([row, why]) => ({ row: Number(row), gene: why.split(':')[0], why })).sort((a, b) => a.gene.localeCompare(b.gene));
+  if (!rows.length) { box.hidden = true; return; }
+  box.append(el('span', 'dim', 'Repeats in well-known genes:'));
+  for (const r of rows) {
+    const b = el('button', null, r.gene);
+    b.title = r.why;
+    b.style.cssText = 'font-size:12.5px;padding:2px 9px;border-radius:12px';
+    b.addEventListener('click', () => { S.locus = r.row; for (const row of $('#loci-table').querySelectorAll('tr.on')) row.classList.remove('on'); drawLocus(); $('#locus').scrollIntoView({ block: 'nearest' }); });
+    box.append(b);
+  }
+}
+
+// ---------------------------------------------------------------- putting it together
+
+function refresh(recount) {
+  if (recount) count();
+  pictures.clear();
+  drawTiles(); drawChips(); drawScale(); drawGenomes(); drawMap(); drawFamilies(); drawChr();
+  if (recount) { drawLoci(); drawLocus(); }
+}
+
+async function main() {
+  if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unpack the data (it has no DecompressionStream). Any browser from 2023 or later can.');
+  META = await (await fetch('genomes/meta.json')).json();
+  const names = Object.keys(META.columns);
+  const got = await Promise.all(names.map(column));
+  names.forEach((name, k) => { D[name] = got[k]; });
+  prepare();
+  theme();
+  buildGenomes(); buildGenes();
+  $('#loading').hidden = true; $('#app').hidden = false;
+  mapEvents(); chrEvents(); tableEvents();
+  refresh(true);
+  let wait = 0;
+  window.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => refresh(false), 120); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { theme(); refresh(false); });
+  window.GENOMES = { META, D, S, get A() { return A; }, refresh };
+}
+
+main().catch((error) => { $('#loading').textContent = `The page could not be drawn: ${error.message}`; throw error; });

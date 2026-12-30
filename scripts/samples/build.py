@@ -131,7 +131,7 @@ def said_chromosome(args, name, records, rank_of_record):
 def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
     """A few places a reader can go to with one click, each chosen by a count and worded from it:
     the family whose bases differ most among the haplotypes, the named repeat whose alleles are furthest apart,
-    the longest stretch that runs the other way, and the locus that testdata/ holds worked out by hand, if it is named."""
+    the stretch that runs the other way with most sequence over all haplotypes, and the locus that testdata/ holds worked out by hand, if it is named."""
     people = [g for g, e in enumerate(genomes) if e['role'] == 'genome']
     out = []
     if not people:
@@ -153,11 +153,11 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
         _, i, why, lo, hi, period = best
         out.append({'title': f'A repeat inside a gene: {why.split(":")[0]}', 'text': f'from {lo:.0f} to {hi:.0f} copies of its {period} bases', 'locus': i})
     stretches = {g: (genomes[g].get('turned') or {}).get('stretches', []) for g in people}
-    best = None                               # the stretch most haplotypes have turned round, and of those the longest
+    best = None                               # the stretch with most turned sequence in all: its length times the haplotypes that have it turned
     for g in people:
         for name, a, b, count in stretches[g]:
             k = sum(any(c == name and min(b, y) - max(a, x) > 0.5 * (b - a) for c, x, y, _ in stretches[h]) for h in people)
-            if best is None or (k, b - a) > (best[0], best[3] - best[2]):
+            if best is None or k * (b - a) > best[0] * (best[3] - best[2]):
                 best = (k, name, a, b)
     if best:
         k, name, a, b = best

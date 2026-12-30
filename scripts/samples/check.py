@@ -59,7 +59,7 @@ def main():
             continue
         print(e['label'])
         d = column(f'd{g}').astype(np.int64)
-        k = column(f'k{g}')
+        k = column(f'k{g}') & 7                  # the kind; one more bit says the partner lies in a stretch turned round
         far = column(f'far{g}').astype(np.int64)
         d = d.copy()
         d[far[:len(far) // 2]] = far[len(far) // 2:]

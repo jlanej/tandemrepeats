@@ -10,7 +10,7 @@
 <main>
 <h1>__TITLE__</h1>
 <p class="lede">__LEDE__</p>
-<nav class="jump"><a href="#views">The views</a><a href="#one">One place, every genome</a><a href="#measured">What was measured</a><a href="#sources">The genomes and their sources</a><a href="#made">How it was made</a><a href="#limits">What it cannot show</a><a href="index.html">The map of T2T-CHM13 alone</a></nav>
+<nav class="jump"><a href="#views">The views</a><a href="#one">From a family to one array</a><a href="#measured">What was measured</a><a href="#sources">The genomes and their sources</a><a href="#made">How it was made</a><a href="#limits">What it cannot show</a><a href="index.html">The map of T2T-CHM13 alone</a></nav>
 
 <div id="loading">Fetching the genomes…</div>
 <div id="app" hidden>
@@ -20,7 +20,7 @@
   <span class="seg" id="measure" role="group" aria-label="What the colour shows">
     <button data-m="amount" aria-pressed="true" title="Bases in arrays here, beside T2T-CHM13's">More or less of it</button>
     <button data-m="alleles" aria-pressed="false" title="Of T2T-CHM13's arrays here, the share whose array in this genome has another length">Arrays that differ in length</button>
-    <button data-m="only" aria-pressed="false" title="Of this genome's arrays here, the share that T2T-CHM13 has no array for">Arrays T2T-CHM13 lacks</button>
+    <button data-m="only" aria-pressed="false" title="Of this genome's arrays here, the share that has no partner in T2T-CHM13 and whose repeat T2T-CHM13's own sequence hardly holds at that place">Repeats T2T-CHM13 hardly has</button>
   </span>
   <span class="scale" id="scale"></span>
   <button id="reset" hidden>Show everything again</button>
@@ -28,41 +28,40 @@
 <div class="chips" id="chips"></div>
 
 <div class="top">
+  <div class="side">
   <figure class="card">
     <div class="title" id="map-title"></div>
     <div class="sub" id="map-sub"></div>
-    <div class="lit" id="map-lit" aria-live="polite"></div>
     <div class="stage"><canvas class="view" id="c-map"></canvas></div>
-    <figcaption>This is the first view of the T2T-CHM13 map, cut into small squares: a square holds the units that lie there, and units that read alike lie together. The colour of a square goes by that square and the three on every side of it, so that one long array does not decide it. Point at a square to read every genome there, and to see on the chromosomes below where the arrays of those units lie; click it, or drag over several, to keep to the arrays with those units.</figcaption>
+    <div class="lit" id="map-lit" aria-live="polite"></div>
+    <figcaption>The first view of the T2T-CHM13 map, cut into small squares: a square holds the units that lie there, and units that read alike lie together. Its colour goes by that square and the three on every side of it. Point at a square to read every genome there and to see, on the chromosomes beside it, where the arrays of those units lie; click it, or drag over several, to keep to those arrays.</figcaption>
   </figure>
-  <div class="side">
   <div class="tiles" id="tiles"></div>
+  </div>
+  <figure class="card" id="chroms-fig">
+    <div class="title">Where it lies</div>
+    <div class="sub" id="chr-sub"></div>
+    <div class="stage"><canvas class="view" id="c-chr"></canvas></div>
+    <div class="lit" id="chr-lit" aria-live="polite"></div>
+    <figcaption>Each chromosome of T2T-CHM13 with one lane for each genome, in T2T-CHM13's coordinates: an array of another genome is drawn where its partner in T2T-CHM13 lies, or where its paired neighbours put it. A lane is left empty where nothing ties the genome to that stretch, or the genome has no such chromosome. Point at a stretch to read it and to see on the map which units its arrays have; click to keep to the arrays there.</figcaption>
+  </figure>
+</div>
+
+<h2 id="one">From a family to one array</h2>
+<div class="bottom">
   <div class="card" id="families">
     <h3>Families, genome by genome</h3>
     <div class="dim" id="fam-sub" style="font-size:12.5px;margin-bottom:6px"></div>
     <div class="tablewrap" id="fam-wrap"><table class="strip" id="fam-table"></table></div>
   </div>
-  </div>
-</div>
-
-<figure class="card" id="chroms-fig">
-  <div class="title">Where it lies</div>
-  <div class="sub" id="chr-sub"></div>
-  <div class="lit" id="chr-lit" aria-live="polite"></div>
-  <div class="stage"><canvas class="view" id="c-chr"></canvas></div>
-  <figcaption>Each chromosome of T2T-CHM13 with one lane for each genome, in T2T-CHM13's coordinates: an array of another genome is drawn where its partner in T2T-CHM13 lies, or where its paired neighbours put it. A lane is left empty where nothing ties the genome to that stretch and none of its arrays could be put there. Point at a stretch to read it, and to see on the map above which units its arrays have; click to keep to the arrays there.</figcaption>
-</figure>
-
-<h2 id="one">One place, every genome</h2>
-<div class="chips" id="genes"></div>
-<div class="bottom">
   <div class="card" style="padding:10px 10px 8px">
     <h3 id="loci-title">Arrays</h3>
     <div class="dim" id="loci-sub" style="font-size:12.5px;margin-bottom:6px"></div>
     <div class="tablewrap" id="loci-wrap"><table class="loci" id="loci-table"></table></div>
   </div>
-  <div class="card" id="locus"><h3>One array in every genome</h3><div class="dim">Click a row of the table to see the array at that place in each genome.</div></div>
 </div>
+<div class="chips" id="genes"></div>
+<div class="card" id="locus"><h3>One array in every genome</h3><div class="dim">Click a row of the list of arrays, or a gene above, to see the array at that place in each genome.</div></div>
 </div>
 
 <h2 id="measured">What was measured</h2>

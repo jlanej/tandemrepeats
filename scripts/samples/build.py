@@ -43,6 +43,7 @@ FAR = 32_000                      # a difference in length beyond this many base
 NOT_TIED, NOTHING = -32768, -32767
 SHORT_UNIT = 30                   # units up to this long are spelled out in the page
 SMOOTH = 3                        # a square of the map is coloured by itself and the squares within this many of it
+TURNED_GAP = 2_000_000            # turned pairs further apart than this on a chromosome are two stretches
 
 
 def box(grid, reach=None):
@@ -356,14 +357,38 @@ def main():
             packed[kind == 1] = NOTHING
             far = np.flatnonzero(has & (np.abs(delta) > FAR))
             alone = np.flatnonzero((z['partner'] < 0) & (unit >= 0))          # this genome's arrays that have no partner in T2T
+            # a pair whose array in this genome lies in a stretch that runs the other way there (an inversion): the detector read
+            # its other strand, and it does not read the two strands alike. Kept as one more bit beside the kind.
+            turn = np.zeros(n, np.int8)
+            turn[has] = z['turn'][partner[has]]
+            turned = has & (turn < 0)
+            stretches = []
+            for k, c in enumerate(chroms):
+                at = np.flatnonzero(turned[c['first']:c['first'] + c['count']]) + c['first']
+                if not len(at):
+                    continue
+                for part in np.split(at, np.flatnonzero(np.diff(t_start[at].astype(np.int64)) > TURNED_GAP) + 1):
+                    if len(part) >= 5:
+                        stretches.append([c['name'], int(t_start[part[0]]), int(t_start[part[-1]] + t_bp[part[-1]] - 1), int(len(part))])
             columns[f'd{gi}'] = ('i16', packed)
-            columns[f'k{gi}'] = ('u8', kind)
+            columns[f'k{gi}'] = ('u8', kind | (turned.astype(np.uint8) << 3))
             columns[f'far{gi}'] = ('i32', np.concatenate([far, delta[far]]).astype(np.int32))
             columns[f'x{gi}u'] = ('u32', root[unit[alone]].astype(np.uint32))
             columns[f'x{gi}b'] = ('u32', a['bp'][alone].astype(np.uint32))
             columns[f'x{gi}c'] = ('u8', np.where(rec_rank[alone] >= 0, rec_rank[alone], 255).astype(np.uint8))
             columns[f'x{gi}p'] = ('u32', np.maximum(pos[alone], 0).astype(np.uint32))
-            columns[f'x{gi}f'] = ('u8', (how[unit[alone]] | ((z['kind'][alone] == 1) << 2)).astype(np.uint8))
+            # what lone_check.py read in T2T-CHM13's sequence at the place of each such array: 0 not looked at, 1 the repeat is there
+            # about as long, 2 there and shorter, 3 hardly there
+            path = os.path.join(args.out, name + '.lone.npz')
+            read = np.load(path)['at_its_place'][alone].astype(np.int64) if os.path.exists(path) else np.zeros(len(alone), np.int64)
+            between = z['kind'][alone] == 1
+            columns[f'x{gi}f'] = ('u8', (how[unit[alone]] | (between << 2) | (read << 3)).astype(np.uint8))
+            entry['no_partner'] = {'between_ties': int(between.sum()), 'looked_at': int((read > 0).sum()), 'there_about_as_long': int((read == 1).sum()),
+                                   'there_shorter': int((read == 2).sum()), 'hardly_there': int((read == 3).sum()),
+                                   'bases_between_ties': int(a['bp'][alone][between].sum()), 'bases_hardly_there': int(a['bp'][alone][read == 3].sum()),
+                                   'by_length': [[lo, hi, int((between & (a['bp'][alone] >= lo) & (a['bp'][alone] < hi)).sum()),
+                                                  int(((read == 3) & (a['bp'][alone] >= lo) & (a['bp'][alone] < hi)).sum())]
+                                                 for lo, hi in ((0, 50), (50, 200), (200, 1000), (1000, 10_000), (10_000, 10 ** 9))]}
             columns[f'x{gi}m'] = ('u16', family[unit[alone]].astype(np.uint16))
             same_len = has & (delta == 0)
             kept[gi] = {'kind': kind, 'delta': delta, 'unit': unit, 'partner_of_own': z['partner'], 'bp': a['bp']}
@@ -402,6 +427,9 @@ def main():
                             'p95': round(float(np.percentile(off, 95)), 4), 'p99': round(float(np.percentile(off, 99)), 4)},
                     'pairs': int(has.sum()), 'pairs_that_differ_in_length': int((has & (delta != 0)).sum()),
                     'pairs_that_differ_by_a_unit': int((has & (np.abs(delta) >= t_period)).sum())}
+            entry['turned'] = {'pairs': int(turned.sum()), 'differ': int((turned & (delta != 0)).sum()), 'same_unit': int((turned & (kind == 2)).sum()),
+                               'pairs_the_same_way': int((has & ~turned).sum()), 'differ_the_same_way': int((has & ~turned & (delta != 0)).sum()),
+                               'same_unit_the_same_way': int((has & ~turned & (kind == 2)).sum()), 'stretches': stretches}
             entry['of_t2t'] = {
                 'not_tied': int((kind == 0).sum()), 'nothing_at_its_place': int((kind == 1).sum()), 'same_unit': int((kind == 2).sum()),
                 'unit_alike': int((kind == 3).sum()), 'read_another_way': int((kind == 4).sum()),
@@ -487,7 +515,7 @@ def main():
         'described': described, 'labels': labels,
         'columns': {name: kind for name, (kind, _) in columns.items()}, 'files': files,
         'floors': {e['name']: load(f'floor.{e["name"]}.json') for e in out_genomes if e['role'] == 'control' and load(f'floor.{e["name"]}.json')},
-        'placing': load('placing.json'), 'loci': load('loci.json'), 'lociCheck': load('loci_check.json'),
+        'placing': load('placing.json'), 'loci': load('loci.json'), 'lociCheck': load('loci_check.json'), 'loneCheck': load('lone_check.json'),
         'holdOut': load('hold_out.json'), 'own': load('own.json'), 'alleles': load('alleles.json'),
     }
     with open(os.path.join(data, 'meta.json'), 'w') as handle:

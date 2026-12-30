@@ -248,6 +248,83 @@ def new_units_section(meta):
     return out
 
 
+def no_partner_section(meta):
+    """Arrays of a genome with no array of T2T-CHM13 at their place, and what T2T-CHM13's own sequence holds there."""
+    rows, sample = [], None
+    people = [g for g in meta['genomes'] if g['role'] == 'genome' and g.get('no_partner')]
+    for g in meta['genomes']:
+        x = g.get('no_partner')
+        if g['role'] == 'stage' or not x:
+            continue
+        rows.append([g['label'] + (' (control)' if g['role'] == 'control' else ''), n(x['between_ties']), mb(x['bases_between_ties']), n(x['looked_at']) if x['looked_at'] else 'not read',
+                     f'{n(x["there_about_as_long"])} ({pc(x["there_about_as_long"], x["looked_at"])})' if x['looked_at'] else '',
+                     f'{n(x["there_shorter"])} ({pc(x["there_shorter"], x["looked_at"])})' if x['looked_at'] else '',
+                     f'{n(x["hardly_there"])} ({pc(x["hardly_there"], x["looked_at"])})' if x['looked_at'] else '', mb(x['bases_hardly_there']) if x['looked_at'] else ''])
+    if not rows:
+        return []
+    out = [('h', 'Arrays with no partner')]
+    out.append(('p', 'Between two ties, some arrays of a genome have no array of T2T-CHM13 at their place. That says what `tandem.py` reported, not yet what the sequence holds: '
+                'a repeat can be in T2T-CHM13 too and be reported there as part of another array, or a few copies short of what the program reports. So the sequence of '
+                'T2T-CHM13 was read at each such place with no detector: the longest stretch of exact copies of the array\'s unit, one after another, in any rotation and on '
+                'either strand, within 500 bases of the place, set beside the longest such stretch in the array itself. Arrays with a unit over 100 bases, or over 5,000 bases '
+                'long, cannot be read this way.'))
+    out.append(('table', ['haplotype', 'arrays with no partner, between ties', 'bases in them', 'read', 'T2T-CHM13 has the repeat there, about as long', 'there, shorter',
+                          'hardly there', 'bases in those'], rows))
+    check = meta.get('loneCheck') or {}
+    label = {g['name']: g['label'] for g in meta['genomes']}
+    said = []
+    for name, c in check.items():
+        k = (c.get('kinds') or {}).get('paired with an array of the same unit')
+        if name in label and k and k['looked_at']:
+            here, far = k['at_its_place'], k['a_million_bases_on']
+            said.append((label[name], k['looked_at'], here['three quarters or more'], far['three quarters or more']))
+    if said:
+        looked, here, far = sum(x[1] for x in said), sum(x[2] for x in said), sum(x[3] for x in said)
+        out.append(('p', f'What the reading is worth: for {n(looked)} paired arrays with the same unit, drawn from the same genomes, it finds the repeat at the place, about as long, '
+                    f'in {pc(here, looked)}; a million bases further on, where nothing says the repeat should be, in {pc(far, looked)}. '
+                    '"About as long" is three quarters or more of the array\'s own stretch, "hardly there" under a quarter.'))
+    if people:
+        hardly, looked = sum(g['no_partner']['hardly_there'] for g in people), sum(g['no_partner']['looked_at'] for g in people)
+        there = sum(g['no_partner']['there_about_as_long'] for g in people)
+        if looked:
+            sizes = {}
+            for g in people:
+                for lo, hi, _, c in g['no_partner']['by_length']:
+                    sizes[(lo, hi)] = sizes.get((lo, hi), 0) + c
+            names = {(0, 50): 'under 50 bases', (50, 200): '50 to 199', (200, 1000): '200 to 999', (1000, 10_000): '1,000 to 9,999', (10_000, 10 ** 9): '10,000 and over'}
+            out.append(('p', f'So an array with no partner is mostly not a repeat that T2T-CHM13 lacks: in {pc(there, looked)} of those read, T2T-CHM13\'s sequence holds the repeat about as '
+                        f'long, and the two readings cut the place into arrays differently or one reports it and the other does not. In {pc(hardly, looked)}, '
+                        f'{n(hardly / len(people))} arrays a haplotype, T2T-CHM13 hardly has the repeat: by length of the array, '
+                        + '; '.join(f'{names[k]}, {n(v)}' for k, v in sizes.items() if v) + ' (all haplotypes together). The third colour of the page shows these.'))
+    return out
+
+
+def turned_section(meta):
+    """Stretches that run the other way in a genome: found from the order of the ties alone, and read on the other strand."""
+    rows, total, differ, same_way, differ_same_way = [], 0, 0, 0, 0
+    for g in meta['genomes']:
+        t = g.get('turned')
+        if g['role'] != 'genome' or not t:
+            continue
+        total += t['pairs']
+        differ += t['differ']
+        same_way += t['pairs_the_same_way']
+        differ_same_way += t['differ_the_same_way']
+        longest = sorted(t['stretches'], key=lambda x: -(x[2] - x[1]))[:4]
+        rows.append([g['label'], n(len(t['stretches'])), n(t['pairs']), pc(t['differ'], t['pairs']), pc(t['differ_the_same_way'], t['pairs_the_same_way']),
+                     '; '.join(f'{c} {a / 1e6:.2f} to {b / 1e6:.2f} Mb' for c, a, b, _ in longest)])
+    if not rows:
+        return []
+    out = [('h', 'Stretches that run the other way')]
+    out.append(('p', 'Where a run of ties keeps T2T-CHM13\'s order backwards, that stretch of the genome is turned round against T2T-CHM13: an inversion, found here from the '
+                'order of the arrays alone. Every record was turned to T2T-CHM13\'s strand as a whole before it was read, so inside such a stretch `tandem.py` read the '
+                f'other strand, which it does not read alike. Over all haplotypes, {pc(differ, total)} of the {n(total)} pairs in such stretches differ in length, against '
+                f'{pc(differ_same_way, same_way)} of the pairs elsewhere: part of that excess is the reading\'s own. The page leaves those arrays out of its list of arrays '
+                'unless asked, and marks them where it shows one.'))
+    out.append(('table', ['haplotype', 'stretches turned round', 'pairs in them', 'of those, differ in length', 'elsewhere', 'the longest'], rows))
+    return out
+
+
 def pairing_section(meta):
     out = [('h', 'How far the pairing holds')]
     loci, check, floors = meta.get('loci') or {}, meta.get('lociCheck') or {}, meta.get('floors') or {}
@@ -342,6 +419,8 @@ def sections(meta):
     blocks += shared_section(meta)
     blocks += differs_section(meta)
     blocks += new_units_section(meta)
+    blocks += no_partner_section(meta)
+    blocks += turned_section(meta)
     blocks += pairing_section(meta)
     blocks += placing_section(meta)
     return blocks

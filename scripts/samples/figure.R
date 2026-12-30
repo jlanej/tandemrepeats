@@ -71,7 +71,7 @@ cell_t <- sum_by(tcell, t_bp, ncell)
 per <- vector("list", G)
 for (g in seq_len(G)[-1]) {
   d <- column(paste0("d", g - 1))
-  k <- column(paste0("k", g - 1))
+  k <- bitwAnd(column(paste0("k", g - 1)), 7L)      # the kind; one more bit says the partner lies in a stretch turned round
   far <- column(paste0("far", g - 1))
   delta <- as.numeric(d)
   if (length(far)) {

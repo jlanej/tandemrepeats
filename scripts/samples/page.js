@@ -11,7 +11,7 @@ const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const pct = (a, b, digits = 1) => (b ? (100 * a / b).toFixed(digits) + '%' : 'no count');
 const bases = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : n >= 1e7 ? 1 : 2) + ' Mb' : n >= 1e4 ? (n / 1e3).toFixed(0) + ' kb' : fmt(n) + ' bases');
 
-let META, G, N, CX, CY, NCELL, NBIN, NFAM, COL, A, PEOPLE;
+let META, G, N, CX, CY, NCELL, NBIN, NFAM, COL, A, PEOPLE, FLOOR;
 const D = {};
 const S = { focus: 0, measure: 'amount', fam: -1, cells: null, cellBox: null, bin: null, locus: -1, numbers: false, sort: 'share', signs: true };
 const MEASURES = {
@@ -30,6 +30,8 @@ async function column(name) {
 }
 
 function prepare() {
+  FLOOR = META.genomes.findIndex((g) => g.role === 'control' && g.floor === 'yes');
+  if (FLOOR < 0) FLOOR = META.genomes.findIndex((g) => g.role === 'control');
   PEOPLE = META.genomes.map((g, i) => i).filter((i) => META.genomes[i].role === 'genome');
   if (!PEOPLE.length) PEOPLE = META.genomes.map((g, i) => i).slice(1);
   N = META.n; G = META.genomes.length; CX = META.cellsX; CY = META.cellsY; NCELL = CX * CY; NBIN = META.nBins; NFAM = META.families.length;
@@ -531,22 +533,29 @@ function drawFamilies() {
 function drawTiles() {
   const box = $('#tiles'), a = A.all;
   box.textContent = '';
-  const tile = (value, label) => { const t = el('div', 'card tile'); t.append(el('div', 'value', value), el('div', 'label', label)); box.append(t); };
+  // each number of a genome has beside it the same number for the control that is the same genome: what is not biology
+  const tile = (value, label, floor) => {
+    const t = el('div', 'card tile');
+    t.append(el('div', 'value', value), el('div', 'label', label));
+    if (floor) { const f = el('div', 'label', floor); f.style.marginTop = '3px'; t.append(f); }
+    box.append(t);
+  };
   const chosen = S.fam >= 0 || S.cells || S.bin;
+  const c = FLOOR > 0 && FLOOR !== S.focus ? a.per[FLOOR] : null, cn = c ? META.genomes[FLOOR].label : '', ct = c ? a.nT[0] - c.untied[0] : 0;
   tile(fmt(a.nT[0]), `arrays of T2T-CHM13${chosen ? ' among those chosen' : ''}, ${bases(a.sumT[0])}`);
   if (S.focus === 0) {
     tile(pct(A.everyPaired, A.autosomal), `of those on chromosomes 1 to 22 have an array at the same place in all ${PEOPLE.length} other genomes`);
     tile(pct(A.everySame, A.autosomal), 'of those have one of the very same length in all of them');
     let x = 0, d = 0, p = 0;
     for (const g of PEOPLE) { x += a.per[g].extras[0]; d += a.per[g].differ[0]; p += a.per[g].paired[0]; }
-    tile(pct(d, p), 'of pairs of arrays, one in T2T-CHM13 and one in another genome, differ in length');
-    tile(fmt(x / PEOPLE.length), 'arrays a genome, on average, that T2T-CHM13 has no array for');
+    tile(pct(d, p), 'of pairs of arrays, one in T2T-CHM13 and one in another genome, differ in length', c ? `${cn}: ${pct(c.differ[0], c.paired[0])}` : '');
+    tile(fmt(x / PEOPLE.length), 'arrays a genome, on average, that T2T-CHM13 has no array for', c ? `${cn}: ${fmt(c.extras[0])}` : '');
   } else {
     const p = a.per[S.focus], name = META.genomes[S.focus].label, tied = a.nT[0] - p.untied[0];
-    tile(pct(p.paired[0], tied), `have an array at the same place in ${name}`);
-    tile(pct(p.same[0], tied), 'have one with the very same unit');
-    tile(pct(p.paired[0] - p.differ[0], tied), 'have one of the very same length');
-    tile(fmt(p.extras[0]), `arrays of ${name} that T2T-CHM13 has no array for, ${bases(p.xsum[0])}`);
+    tile(pct(p.paired[0], tied), `have an array at the same place in ${name}`, c ? `${cn}: ${pct(c.paired[0], ct)}` : '');
+    tile(pct(p.same[0], tied), 'have one with the very same unit', c ? `${cn}: ${pct(c.same[0], ct)}` : '');
+    tile(pct(p.paired[0] - p.differ[0], tied), 'have one of the very same length', c ? `${cn}: ${pct(c.paired[0] - c.differ[0], ct)}` : '');
+    tile(fmt(p.extras[0]), `arrays of ${name} that T2T-CHM13 has no array for, ${bases(p.xsum[0])}`, c ? `${cn}: ${fmt(c.extras[0])}` : '');
   }
 }
 

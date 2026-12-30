@@ -206,68 +206,77 @@ def main():
     say(f'the stage: {n_map:,} units')
 
     # ------------------------------------------------------------ the arrays, and their units by name
-    tables = []
-    names = {}
+    if args.own or args.hold_out:
+        names = {}
+        with multiprocessing.Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
+            col, rows = read_table(genomes[0][1])
+            canonical_all([r[col['consensus']] for r in rows if not set(r[col['consensus']]) - set('ACGT')], names, pool)
+        say(f'{genomes[0][0]}: {len(rows):,} arrays read')
+        if args.own:
+            own_test(stage, (genomes[0][0], col, rows), names, args, say)
+        else:
+            hold_out_test(stage, (genomes[0][0], col, rows), names, args, say, took)
+        return
+
+    # One table is held at a time: of each genome only its numbers and each array's unit by name are kept.
+    kept = []
+    wanted, seen = [], set()
     clock = time.time()
     with multiprocessing.Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
         for name, path in genomes:
             col, rows = read_table(path)
+            names = {}
             canonical_all([r[col['consensus']] for r in rows if not set(r[col['consensus']]) - set('ACGT')], names, pool)
-            tables.append((name, col, rows))
+            records, rec_of, rec = [], {}, np.empty(len(rows), np.int32)
+            units = []
+            for i, r in enumerate(rows):
+                if r[0] not in rec_of:
+                    rec_of[r[0]] = len(records)
+                    records.append(r[0])
+                rec[i] = rec_of[r[0]]
+                u = names.get(r[col['consensus']])
+                units.append(u)
+                if u is not None and u not in stage.index and u not in seen:
+                    seen.add(u)
+                    wanted.append(u)
+            numbers = dict(
+                records=np.array(records), rec=rec,
+                start=np.array([int(r[col['start']]) for r in rows], np.int64), end=np.array([int(r[col['end']]) for r in rows], np.int64),
+                bp=np.array([int(r[col['bp']]) for r in rows], np.int64), period=np.array([int(r[col['period']]) for r in rows], np.int32),
+                copies=np.array([float(r[col['copies']]) for r in rows], np.float32),
+                identity=np.array([float(r[col['identity']]) for r in rows], np.float32),
+                score=np.array([int(r[col['score']]) for r in rows], np.int64), sharp=np.array([r[col['bounds']] == 'sharp' for r in rows], bool),
+                n_units=np.array([int(r[col['units']]) for r in rows], np.int32), kinds=np.array([int(r[col['kinds']]) for r in rows], np.int32))
+            kept.append((name, units, numbers))
             say(f'{name}: {len(rows):,} arrays read')
+            del rows, names
     took['reading the tables'] = time.time() - clock
-
-    if args.own:
-        own_test(stage, tables[0], names, args, say)
-        return
-    if args.hold_out:
-        hold_out_test(stage, tables[0], names, args, say, took)
-        return
 
     # ------------------------------------------------------------ the units the map does not have, placed once
     new_path = os.path.join(args.out, 'units.new.tsv')
-    wanted, seen = [], set()
-    for name, col, rows in tables:
-        for r in rows:
-            u = names.get(r[col['consensus']])
-            if u is not None and u not in stage.index and u not in seen:
-                seen.add(u)
-                wanted.append(u)
     say(f'{len(wanted):,} distinct units that the map does not have')
     new = place_new(stage, wanted, new_path, n_map, say, took)
     number = {seq: int(row['unit']) for seq, row in new.items()}
     how = {seq: row['placed'] for seq, row in new.items()}
 
     summary = {'units_on_the_map': n_map, 'linked': stage.linked, 'genomes': []}
-    for name, col, rows in tables:
-        unit = np.full(len(rows), -1, np.int32)
+    for name, units, numbers in kept:
+        unit = np.full(len(units), -1, np.int32)
         counts = {'same': 0, 'alike': 0, 'none': 0}
         bases = {'same': 0, 'alike': 0, 'none': 0}
-        records, rec_of, rec = [], {}, np.empty(len(rows), np.int32)
-        for i, r in enumerate(rows):
-            if r[0] not in rec_of:
-                rec_of[r[0]] = len(records)
-                records.append(r[0])
-            rec[i] = rec_of[r[0]]
-            u = names.get(r[col['consensus']])
+        bp = numbers['bp']
+        for i, u in enumerate(units):
             if u is None:
                 continue
             at = stage.index.get(u)
             kind = 'same' if at is not None else how[u]
             unit[i] = at if at is not None else number[u]
             counts[kind] += 1
-            bases[kind] += int(r[col['bp']])
-        np.savez(os.path.join(args.out, name + '.arrays.npz'), records=np.array(records), rec=rec,
-                 start=np.array([int(r[col['start']]) for r in rows], np.int64), end=np.array([int(r[col['end']]) for r in rows], np.int64),
-                 bp=np.array([int(r[col['bp']]) for r in rows], np.int64), period=np.array([int(r[col['period']]) for r in rows], np.int32),
-                 copies=np.array([float(r[col['copies']]) for r in rows], np.float32),
-                 identity=np.array([float(r[col['identity']]) for r in rows], np.float32),
-                 score=np.array([int(r[col['score']]) for r in rows], np.int64), sharp=np.array([r[col['bounds']] == 'sharp' for r in rows], bool),
-                 n_units=np.array([int(r[col['units']]) for r in rows], np.int32), kinds=np.array([int(r[col['kinds']]) for r in rows], np.int32),
-                 unit=unit)
+            bases[kind] += int(bp[i])
+        np.savez(os.path.join(args.out, name + '.arrays.npz'), unit=unit, **numbers)
         mine = unit[unit >= 0]
         summary['genomes'].append({
-            'name': name, 'arrays': len(rows), 'left_out': int((unit < 0).sum()), 'records_with_arrays': len(records),
+            'name': name, 'arrays': len(units), 'left_out': int((unit < 0).sum()), 'records_with_arrays': len(numbers['records']),
             'arrays_placed': counts, 'bases_placed': bases, 'distinct_units': int(len(np.unique(mine))),
             'distinct_units_not_on_the_map': int(len(np.unique(mine[mine >= n_map])))})
         say(f'{name}: {counts["same"]:,} arrays with the same unit as the map, {counts["alike"]:,} alike to one, {counts["none"]:,} with no relative; '

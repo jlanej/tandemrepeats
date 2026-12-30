@@ -40,8 +40,9 @@ def lede(meta):
     people = [g for g in meta['genomes'] if g['role'] == 'genome']
     persons = sorted({g['person'] for g in people})
     controls = [g for g in meta['genomes'] if g['role'] == 'control']
-    text = (f'T2T-CHM13 and {n(len(people))} more haplotype{"" if len(people) == 1 else "s"} of {n(len(persons))} '
-            f'{"person" if len(persons) == 1 else "people"} on one map: the map of the tandem repeats of T2T-CHM13, which is not laid out again. '
+    who = (f'T2T-CHM13 and {n(len(people))} more haplotype{"" if len(people) == 1 else "s"} of {n(len(persons))} {"person" if len(persons) == 1 else "people"}'
+           if people else 'T2T-CHM13, and so far only its controls,')
+    text = (f'{who} on one map: the map of the tandem repeats of T2T-CHM13, which is not laid out again. '
             'Every array of every genome is put on the mark of its unit, or beside the most alike unit if the map lacks it, '
             'and is paired with the array at the same place in T2T-CHM13. '
             'Grey is what a genome shares with T2T-CHM13 and colour is where it differs')

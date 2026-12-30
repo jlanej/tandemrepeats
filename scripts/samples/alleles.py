@@ -92,7 +92,9 @@ def main():
     def say(text):
         print(f'[{time.time() - started:6.1f} s] {text}', file=sys.stderr, flush=True)
 
-    genomes = read_genomes(args.genomes)
+    listed = read_genomes(args.genomes)
+    genomes = [g for g in listed if os.path.exists(os.path.join(args.out, g['name'] + '.arrays.npz'))
+               and (g is listed[0] or os.path.exists(os.path.join(args.out, g['name'] + '.loci.npz')))]
     fasta = dict(f.split('=', 1) for f in args.fasta)
     if args.assemblies:
         for g in genomes:

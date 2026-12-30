@@ -211,6 +211,12 @@ def main():
         print(f'[{time.time() - started:6.1f} s] {text}', file=sys.stderr, flush=True)
 
     genomes = read_genomes(args.genomes)
+    there = [g for g in genomes if os.path.exists(os.path.join(args.out, g['name'] + '.arrays.npz'))
+             and (g is genomes[0] or os.path.exists(os.path.join(args.out, g['name'] + '.loci.npz')))]
+    for g in genomes:
+        if g not in there:
+            print(f'{g["name"]}: not placed and paired yet; left out of the page', file=sys.stderr)
+    genomes = there
     sizes = {}
     with open(args.sizes) as handle:
         for line in handle:

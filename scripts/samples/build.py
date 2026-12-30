@@ -181,7 +181,7 @@ def drawing(ux, uy, seqs, cell_y0, cells_y):
         out.append(f'<rect x="{x}" y="{top - 8}" width="{wd}" height="16" rx="3" style="fill:{"var(--ink)" if tied else "var(--same)"}"/>')
         out.append(text(x + wd / 2, top - 16, unit, 'soft', 'middle'))
     out.append(text(8, low + 58, '4  a unit that one array of each genome has ties the two (black); the arrays between two ties are paired in order'))
-    out.append(text(8, low + 76, '5  a pair is the same length (grey), longer (red) or shorter (blue) than in T2T-CHM13; a ring: no array at that place; a dashed box: an array T2T-CHM13 lacks'))
+    out.append(text(8, low + 76, '5  a pair is the same length (grey), longer (red) or shorter (blue) than in T2T-CHM13; a ring: no array at that place; a dashed box: an array with no partner in T2T-CHM13'))
     out.append(text(8, low + 94, '6  the same genome read twice, cut up and turned over, says how much of that is not biology'))
     # the map, from the real places of a few thousand units
     mx, my, mw = 760, 46, 400
@@ -203,9 +203,9 @@ def drawing(ux, uy, seqs, cell_y0, cells_y):
     out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="5" style="fill:var(--ink);stroke:var(--surface);stroke-width:2"/>')
     cx2, cy2 = bx, by + 30
     out.append(f'<rect x="{cx2}" y="{cy2}" width="16" height="16" rx="3" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 2"/>')
-    out.append(text(cx2 + 24, cy2 + 12, 'a unit the map lacks: beside the most alike'))
-    out.append(text(cx2 + 24, cy2 + 27, 'one, if four bases in five match (a ring);'))
-    out.append(text(cx2 + 24, cy2 + 42, 'if none does: "no relative"'))
+    out.append(text(cx2 + 32, cy2 + 12, 'a unit the map lacks: beside the most alike'))
+    out.append(text(cx2 + 32, cy2 + 27, 'one, if four bases in five match (a ring);'))
+    out.append(text(cx2 + 32, cy2 + 42, 'if none does: "no relative"'))
     qx, qy = px - 44, py - 30
     out.append(f'<path d="M{cx2 + 8},{cy2 + 16} C{cx2 + 8},{qy - 30:.0f} {qx - 70:.0f},{qy:.0f} {qx - 7:.1f},{qy:.1f}" style="fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 2"/>')
     out.append(f'<circle cx="{qx:.1f}" cy="{qy:.1f}" r="5" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.5"/>')
@@ -505,12 +505,14 @@ def main():
         with open(os.path.join(data, name + '.bin'), 'wb') as handle:
             handle.write(packed)
         files[name] = len(packed)
-    # the grey of "the same": what the control named for it in the table differs by (99 squares in 100 of the map differ by less)
+    # the grey of "the same": what the controls named for it in the table differ by from T2T-CHM13 (95 squares in 100 of the map differ
+    # by less); with several, the widest of them, so that a difference shown is beyond what any of them shows
     controls = [e for e in out_genomes if e.get('role') == 'control' and 'measured_floor' in e]
     setting = [e for e in controls if e.get('floor') == 'yes'] or controls
-    amount_floor = {view: round(max(0.01, min(e['measured_floor'][view]['p95'] for e in setting)), 4) if setting else 0.01 for view in ('cell', 'bin', 'fam')}
+    amount_floor = {view: round(max(0.01, max(e['measured_floor'][view]['p95'] for e in setting)), 4) if setting else 0.01 for view in ('cell', 'bin', 'fam')}
+    names = ' and '.join(e['label'] for e in setting)
     shown = {'amountFloor': amount_floor, 'smooth': SMOOTH, 'allelesFloor': 0.0,
-             'floorNote': {'amount': f'grey: as near as {setting[0]["label"]} is to T2T-CHM13 in 95 squares of 100' if setting else 'grey: within 1 in 100',
+             'floorNote': {'amount': f'grey: as near to T2T-CHM13 as {names} {"are" if len(setting) > 1 else "is"} in 95 squares of 100' if setting else 'grey: within 1 in 100',
                            'alleles': 'grey: none', 'only': 'grey: none'},
              'controls': [{'label': e['label'], 'differ': e['measured_floor']['pairs_that_differ_in_length'] / max(1, e['measured_floor']['pairs'])} for e in controls]}
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},

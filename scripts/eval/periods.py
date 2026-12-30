@@ -16,12 +16,26 @@ the array have by chance. A plain repeat has one step, at its unit. An array
 whose units come in sets has a step at the unit and a higher one at the set.
 
 For an array the table gets, beside the unit tandem.py reported, the share
-at that unit, the steps, and the last step (the length at which the array
-repeats best, short of a multiple). The unit and the last step are "the
-same" within 3%; else the last step is longer (the units come in sets), or
-shorter with the unit a whole number of it (the unit is itself a set that
-repeats no better than its part), or shorter otherwise, of which nothing is
-said: copies that differ in length have no one distance between them.
+at that unit's own length, the steps, and the last step (the length at which
+the array repeats best, short of a multiple). The unit and the last step are
+"the same" within 3%, and 2 bases at the least; else the last step is longer
+(the units come in sets), or shorter with the unit a whole number of it (the
+unit is itself a set that beats its part by less than a step, if at all), or
+shorter otherwise, of which nothing is said: copies that differ in length
+have no one distance between them.
+
+The unit is given two more allowances, and the tables show both. A unit's
+length is not always the commonest distance between its copies, so what a
+longer or shorter length is compared with is the best share at the unit's
+length or one base either side of it (for a unit under 20 bases, its own
+length alone): the column share_within_one_base. And where a length within
+5% of the unit has a share 10 points above that, the unit is a few bases
+off: that length stands in for the unit in the class and in the comparison,
+and the columns length_beside and share_beside name it. periods.json counts
+what the allowances are worth: "same_by" (how the last step meets the unit),
+"stand_in" (the windows judged by another length), "part_by" (which of the
+unit and a shorter last step has the higher share) and "unit_alone" (the
+classes with the share at the unit's own length and no stand-in).
 
 Three other ways of reading the longer length are set beside it where the
 answer is known (--planted): the nearest place the same word of K bases
@@ -79,7 +93,12 @@ def shares(code, reach):
 
 
 def at(share, length):
-    """The share at a length, or at the best of its nearest neighbours: a unit's length is not always the commonest distance."""
+    """The best share at a length or one base either side of it; for a length under 20, the share at that length alone.
+
+    A unit's length is not always the commonest distance between its copies.
+    What this returns is not "the share at the length": wherever it is
+    printed, the words have to say that the neighbours count.
+    """
     lo, hi = max(1, length - 1), min(len(share) - 1, length + 1)
     if length < 20:
         lo = hi = min(length, len(share) - 1)
@@ -376,15 +395,17 @@ def windows(start, end):
     return list(zip(edges[:-1].tolist(), edges[1:].tolist()))
 
 
-def judge(st, own, period):
+def judge(st, period):
     """How the unit tandem.py reported stands to the steps of a window: (class, last step, its share).
 
-    same     the unit is the last step, within 3%
+    same     the unit is the last step, within 3% and 2 bases at the least
     longer   the last step is longer: the window repeats better at a length the unit is a part of
-    part     the last step is shorter and the unit is a whole number of it: the unit is a set that repeats no better than its part
+    part     the last step is shorter and the unit is a whole number of it: the unit is a set that beats its part by less
+             than a step (3 points), if at all
     apart    the last step is shorter and the unit is no multiple of it. Copies that differ in length have no one
              distance between them, so the unit of such an array does not show as a step: nothing is said of it
-    no step  no length has a share 3 points above what two bases of the window have by chance: nothing is said either
+    no step  no length beats every shorter one by 3 points and stands 10 points above what two bases of the window have
+             by chance: nothing is said either
     """
     if not st:
         return 'no step', 0, 0.0
@@ -413,14 +434,15 @@ def _read_arrays(job):
         for a, b in windows(start, end):
             piece = np.asarray(code[a:b])
             st, share = read(piece, period)
-            own = at(share, period) if period < len(share) else 0.0
+            alone = float(share[period]) if period < len(share) else 0.0      # at the unit's own length
+            own = at(share, period) if period < len(share) else 0.0           # or one base either side of it
             beside, beside_share = nearby(share, period) if period < len(share) else (0, 0.0)
             # a unit whose length is a few bases off shows nothing at its own length and a clear share beside it
             off = beside_share >= own + OFF
-            unit = beside if off else period
-            kind, last, value = judge(st, beside_share if off else own, unit)
+            kind, last, value = judge(st, beside if off else period)
             word, _, _ = nearest_word(piece)
-            parts.append((a, b, own, kind, last, value, word, st, beside if off else 0, beside_share if off else 0.0))
+            parts.append((a, b, own, kind, last, value, word, st, beside if off else 0, beside_share if off else 0.0, alone,
+                          judge(st, period)[0]))
         out.append((k, parts))
     return name, out
 
@@ -456,18 +478,35 @@ def run_genome(args):
                 found[k] = parts
     kinds = ('same', 'longer', 'part', 'apart', 'no step')
     summary = {'arrays': len(found), 'windows': 0, 'bases': 0, 'step': STEP, 'off': OFF, 'pool': POOL, 'classes': {k: 0 for k in kinds},
-               'off_bases': 0, 'off_windows': 0, 'gain': {}, 'by_unit': {}, 'seconds': 0}
+               'off_bases': 0, 'off_windows': 0, 'gain': {}, 'by_unit': {}, 'seconds': 0,
+               # how the last step meets the unit in the windows of the class "same"
+               'same_by': {'to the base': 0, 'one or two bases off': 0, 'further off, within 3%': 0, 'by a stand-in': 0},
+               # the windows judged by a length that stands in for the unit, by the class they got
+               'stand_in': {k: 0 for k in kinds},
+               # the windows of the class "part" by which of the two has the higher share: a unit can be ahead of the last step and be no step
+               'part_by': {'the last step has the higher share, or the same': 0, 'the unit has the higher share': 0},
+               # the same classes and gains with the share at the unit's own length alone and no stand-in
+               'unit_alone': {'classes': {k: 0 for k in kinds}, 'gain': {}}}
     gains = ((0.03, 0.05), (0.05, 0.10), (0.10, 0.20), (0.20, 2.0))
+
+    def gain_key(gain):
+        if gain < 0.03:
+            return 'under 0.03'
+        lo, hi = next((lo, hi) for lo, hi in gains if lo <= gain < hi)
+        return f'{lo:.2f} to {hi:.2f}' if hi < 2 else f'{lo:.2f} and over'
+
     units = (('1 to 6', 1, 6), ('7 to 99', 7, 99), ('100 to 2,000', 100, 10**9))
     with open(os.path.join(args.work, args.out + '.tsv'), 'w') as handle, open(os.path.join(args.work, args.out + '.windows.tsv'), 'w') as wh:
-        handle.write('name\tstart\tend\tbp\tperiod\tidentity\tbounds\twindows\tshare_at_period\t' + '\t'.join('bp_' + k.replace(' ', '_') for k in kinds)
+        handle.write('name\tstart\tend\tbp\tperiod\tidentity\tbounds\twindows\tshare_at_period\tshare_within_one_base\t'
+                     + '\t'.join('bp_' + k.replace(' ', '_') for k in kinds)
                      + '\tbp_unit_off\tcommonest_last_step\tbp_with_it\tshare_at_it\tnearest_word\tnotes\n')
-        wh.write('name\tstart\tend\tarray_start\tperiod\tshare_at_period\tlength_beside\tshare_beside\tclass\tlast_step\tshare_at_last_step\t'
-                 'nearest_word\tsteps\n')
+        wh.write('name\tstart\tend\tarray_start\tperiod\tshare_at_period\tshare_within_one_base\tlength_beside\tshare_beside\tclass\tlast_step\t'
+                 'share_at_last_step\tnearest_word\tsteps\n')
         for k in sorted(found):
             parts = found[k]
             size = sum(b - a for a, b, *_ in parts)
             own = sum((b - a) * o for a, b, o, *_ in parts) / size
+            alone = sum((p[1] - p[0]) * p[10] for p in parts) / size
             by = {kind: sum(b - a for a, b, o, kd, *_ in parts if kd == kind) for kind in kinds}
             off = sum(p[1] - p[0] for p in parts if p[8])
             # the last step most bases have, steps within 3% of each other counted as one
@@ -483,13 +522,13 @@ def run_genome(args):
             words = sorted((p[6], p[1] - p[0]) for p in parts)
             word = max(set(w for w, _ in words), key=lambda w: sum(sz for ww, sz in words if ww == w))
             handle.write(f"{table['name'][k]}\t{table['start'][k] + 1}\t{table['end'][k]}\t{bp[k]}\t{table['period'][k]}\t{table['identity'][k]}\t"
-                         f"{'sharp' if table['sharp'][k] else 'loose'}\t{len(parts)}\t{own:.4f}\t" + '\t'.join(str(by[kind]) for kind in kinds)
+                         f"{'sharp' if table['sharp'][k] else 'loose'}\t{len(parts)}\t{alone:.4f}\t{own:.4f}\t" + '\t'.join(str(by[kind]) for kind in kinds)
                          + f"\t{off}\t{top[0]}\t{top[1]}\t{top[2] / max(1, top[1]):.4f}\t{word}\t{table['notes'][k]}\n")
             period = int(table['period'][k])
             name_ = next(n for n, lo, hi in units if lo <= period <= hi)
-            for a, b, o, kind, last, value, w, st, beside, beside_share in parts:
-                wh.write(f"{table['name'][k]}\t{a + 1}\t{b}\t{table['start'][k] + 1}\t{period}\t{o:.4f}\t{beside}\t{beside_share:.4f}\t{kind}\t"
-                         f"{last}\t{value:.4f}\t{w}\t{';'.join(f'{x}:{y:.3f}' for x, y in st)}\n")
+            for a, b, o, kind, last, value, w, st, beside, beside_share, alone, kind_alone in parts:
+                wh.write(f"{table['name'][k]}\t{a + 1}\t{b}\t{table['start'][k] + 1}\t{period}\t{alone:.4f}\t{o:.4f}\t{beside}\t{beside_share:.4f}\t"
+                         f"{kind}\t{last}\t{value:.4f}\t{w}\t{';'.join(f'{x}:{y:.3f}' for x, y in st)}\n")
                 size_ = b - a
                 summary['windows'] += 1
                 summary['bases'] += size_
@@ -497,19 +536,28 @@ def run_genome(args):
                 if beside:
                     summary['off_bases'] += size_
                     summary['off_windows'] += 1
+                    summary['stand_in'][kind] += size_
+                if kind == 'same':
+                    apart_by = abs(last - period)
+                    how = ('by a stand-in' if beside else 'to the base' if apart_by == 0 else 'one or two bases off' if apart_by <= 2
+                           else 'further off, within 3%')
+                    summary['same_by'][how] += size_
+                reach = 'last step of 2,000 or under' if last <= 2000 else 'last step over 2,000'
+                if kind == 'part':
+                    ahead = value >= (beside_share if beside else o)
+                    summary['part_by']['the last step has the higher share, or the same' if ahead else 'the unit has the higher share'] += size_
                 if kind in ('longer', 'part'):
-                    gain = value - (beside_share if beside else o)
-                    reach = 'last step of 2,000 or under' if last <= 2000 else 'last step over 2,000'
-                    for lo, hi in gains:
-                        if lo <= gain < hi:
-                            key = f'{lo:.2f} to {hi:.2f}' if hi < 2 else f'{lo:.2f} and over'
-                            summary['gain'].setdefault(kind, {}).setdefault(key, {}).setdefault(reach, 0)
-                            summary['gain'][kind][key][reach] += size_
-                            summary['by_unit'].setdefault(kind, {}).setdefault(name_, {}).setdefault(key, 0)
-                            summary['by_unit'][kind][name_][key] += size_
-                    if gain < 0.03:
-                        summary['gain'].setdefault(kind, {}).setdefault('under 0.03', {}).setdefault(reach, 0)
-                        summary['gain'][kind]['under 0.03'][reach] += size_
+                    key = gain_key(value - (beside_share if beside else o))
+                    summary['gain'].setdefault(kind, {}).setdefault(key, {}).setdefault(reach, 0)
+                    summary['gain'][kind][key][reach] += size_
+                    if key != 'under 0.03':
+                        summary['by_unit'].setdefault(kind, {}).setdefault(name_, {}).setdefault(key, 0)
+                        summary['by_unit'][kind][name_][key] += size_
+                summary['unit_alone']['classes'][kind_alone] += size_
+                if kind_alone in ('longer', 'part'):
+                    key = gain_key(value - alone)
+                    summary['unit_alone']['gain'].setdefault(kind_alone, {}).setdefault(key, {}).setdefault(reach, 0)
+                    summary['unit_alone']['gain'][kind_alone][key][reach] += size_
     block = [k for k in found if 'long:' in table['notes'][k]]
     summary['from_a_block'] = {'arrays': len(block), 'bases': int(sum(bp[k] for k in block)),
                                'classes': {kind: int(sum(b - a for k in block for a, b, o, kd, *_ in found[k] if kd == kind)) for kind in kinds},

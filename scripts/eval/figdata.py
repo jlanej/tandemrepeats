@@ -42,6 +42,44 @@ def table(path):
         return list(csv.DictReader(handle, delimiter='\t'))
 
 
+def equal(code, a, b, length):
+    """[bases of a .. b that equal the base `length` further on, bases compared], both inside a .. b: a plain count at that length alone."""
+    x, y = np.asarray(code[a:b - length]), np.asarray(code[a + length:b])
+    return [int(((x == y) & (x < 4)).sum()), max(0, b - a - length)]
+
+
+def beside_trf_unit(work, fasta, fai, tracks, runs):
+    """For runs only Tandem Repeats Finder has: the bases equal to the base one of its units before, and one base short of and past that.
+
+    As gaps.py counts it, each base takes the unit of the record with the
+    highest score there. Returns one (shorter by a base, at the unit, longer
+    by a base) for each run, in the order given.
+    """
+    out = {}
+    by = {}
+    for i, r in enumerate(runs):
+        by.setdefault(r['name'], []).append(i)
+    for name, mine in by.items():
+        code = C.chrom_codes(work, fasta, fai, name)
+        records = sorted(C.read_track(tracks, 'trf', name), key=lambda x: int(x['score']))      # the record with the highest score stands
+        records = [(int(x['start']), int(x['end']), int(x['period'])) for x in records]
+        for i in mine:
+            a, b = int(runs[i]['start']) - 1, int(runs[i]['end'])
+            unit = np.zeros(b - a, np.int64)
+            for s_, e_, p_ in records:
+                if e_ > a and s_ < b:
+                    unit[max(0, s_ - a):max(0, e_ - a)] = p_
+            at = np.arange(a, b)
+            here = np.asarray(code[a:b])
+            got = []
+            for shift in (-1, 0, 1):
+                back = at - (unit + shift)
+                ok = (back >= 0) & (unit > 0) & (unit + shift >= 1)
+                got.append(int((here[ok] == np.asarray(code[back[ok]])).sum()))
+            out[i] = got
+    return [out[i] for i in range(len(runs))]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('fasta')
@@ -96,6 +134,23 @@ def main():
                                      'strict_bases': sum(int(r['bp']) for r in inside), 'lag': int(missed[0]['lag']), 'in_no_array': hi - lo - held,
                                      'before': [int(base['start'][before]) + 1, lo, int(base['period'][before])],
                                      'after': [hi + 1, int(base['end'][after]), int(base['period'][after])]}
+        # a base takes the shortest L that holds it, so the L of a stretch in no array is only the commonest of its bases. Here, from the
+        # rows of the scan: the bases of the hole in no array that a stretch of that L itself holds, and those only a stretch of another L holds
+        lag = int(missed[0]['lag'])
+        scan = np.load(os.path.join(args.work, 'lagscan', missed[0]['name'] + '.npy'))
+        scan = scan[(scan[:, 3] >= 0) & (scan[:, 2] <= 2000) & (scan[:, 0] < hi) & (scan[:, 1] + scan[:, 2] > lo)]
+        free = ~C.mask_of(hi - lo, base['start'][every] - lo, base['end'][every] - lo)
+        mine, rest = scan[scan[:, 2] == lag], scan[scan[:, 2] != lag]
+        at_lag = C.mask_of(hi - lo, mine[:, 0] - lo, mine[:, 1] + mine[:, 2] - lo) & free
+        other = C.mask_of(hi - lo, rest[:, 0] - lo, rest[:, 1] + rest[:, 2] - lo) & free & ~at_lag
+        others = sorted({int(r[2]) for r in rest if other[max(0, r[0] - lo):max(0, r[1] + r[2] - lo)].any()})
+        code = C.chrom_codes(args.work, args.fasta, fai, missed[0]['name'])
+        numbers['strict']['hole'].update(at_lag=int(at_lag.sum()), at_another=int(other.sum()), other_lags=others,
+                                         equal_at_lag=equal(code, lo, hi, lag),
+                                         equal_at_unit_after=equal(code, lo, hi, int(base['period'][after])),
+                                         # the array after it, in its first 30,000 bases: at the hole's L and at its own unit
+                                         after_at_lag=equal(code, hi, min(hi + 30_000, int(base['end'][after])), lag),
+                                         after_at_its_unit=equal(code, hi, min(hi + 30_000, int(base['end'][after])), int(base['period'][after])))
     run = load(args.work, os.path.join('lagscan', 'run.json'))
     if run:
         numbers['scan_run'] = run
@@ -150,6 +205,7 @@ def main():
         numbers['planted_long'] = pl['table']
         tried = [c for c in pl['cases'] if 'raised' in c]
         numbers['planted_long_raised'] = {'arrays': len(tried), 'half_or_more': sum(c['raised'] >= 0.5 for c in tried),
+                                          'least': min(c['raised'] for c in tried),
                                           'another_unit': sum(c['raised_any'] > c['raised'] + 0.01 for c in tried),
                                           'seconds': [min(c['raised_seconds'] for c in tried), max(c['raised_seconds'] for c in tried)]}
         numbers['planted_long_scan'] = {'arrays': len(pl['cases']), 'changed': sum(c['rate'] > 0 for c in pl['cases']),
@@ -216,16 +272,35 @@ def main():
                 handle.write(f'{i + 1}\t{length}\t{share[length]:.4f}\n')
             drawn.append({'panel': i + 1, 'name': name, 'start': first, 'end': last, 'label': label, 'unit': unit,
                           'identity': float(base['identity'][k]), 'array_bp': int(base['end'][k] - base['start'][k]),
-                          'share_at_unit': P.at(share, unit), 'steps': [[a, round(b, 4)] for a, b in st]})
+                          'share_at_unit': float(share[unit]) if unit < len(share) else 0.0, 'steps': [[a, round(b, 4)] for a, b in st]})
     numbers['examples'] = drawn
     # the array whose reported unit the sequence does not bear out, if the table has it
     windows = [r for r in table(os.path.join(args.work, 'periods.windows.tsv')) if r['name'] == 'chr21' and r['array_start'] == '571605']
     if windows:
-        beside = [r for r in windows if r['length_beside'] != '0']
-        numbers['beta_example'] = {'windows': len(windows), 'unit': int(windows[0]['period']),
-                                   'at_unit': [min(float(r['share_at_period']) for r in windows), max(float(r['share_at_period']) for r in windows)],
-                                   'beside': sorted({int(r['length_beside']) for r in beside}),
-                                   'beside_best': max((float(r['share_beside']) for r in beside), default=0.0), 'beside_windows': len(beside)}
+        # which windows have a length that stands in for the unit comes from the table; every share here is counted again, plainly
+        seq = C.chrom_codes(args.work, args.fasta, fai, 'chr21')
+        told = int(windows[0]['period'])
+        start, end = int(windows[0]['array_start']) - 1, max(int(r['end']) for r in windows)
+
+        def part(a, b, length):
+            same, of = equal(seq, a, b, length)
+            return same / of
+        at_unit, within_one, beside = [], [], []
+        for r in windows:
+            a, b = int(r['start']) - 1, int(r['end'])
+            at_unit.append(part(a, b, told))
+            within_one.append(max(part(a, b, told + d) for d in (-1, 0, 1)))
+            if r['length_beside'] != '0':
+                beside.append((int(r['length_beside']), part(a, b, int(r['length_beside']))))
+        around = range(int(0.95 * told), int(np.ceil(1.05 * told)) + 1)
+        whole = {length: equal(seq, start, end, length) for length in around}
+        best = max(whole, key=lambda length: whole[length][0] / whole[length][1])
+        numbers['beta_example'] = {'name': 'chr21', 'start': start + 1, 'end': end, 'windows': len(windows), 'unit': told,
+                                   'at_unit': [min(at_unit), max(at_unit)], 'within_one': [min(within_one), max(within_one)],
+                                   'beside': sorted({length for length, _ in beside}), 'beside_windows': len(beside),
+                                   'beside_by_length': {str(k): sum(1 for length, _ in beside if length == k) for k in sorted({x for x, _ in beside})},
+                                   'beside_shares': [min(v for _, v in beside), max(v for _, v in beside)] if beside else [0.0, 0.0],
+                                   'whole_at_unit': whole[told], 'whole_best': [best, *whole[best]], 'whole_range': [around[0], around[-1]]}
     with open(os.path.join(out, 'examples.json'), 'w') as handle:
         json.dump(drawn, handle, indent=1)
     planted = load(args.work, 'planted.json')
@@ -276,6 +351,12 @@ def main():
         big = [r for r in runs if int(r['bp']) >= 1000]
         low = [r for r in big if int(r['bases_equal_one_unit_before']) < 0.35 * int(r['bp'])]
         numbers['trf']['runs_1000'] = [len(big), sum(int(r['bp']) for r in big), len(low), sum(int(r['bp']) for r in low)]
+        # the same with its unit given what tandem.py's unit is given in periods.py: one base either side
+        three = beside_trf_unit(args.work, args.fasta, fai, args.tracks, big)
+        numbers['trf']['runs_1000_again'] = {'the same at the unit': sum(int(r['bases_equal_one_unit_before']) == t[1] for r, t in zip(big, three)),
+                                             'low at the unit': sum(t[1] < 0.35 * int(r['bp']) for r, t in zip(big, three)),
+                                             'low at the unit and one base either side': sum(max(t) < 0.35 * int(r['bp']) for r, t in zip(big, three)),
+                                             'low is under': 0.35}
         apart = table(os.path.join(args.work, 'gaps', 'trf_apart.tsv'))
         strong = [r for r in apart if int(r['trf_score']) >= 100]
         numbers['trf']['apart_score_100'] = [len(strong), sum(int(r['bp']) for r in strong)]
@@ -299,6 +380,19 @@ def main():
             for k, v in s['by_length'].items():
                 handle.write(f'{k}\t{v[0]}\t{v[1]}\t{v[2]}\n')
         numbers['strand'] = {k: v for k, v in s.items() if k != 'examples'}
+        other = os.path.join(args.work, 'strand', args.strand + '.rc.arrays.tsv')
+        be = numbers.get('beta_example')
+        if be and be['name'] == args.strand and os.path.exists(other):
+            # the array of the example as the run on the other strand has it: its arrays put back on the forward coordinates
+            size = fai[args.strand][0]
+            rev = C.read_arrays(other)
+            r0, r1 = size - rev['end'], size - rev['start']
+            a, b = be['start'] - 1, be['end']
+            shared = np.minimum(b, r1) - np.maximum(a, r0)
+            numbers['strand_example'] = {'name': args.strand, 'start': a + 1, 'end': b, 'unit': be['unit'], 'bases': b - a,
+                                         'in_arrays_of_the_other_run': int(C.mask_of(b - a, r0 - a, r1 - a).sum()),
+                                         'arrays': sorted([int(r0[k]) + 1, int(r1[k]), int(rev['period'][k]), float(rev['copies'][k]),
+                                                           float(rev['identity'][k]), int(shared[k])] for k in np.flatnonzero(shared >= 1000))}
     with open(os.path.join(out, 'numbers.json'), 'w') as handle:
         json.dump(numbers, handle, indent=1)
     print('written:', ', '.join(sorted(os.listdir(out))))

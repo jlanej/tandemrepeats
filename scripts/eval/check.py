@@ -16,7 +16,12 @@ Stops with an error at the first statement that does not hold.
                      no such array: the bases the strict test has within
                      tandem.py's reach and beyond it, those of them in no
                      array, and the bases Tandem Repeats Finder has and no
-                     array holds
+                     array holds. The shares periods.py wrote for some
+                     windows (at the last step, at the unit's own length, at
+                     the best of that length and one base either side) by a
+                     plain count, and the equal bases gaps.py counted in the
+                     long runs that only Tandem Repeats Finder has, from its
+                     track again
 """
 import argparse
 import json
@@ -183,18 +188,61 @@ def genome(args):
             picked, seen = [], 0
             for line in handle:
                 seen += 1
-                if seen % 2500 == 1:
+                if seen % 250 == 1:
                     picked.append(dict(zip(head, line.rstrip('\n').split('\t'))))
-        worst = 0.0
+        worst = worst_unit = worst_one = 0.0
+
+        def plain(code, length):
+            return dll.count_same(code, len(code), 0, len(code) - length, length) / (len(code) - length)
         for w in picked:
             code = np.ascontiguousarray(C.chrom_codes(args.work, args.fasta, fai, w['name'])[int(w['start']) - 1:int(w['end'])])
-            last = int(w['last_step'])
-            if not last:
-                continue
-            same = dll.count_same(code, len(code), 0, len(code) - last, last)
-            worst = max(worst, abs(same / (len(code) - last) - float(w['share_at_last_step'])))
+            last, unit = int(w['last_step']), int(w['period'])
+            if last:
+                worst = max(worst, abs(plain(code, last) - float(w['share_at_last_step'])))
+            reach = min(P.REACH, len(code) // P.COPIES, len(code) - 1)          # the longest length periods.py reads in this window
+            if unit <= reach:
+                worst_unit = max(worst_unit, abs(plain(code, unit) - float(w['share_at_period'])))
+                beside = [unit] if unit < 20 else [x for x in (unit - 1, unit, unit + 1) if 1 <= x <= reach]
+                worst_one = max(worst_one, abs(max(plain(code, x) for x in beside) - float(w['share_within_one_base'])))
         need(f'{len(picked)} windows of periods.windows.tsv: the share at the last step, counted plainly, is the one written (largest difference {worst:.1e})',
              worst < 1e-4)
+        need(f"and the share at the unit's own length (largest difference {worst_unit:.1e})", worst_unit < 1e-4)
+        need(f'and the best share at that length or one base either side of it (largest difference {worst_one:.1e})', worst_one < 1e-4)
+    # the runs of 1,000 bases or more that only Tandem Repeats Finder has: the bases equal to the base one of its units before.
+    # gaps.py gives every base of a chromosome the unit of the record with the highest score there and counts once. Here each run is
+    # filled from the track record by record, the highest score first, and a record only takes the bases no earlier one took.
+    path = os.path.join(args.work, 'gaps', 'trf_only.tsv')
+    if args.tracks and os.path.exists(path):
+        with open(path) as handle:
+            head = handle.readline().rstrip('\n').split('\t')
+            runs = [dict(zip(head, line.rstrip('\n').split('\t'))) for line in handle]
+        runs = [r for r in runs if int(r['bp']) >= 1000]
+        agree = low = 0
+        tracks = {}
+        fai = C.read_fai(args.fasta)
+        for r in runs:
+            if r['name'] not in tracks:
+                rows = C.read_track(args.tracks, 'trf', r['name'])
+                order = sorted(range(len(rows)), key=lambda i: (-int(rows[i]['score']), -i))
+                tracks[r['name']] = [(int(rows[i]['start']), int(rows[i]['end']), int(rows[i]['period'])) for i in order]
+            code = C.chrom_codes(args.work, args.fasta, fai, r['name'])
+            a, b = int(r['start']) - 1, int(r['end'])
+            taken = np.zeros(b - a, bool)
+            same = 0
+            for s_, e_, unit in tracks[r['name']]:
+                lo, hi = max(a, s_), min(b, e_)
+                if hi <= lo:
+                    continue
+                at = np.flatnonzero(~taken[lo - a:hi - a]) + lo
+                at = at[at - unit >= 0]
+                same += int((np.asarray(code[at]) == np.asarray(code[at - unit])).sum())
+                taken[lo - a:hi - a] = True
+                if taken.all():
+                    break
+            agree += same == int(r['bases_equal_one_unit_before'])
+            low += same < 0.35 * (b - a)
+        need(f'{len(runs)} runs of 1,000 bases or more that only Tandem Repeats Finder has: the bases equal to the base one unit before, counted again from '
+             f'its track, are the ones written in {agree}; under 35% of the bases in {low}', agree == len(runs))
 
 
 def main():

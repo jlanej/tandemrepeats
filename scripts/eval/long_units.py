@@ -20,8 +20,9 @@ and gives each place to tandem.py with its longest unit set a little above
 the unit the reading names. Places with a unit over --longest are left out.
 What comes back with a unit over 2,000 is written to
 WORK/long_units.pieces.tsv. A long array is seen from many places, so the
-pieces that touch and have one unit are put together into
-WORK/long_units.tsv, with how many bases of each no array of ARRAYS.tsv holds.
+pieces that touch and whose units are within 5% of one another are put
+together into WORK/long_units.tsv under the unit of the longest piece, with
+how many bases of each no array of ARRAYS.tsv holds.
 
 The table of arrays itself is not changed by any of this.
 """

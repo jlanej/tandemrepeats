@@ -59,8 +59,8 @@ wrap <- function(s, width) paste(strwrap(s, width = width), collapse = "\n")
 strict <- read.delim(file.path(src, "strict.tsv"), check.names = FALSE)
 n <- fromJSON(file.path(src, "numbers.json"), simplifyVector = FALSE)
 w <- n$strict
-txt1 <- paste0("A stretch counts when the sequence is the same L bases further on for 2.9 copies of L or more with 97% of the bases equal: no alignment, ",
-               "no annotation. Each base is given the shortest such L. Up to L = 2,000 the arrays hold all but ", num(w$within_outside), " of the ",
+txt1 <- paste0("A stretch counts when the sequence is the same L bases further on for 2.9 copies of L or more, and 25 bases at the least, with 97% of the ",
+               "bases equal: at that one L, with no alignment and no annotation. Each base is given the shortest such L. Up to L = 2,000 the arrays hold all but ", num(w$within_outside), " of the ",
                mb(w$within, 1), "; beyond it, ", mb(w$beyond_outside, 1), " is in no array.")
 open_png("fig1_strict.png", 900, 500)
 par(mar = c(3.2, 9.5, 1.2, 1.5), oma = c(0, 0, top_lines(txt1), 0))
@@ -89,7 +89,8 @@ invisible(dev.off())
 # ---------------------------------------------------------------- figure 2
 top <- read.delim(file.path(src, "long_top.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
 pl <- read.delim(file.path(src, "planted_long.tsv"), check.names = FALSE)
-txt2 <- paste0("Left: the twelve largest repeats with a unit over 2,000 that the strict reading of figure 1 finds and of which no array holds half. ",
+txt2 <- paste0("Left: the twelve largest repeats with a unit over 2,000 that the strict reading of figure 1 finds and of which no array holds half; ",
+               "the unit named is the L that more of its bases were given than any other. ",
                "Right: made-up arrays of 3 or 6 copies of a unit of random bases, each copy changed in a share of its bases, a tenth of the changes a base ",
                "gained or lost. The strict reading keeps to one exact length, so a single base gained or lost breaks it: it is a floor, not a finder. ",
                "tandem.py, allowed a longer unit, aligns the copies and is not broken.")
@@ -135,8 +136,13 @@ ex <- fromJSON(file.path(src, "examples.json"), simplifyVector = FALSE)
 p <- n$periods
 txt3 <- paste0("Four windows of about 30,000 bases, each inside one array. For every L, the share of the window's bases that are the same as the base L further on. ",
                "A repeat shows at its unit and at every multiple of it, so the highest point names no unit; what is read off is the steps going up from L = 1.")
-open_png("fig3_periods.png", 900, 840)
-layout(matrix(c(1, 2, 3, 4, 5, 5), 3, 2, byrow = TRUE), heights = c(1, 1, 0.95))
+# what the bars count, said right above them
+note3 <- paste0("A step is a length that beats every shorter one by 3 points (by up to 6 in the shortest arrays) and stands 10 points above what two bases of the ",
+                "window share by chance; the last step is the longest of them. The unit is given three things: a last step within 3% of it counts as the unit; ",
+                "a longer or shorter length is compared with the best share at the unit's length or one base either side of it; and in ", mb(p$off_bases, 1),
+                " a length within 5% of the unit that has 10 points more stands in for it.")
+open_png("fig3_periods.png", 900, 900)
+layout(matrix(c(1, 2, 3, 4, 5, 5, 6, 6), 4, 2, byrow = TRUE), heights = c(1, 1, 0.3, 0.84))
 par(oma = c(0, 0, top_lines(txt3), 0))
 for (e in ex) {
   d <- sp[sp$panel == e$panel, ]
@@ -155,8 +161,11 @@ for (e in ex) {
          adj = c(if (onto) 1 else if (s[[1]] > 1500) 0.85 else 0.5, if (onto) 0.5 else 0))
   }
   last <- e$steps[[length(e$steps)]][[1]]
-  said <- if (abs(last - e$unit) <= max(2, 0.03 * e$unit)) "the unit is the last step" else if (last > e$unit)
-    paste0("the window repeats better at ", num(last)) else paste0("the window repeats better at ", num(last), ", a part of the unit")
+  times <- round(e$unit / last)
+  whole <- times >= 2 && abs(e$unit - times * last) <= max(2, 0.03 * e$unit)
+  said <- if (last == e$unit) "the unit is the last step" else if (abs(last - e$unit) <= max(2, 0.03 * e$unit))
+    paste0("the last step, ", num(last), ", is within 3% of it") else if (last > e$unit)
+    paste0("the window repeats better at ", num(last)) else paste0("the window repeats better at ", num(last), if (whole) ", a part of the unit" else "")
   title(main = paste0(e$name, ":", num(e$start), "-", num(e$end), ", ", e$label), adj = 0, cex.main = 0.86, font.main = 2, line = 1.7)
   mtext(paste0("tandem.py reports a unit of ", num(e$unit), "; ", said), side = 3, line = 0.5, adj = 0, cex = 0.66, col = ink2)
   if (e$panel == 1) {
@@ -173,12 +182,17 @@ small <- get("0.03 to 0.05", "last step of 2,000 or under") + get("0.03 to 0.05"
 big_in <- get("0.10 to 0.20", "last step of 2,000 or under") + get("0.20 and over", "last step of 2,000 or under")
 big_out <- get("0.10 to 0.20", "last step over 2,000") + get("0.20 and over", "last step over 2,000")
 classes <- data.frame(
-  label = c("the unit is the last step", "a longer length is better by 10 points or more: over 2,000 bases",
+  label = c("the last step is the unit, within 3%", "a longer length is better by 10 points or more: over 2,000 bases",
             "a longer length is better by 10 points or more: 2,000 bases or under", "a longer length is better by 3 to 10 points",
-            "a shorter length, a whole part of the unit, is as good or better",
-            "no one length stands out: nothing is said"),
+            "a shorter last step, a whole part of the unit",
+            "a shorter last step, no whole part of the unit, or no step at all"),
   bases = c(p$classes$same, big_out, big_in, small, p$classes$part, p$classes$apart + p$classes[["no step"]]))
-par(mar = c(3.4, 28, 2.6, 4), mgp = c(2.2, 0.6, 0))
+par(mar = c(0, 0, 0, 0))
+plot.new(); plot.window(xlim = c(0, 1), ylim = c(0, 1))
+text(0.012, 0.9, paste0("All ", num(p$arrays), " arrays of 1,000 bases or more, ", mb(p$bases, 1), ": where the last step of each window lies"),
+     adj = c(0, 1), cex = 0.86, font = 2, col = ink)                 # the size of the panels' own titles
+text(0.012, 0.68, wrap(note3, 172), adj = c(0, 1), cex = 0.66 / par("cex"), col = ink2)
+par(mar = c(3.4, 28, 0.4, 4), mgp = c(2.2, 0.6, 0))
 rows <- nrow(classes)
 plot(NA, xlim = c(0, 120), ylim = c(rows + 0.6, 0.4), axes = FALSE, xlab = "million bases", ylab = "")
 for (v in seq(0, 100, 25)) segments(v, 0.4, v, rows + 0.6, col = grid, lwd = 1)
@@ -188,8 +202,6 @@ for (i in seq_len(rows)) {
   text(classes$bases[i] / 1e6 + ux(6), i, formatC(classes$bases[i] / 1e6, format = "f", digits = 1), adj = c(0, 0.5), cex = 0.8, col = ink)
   mtext(classes$label[i], side = 2, at = i, las = 1, line = 0.5, cex = 0.7, col = ink)
 }
-title(main = paste0("All ", num(p$arrays), " arrays of 1,000 bases or more, ", mb(p$bases, 1), ": where the last step of each window lies"),
-      adj = 0, cex.main = 0.86, font.main = 2, line = 1.0)
 heading("At which lengths an array repeats", txt3)
 invisible(dev.off())
 
@@ -200,7 +212,8 @@ names_of <- c(tandem = "the unit tandem.py reports", sets = "tandem.py's note \"
 titles <- c("Sets of 4, 8 or 12 kinds of unit", "The same with the kinds made two by two,\nwhere the set is the better length")
 txt4 <- paste0("Units of 5, 42, 68 or 171 bases in sets of 4, 8 or 12 kinds; the kinds 10, 20 or 30% from one consensus; each copy of the set 0.5, 2 or 5% from the master set. ",
                "Right: the kinds are made two by two (A B A' B' ...), as the pairs of alpha satellite are; only the arrays in which the copies of the set are closer ",
-               "to one another than the two units of a pair are counted. The number in a bar is the number of arrays.")
+               "to one another than the two units of a pair are counted. A length within 3% of the planted one counts as naming it. ",
+               "The number in a bar is the number of arrays.")
 open_png("fig4_readers.png", 900, 480)
 layout(matrix(1:2, 1, 2), widths = c(1.5, 1))
 par(oma = c(0, 0, top_lines(txt4), 0))

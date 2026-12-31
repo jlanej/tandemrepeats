@@ -418,6 +418,7 @@ def main():
     w('python3 scripts/eval/long_units.py GENOME.fa ARRAYS.tsv WORK --list LONG.tsv     # tandem.py with its longest unit raised, at the known places')
     w('samtools faidx GENOME.fa chr21 > WORK/chr21.fa && mkdir -p WORK/raised      # one chromosome whole, for what a raised limit costs and changes:')
     w('python3 scripts/tandem.py --max-period 10000 --processes 5 WORK/chr21.fa > WORK/raised/chr21.max10000.tsv')
+    w('python3 scripts/tandem.py WORK/chr21.fa > WORK/chr21.arrays.tsv             # the detector as it is, to set beside the rows of ARRAYS.tsv for chr21')
     w('python3 scripts/eval/figdata.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS --list LONG.tsv --map-table MAP.tsv --raised chr21:10000:WORK/raised/chr21.max10000.tsv:SECONDS:GB')
     w('python3 scripts/eval/check.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS   # the main numbers again, from intervals alone')
     w('Rscript scripts/eval/figures.R WORK/fig eval && python3 scripts/eval/report.py WORK/fig/numbers.json eval')
@@ -439,14 +440,16 @@ def main():
     w('')
     w('## The build, and which detector')
     w('')
-    w('The report is one build, made on 30 December 2026 by the commands above from a fresh clone of the repository: the genome and the two tables of the '
-      'release unpacked anew, an empty `WORK`, the loops compiled anew, and `scripts/tandem.py` as it was mended that day (commit `450fbf6`). `TRACKS` and '
-      '`LONG.tsv` came from a build of the map made before. `check.py` held.')
+    w("The report is one build, made on 30 December 2026 by the commands above from a fresh clone of the repository: the genome unpacked anew from UCSC's "
+      "file and the two tables from the release's, an empty `WORK`, the loops compiled anew, and `scripts/tandem.py` as it was mended that day (commit "
+      '`450fbf6`). `TRACKS` and `LONG.tsv` came from a build of the map made before. `check.py` held.')
     w('')
     w('The table of arrays is the released one, which the detector wrote before that mend. Before the mend a run stopped with an error when two seeds on '
       'its heap were alike in every part but the last, one of them what was left of a sharp array and the other not. The mend gives the two an order and '
       'changes nothing else, so a run that finished gives the same table with either file. It was seen here too: the other strand of chr21, chr21 with the '
-      'raised limit and the made-up arrays had also been run with the file before the mend, and each came out the same.')
+      'raised limit and the made-up arrays had also been run with the file before the mend, and each came out the same. And chr21 read by the mended file, '
+      + (f"`WORK/chr21.arrays.tsv`, is the {ra['arrays_before']:,} rows the released table has for it, byte for byte." if ra else
+         '`WORK/chr21.arrays.tsv`, is the rows the released table has for it, byte for byte.'))
     w('')
     w('## What a length means in each count')
     w('')

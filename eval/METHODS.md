@@ -4,7 +4,7 @@ This belongs to [README.md](README.md).
 
 Two kinds of statement are kept apart in the report. What the sequence settles: is a base the same as the base L further on. What another reading says: Tandem Repeats Finder, RepeatMasker and the centromere satellite annotation, as UCSC serves them, are other readings of the same bases and not the truth.
 
-The scan behind figure 1 took 15 minutes on 6 cores (1.4 hours of work), on a machine that two other jobs were using. The rest takes seconds to minutes.
+The scan behind figure 1 took 13 minutes on 6 cores (1.1 hours of work), on a machine that other jobs were using. The rest takes seconds to minutes.
 
 ## The commands
 
@@ -17,13 +17,30 @@ python3 scripts/eval/periods.py --planted WORK                       # the same 
 python3 scripts/eval/planted.py WORK                                 # made-up arrays: copies far from their unit, and long units
 python3 scripts/eval/strand.py GENOME.fa ARRAYS.tsv WORK --name chr21    # tandem.py on the reverse complement
 python3 scripts/eval/long_units.py GENOME.fa ARRAYS.tsv WORK --list LONG.tsv     # tandem.py with its longest unit raised, at the known places
-python3 scripts/tandem.py --max-period 10000 chr21.fa > WORK/raised/chr21.max10000.tsv   # one chromosome whole, for what that costs and changes
-python3 scripts/eval/check.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS   # the numbers of gaps.py again, from intervals alone
+samtools faidx GENOME.fa chr21 > WORK/chr21.fa && mkdir -p WORK/raised      # one chromosome whole, for what a raised limit costs and changes:
+python3 scripts/tandem.py --max-period 10000 --processes 5 WORK/chr21.fa > WORK/raised/chr21.max10000.tsv
+python3 scripts/tandem.py WORK/chr21.fa > WORK/chr21.arrays.tsv             # the detector as it is, to set beside the rows of ARRAYS.tsv for chr21
 python3 scripts/eval/figdata.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS --list LONG.tsv --map-table MAP.tsv --raised chr21:10000:WORK/raised/chr21.max10000.tsv:SECONDS:GB
+python3 scripts/eval/check.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS   # the main numbers again, from intervals alone
 Rscript scripts/eval/figures.R WORK/fig eval && python3 scripts/eval/report.py WORK/fig/numbers.json eval
 ```
 
-`GENOME.fa` is the assembly with its samtools index, `ARRAYS.tsv` the table `tandem.py` wrote, `WORK` any folder with 10 GB free, `TRACKS` the folder of UCSC tracks the map fetched, `LONG.tsv` and `MAP.tsv` the map's `long.tsv` and `map.arrays.tsv`. The scripts need `numpy` and a C compiler; the figures need R with `ragg` and `jsonlite`. Nothing is fetched.
+What the commands read, and where it comes from:
+
+- `GENOME.fa`: T2T-CHM13v2.0 as UCSC serves it (`hs1.fa.gz`), unpacked, with its samtools index beside it (`samtools faidx`).
+- `ARRAYS.tsv`: the table `tandem.py` wrote for that genome. `hs1.arrays.tsv.gz` of the repository's release, unpacked, is that table.
+- `MAP.tsv`: `map.arrays.tsv.gz` of the same release, unpacked.
+- `TRACKS`: the folder `tracks` that `scripts/map/tracks.py` fills from UCSC, about 115 MB.
+- `LONG.tsv`: the `long.tsv` that `scripts/map/long.py` writes while the map is built. It is not in the release; [docs/repeat_map/README.md](../docs/repeat_map/README.md) has the commands that make it.
+- `WORK`: any folder with 10 GB free. `SECONDS` and `GB`: the time on the clock and the largest memory of the run with the raised limit, as the system's `time` gives them.
+
+The scripts need Python 3.10 or later with `numpy`, a C compiler and `samtools`; the figures need R with `ragg` and `jsonlite`. The scripts of `scripts/eval` fetch nothing themselves.
+
+## The build, and which detector
+
+The report is one build, made on 30 December 2026 by the commands above from a fresh clone of the repository: the genome unpacked anew from UCSC's file and the two tables from the release's, an empty `WORK`, the loops compiled anew, and `scripts/tandem.py` as it was mended that day (commit `450fbf6`). `TRACKS` and `LONG.tsv` came from a build of the map made before. `check.py` held.
+
+The table of arrays is the released one, which the detector wrote before that mend. Before the mend a run stopped with an error when two seeds on its heap were alike in every part but the last, one of them what was left of a sharp array and the other not. The mend gives the two an order and changes nothing else, so a run that finished gives the same table with either file. It was seen here too: the other strand of chr21, chr21 with the raised limit and the made-up arrays had also been run with the file before the mend, and each came out the same. And chr21 read by the mended file, `WORK/chr21.arrays.tsv`, is the 16,776 rows the released table has for it, byte for byte.
 
 ## What a length means in each count
 
@@ -34,7 +51,7 @@ Rscript scripts/eval/figures.R WORK/fig eval && python3 scripts/eval/report.py W
 - **Beside Tandem Repeats Finder**, a base is compared with the base one unit before it, at that length alone, the unit being that of the record with the highest score there. 35% is the line drawn: where neither reading has a repeat, 27.2% of the bases equal the base that far before. With one base either side of the unit tried as well, 191 of the 211 runs stay under the line, not 195.
 - **On the made-up arrays**, a way of reading names the set, the pair or the unit when the length it gives is within 3% of the planted one, 2 bases at the least, and a multiple of the set when it is within 1% of one (figure 4). For the long units of figure 2, a stretch of the strict reading counts when its L is within 1% of the planted unit, and an array of `tandem.py` when its unit is within 2%.
 - **In the table of long units**, pieces that touch and whose units are within 5% of one another are one array, under the unit of the longest piece.
-- **Arrays with a unit of one alpha satellite monomer or several** ([FIELD.md](FIELD.md)) are those whose unit is within 2% of 171 or of the nearest multiple of it: 6,725 arrays, 91.2 Mb. Alpha satellite in the satellite track is its kinds `hor`, `dhor` and `mon`, 85.67 Mb, of which 83.34 Mb are in any array and 83.29 Mb in those. Each base counts once.
+- **Arrays with a unit of one alpha satellite monomer or several** ([FIELD.md](FIELD.md)): the unit is set beside the nearest multiple of 171, k x 171 with k the unit over 171, rounded, and 1 at the least, and the array counts when the two differ by no more than 2% of that multiple: 6,726 arrays, 91.2 Mb. Alpha satellite in the satellite track is its kinds `hor`, `dhor` and `mon`, 85.67 Mb, of which 83.34 Mb are in any array and 83.29 Mb in those. Each base counts once.
 - **On the other strand (figure 6)**, "the same" is the same first base, last base and unit length, to the base. An array that differs is set beside the array of the other run that shares the most bases with it, the first such in that run's table where two share as many.
 
 ## What was counted twice
@@ -44,6 +61,7 @@ Rscript scripts/eval/figures.R WORK/fig eval && python3 scripts/eval/report.py W
 - The bases equal to the base one unit of Tandem Repeats Finder before, in the runs of 1,000 bases or more that only it has, are counted again from its track by other code, and come out the same in every run. The shares of the beta satellite array and of the hole on chr1 are plain counts, not the Fourier transform.
 - The bases Tandem Repeats Finder has, and those of them in no array, agree with what the map counted by its own code, to the precision it gives.
 - The arrays with a unit of one alpha satellite monomer or several, and the alpha satellite of the track in them and in any array, are counted base by base in `figdata.py` and again from merged intervals in `check.py`. All agree to the base.
+- The table of long units is looked at again from its pieces by `check.py`: every piece lies in an array whose unit is within 5% of its own, no two arrays are left that touch and have such units, and the bases of the arrays, and those of them in no array of the table, are counted from merged intervals.
 - The made-up arrays are their own check: the answer is planted.
 
 ## What is not in the report

@@ -1134,7 +1134,7 @@ def twice_part(t):
     named = and_list(f'{unit_said(u["unit"])} ({n(u["arrays"])} arrays)' for u in t['parted_with_most_arrays'][:5])
     out = []
     w = out.append
-    w('<p id="twice"><b>Families of short units do not hold still.</b> The map was made a second time by the same steps, from another table of arrays of the same genome. '
+    w('<p id="twice"><b>Families of short units do not hold still.</b> The map was made a second time by the same steps, from the table of arrays that <code>tandem.py</code> wrote for the same genome before one change to its code. '
       f'{n(t["arrays_in_common"])} arrays are in both tables, at the same place and with the same unit: {pct(t["arrays_in_common"] / h["arrays"], 1)} of the {n(h["arrays"])} of this map '
       f'and {pct(t["arrays_in_common"] / o["arrays"], 1)} of the {n(o["arrays"])} of the other. Each family of the other map was matched with the family of this map that holds most of its units. '
       f'Of the {n(both)} units that are in a family on both maps, {n(parted)} ({pct(parted / both, 1)}) are not in the family matched with theirs: they have parted from most of their company. '
@@ -1750,8 +1750,9 @@ def front_door(g, longer, sat, demo, twice=None, check=None, detector=None, demo
     if twice:
         rows = twice['by_unit_length']
         short = [r for r in rows if r['unit_length'][1] <= 19]
-        out['twice'] = (f': the map was made a second time from another table of arrays of the same genome, {pct(twice["arrays_in_common"] / twice["other"]["arrays"], 1)} of which are arrays of this map too, '
-                        f'and {pct(sum(r["parted"] for r in short) / max(1, sum(r["units"] for r in short)), 1)} of the units of under 20 bases then parted from most of their family, '
+        out['twice'] = (f': the map was made a second time, from the table of arrays that `tandem.py` wrote for the same genome before one change to its code. '
+                        f'{pct(twice["arrays_in_common"] / twice["other"]["arrays"], 1)} of that table\'s arrays are arrays of this map too, '
+                        f'yet {pct(sum(r["parted"] for r in short) / max(1, sum(r["units"] for r in short)), 1)} of the units of under 20 bases parted from most of their family, '
                         f'against {pct(rows[-1]["parted"] / max(1, rows[-1]["units"]), 1)} of the units of {n(rows[-1]["unit_length"][0])} bases and over')
     if not demo:
         out['placing'] = 'No demonstration has been built yet: `python3 scripts/map/place_demo.py WORK FETCHED` makes one.'
@@ -2097,7 +2098,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     if twice:
         h, o, both = twice['here'], twice['other'], twice['in_a_family_on_both']
         named = and_list(f'{unit_said(u["unit"])} ({n(u["arrays"])} arrays)' for u in twice['parted_with_most_arrays'][:5])
-        w(f'- **Families of short units do not hold still.** The map was made a second time by the same steps, from another table of arrays of the same genome: {n(twice["arrays_in_common"])} arrays are in both, '
+        w(f'- **Families of short units do not hold still.** The map was made a second time by the same steps, from the table of arrays that `tandem.py` wrote for the same genome before one change to its code: {n(twice["arrays_in_common"])} arrays are in both, '
           f'{pct(twice["arrays_in_common"] / h["arrays"], 1)} of the {n(h["arrays"])} of this map and {pct(twice["arrays_in_common"] / o["arrays"], 1)} of the {n(o["arrays"])} of the other. '
           'Each family of the other map was matched with the family of this map that holds most of its units. '
           f'Of the {n(both)} units that are in a family on both maps, {n(twice["parted"])} ({pct(twice["parted"] / both, 1)}) are not in the family matched with theirs, '

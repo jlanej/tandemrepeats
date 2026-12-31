@@ -95,7 +95,7 @@ All of T2T chr21 takes under a minute on 10 cores, and the whole genome about 35
 - Its loose arrays include old duplications, such as pairs of Alu elements, that nobody wants in a catalogue of repeats. The map makes them plain and does not remove them.
 - In satellites, whether the unit is the monomer or a set of monomers is a judgment. Alpha satellite comes out at 171, 338 or 340.
 - Every annotation it is set beside (Tandem Repeats Finder, RepeatMasker, the centromere satellite annotation, SEDEF, RefSeq) is another reading of the same bases and not the truth. The checks measure how far two methods agree.
-- Families of short units do not hold still<!--map:twice-->: the map was made a second time from another table of arrays of the same genome, 99.6% of which are arrays of this map too, and 6.4% of the units of under 20 bases then parted from most of their family, against 0.8% of the units of 100 bases and over<!--/map-->. A family of short units, and its name, is one cut through a continuum.
+- Families of short units do not hold still<!--map:twice-->: the map was made a second time, from the table of arrays that `tandem.py` wrote for the same genome before one change to its code. 99.6% of that table's arrays are arrays of this map too, yet 6.4% of the units of under 20 bases parted from most of their family, against 0.8% of the units of 100 bases and over<!--/map-->. A family of short units, and its name, is one cut through a continuum.
 - One genome. Nothing here says how a repeat varies between people.
 
 ## What you need

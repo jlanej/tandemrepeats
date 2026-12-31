@@ -12,8 +12,9 @@ mostly satellite arrays, where TRF's records overlap each other many times
 over; add --whole to include them.
 
 The first check stops with an error if a result it states no longer holds.
-Its last part makes up an array too long to align whole, which the detector
-settles in pieces, and asks that the pieces come back as one array.
+One part of it makes up an array too long to align whole, which the detector
+settles in pieces, and asks that the pieces come back as one array. Its last
+part hands the detector two seeds that tie and asks that they have an order.
 The other two print what they measure, since TRF is a second opinion and not
 the truth.
 
@@ -22,6 +23,7 @@ Python 3.10 or later, standard library only.
 import argparse
 import bisect
 import csv
+import heapq
 import json
 import os
 import random
@@ -234,6 +236,42 @@ def check_part():
         held[c['start']:c['end']] = b'\x01' * (c['end'] - c['start'])
     bare = len(array) - sum(held[3000:3000 + len(array)])
     need(f'no more than one unit of it lies outside every array (it is {bare} bases)', bare <= 120)
+
+
+# ------------------------------------------------------------ two seeds that tie
+
+def check_tie():
+    """Two seeds alike in all but what they are left of must have an order, or the heap that holds them cannot be built.
+
+    No sequence has been found that makes find_arrays meet such a pair, made up or not, but one record of a real
+    assembly did. So look_again is handed what it had there: a sharp array and a loose one that both gave way,
+    with the same bases of both in no array.
+    """
+    print('\nTwo seeds that tie: the same bare bases left by a sharp array of unit 46 and a loose one of unit 49')
+    alike = (-28 / 49, 49, 28, 30_475, 30_528)
+    try:
+        kinds = [seed[5] for seed in sorted(alike + (kind,) for kind in (T.LEFT, T.LEFT_OF_SHARP, T.FIRST))]
+    except TypeError:
+        kinds = None
+    need('seeds alike in their first five parts come in the order: first seed, left of a sharp array, left of any other',
+         kinds == [T.FIRST, T.LEFT_OF_SHARP, T.LEFT])
+    rng = random.Random(49)
+    unit = ''.join(rng.choice('ACGT') for _ in range(49))
+    flank = ''.join(rng.choice('ACGT') for _ in range(400))
+    seq = flank + unit * 12 + flank[::-1]
+    # the arrays that stand hold more than half of each of the two that gave way, and leave 560..760 of both bare
+    stand = [{'start': 400, 'end': 560}, {'start': 760, 'end': 988}]
+    sharp = {'start': 400, 'end': 988, 'seed': 46, 'sharp': True}
+    loose = {'start': 480, 'end': 920, 'seed': 49, 'sharp': False}
+    seeds = T.look_again(seq, stand, [(sharp, True), (loose, True)])
+    need('look_again seeds those bases at 46 and at 49 and gives the same seed twice, once for each array',
+         len(seeds) == 2 and seeds[0][:5] == seeds[1][:5] and {seeds[0][5], seeds[1][5]} == {T.LEFT_OF_SHARP, T.LEFT})
+    try:
+        heapq.heapify(seeds)
+        first = heapq.heappop(seeds)[5]
+    except TypeError:
+        first = None
+    need('the two go on one heap, and the one left of the sharp array comes off it first', first == T.LEFT_OF_SHARP)
 
 
 # ------------------------------------------------------------ chromosome 21 against TRF
@@ -483,6 +521,7 @@ def main():
         check_dip2a()
         check_long()
         check_part()
+        check_tie()
     if args.genes:
         check_genes(args.genes)
     if args.chr21:

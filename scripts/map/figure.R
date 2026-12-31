@@ -70,6 +70,9 @@ h <- abs(strheight("A", cex = 0.66)) * 2.4
 named <- lab[kind == "unit"]
 ring <- 0.0042 * (xlim[2] - xlim[1])                        # no label goes over the mark of a named unit
 for (i in seq_len(nrow(named))) placed[[length(placed) + 1]] <- c(named$map_x[i] - ring, named$map_y[i] - ring * aspect, named$map_x[i] + ring, named$map_y[i] + ring * aspect)
+fam <- lab[kind == "family" & !(label %in% named$label) & arrays >= 50]    # a family called after a unit that is named here is not named a second time, and one of a few arrays is not named
+spot <- 0.003 * (xlim[2] - xlim[1])                         # nor over the place of a family: the line from a family's name has to end where it can be seen
+for (i in seq_len(nrow(fam))) placed[[length(placed) + 1]] <- c(fam$map_x[i] - spot, fam$map_y[i] - spot, fam$map_x[i] + spot, fam$map_y[i] + spot)
 for (i in seq_len(nrow(named))) {                          # the units with most arrays, each beside its mark where there is room, and tied to it by a line
   text_i <- sprintf("%s · %s", named$label[i], num(named$arrays[i]))
   w <- abs(strwidth(text_i, cex = 0.6)) * 1.1; gap <- 0.0045 * (xlim[2] - xlim[1]) * (1 + mark(named$arrays[i]))
@@ -86,15 +89,20 @@ for (i in seq_len(nrow(named))) {                          # the units with most
     break
   }
 }
-fam <- lab[kind == "family" & !(label %in% named$label)]    # a family called after a unit that is named here is not named a second time
-for (i in order(-fam$arrays)) {
+up <- 0.022 * (ylim[1] - ylim[2])
+for (i in seq_len(nrow(fam))) {                            # in the order of the page: the families that a connection names, then the others by their arrays
   w <- abs(strwidth(fam$label[i], cex = 0.66, font = 1)) * 1.1
-  x <- min(max(fam$map_x[i], xlim[1] + w / 2), xlim[2] - w / 2); y <- fam$map_y[i] - 0.022 * (ylim[1] - ylim[2])
-  b <- c(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
-  if (!fits(b)) next
-  placed[[length(placed) + 1]] <- b
-  segments(fam$map_x[i], fam$map_y[i], min(max(fam$map_x[i], x - w / 2.4), x + w / 2.4), y + h / 2.8, lwd = 0.7, col = ink)      # from its place to its name
-  halo(x, y, fam$label[i])
+  beside <- 0.006 * (xlim[2] - xlim[1]) + w / 2
+  for (to in list(c(0, -up), c(beside, 0), c(-beside, 0), c(0, up))) {      # above, right, left, below, as on the page
+    x <- min(max(fam$map_x[i] + to[1], xlim[1] + w / 2), xlim[2] - w / 2); y <- fam$map_y[i] + to[2]
+    b <- c(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+    if (!fits(b)) next
+    placed[[length(placed) + 1]] <- b
+    if (to[1] == 0) segments(fam$map_x[i], fam$map_y[i], min(max(fam$map_x[i], x - w / 2.4), x + w / 2.4), y - sign(to[2]) * h / 2.8, lwd = 0.7, col = ink)      # from its place to its name
+    else segments(fam$map_x[i], fam$map_y[i], x - sign(to[1]) * w / 2.2, y, lwd = 0.7, col = ink)
+    halo(x, y, fam$label[i])
+    break
+  }
 }
 u <- par("usr"); tall <- u[3] - u[4]                      # y runs downwards: u[3] is the bottom edge
 bw <- 0.16 * (u[2] - u[1]); bx <- u[1] + 0.012 * (u[2] - u[1]); by <- u[3] - 0.035 * tall

@@ -35,9 +35,15 @@ RepeatMasker has there is noted, and for what it calls a satellite how far it
 reads the copies from its own consensus.
 
 The same is then asked of a second annotation, Tandem Repeats Finder. The
-stretches of 20,000 bases or more that it reports and no array holds are
-listed, tested in the same way, and given to tandem.py once more, each on its
-own with 5,000 bases of the genome on either side. An array that tandem.py
+bases it reports and no array holds are counted as stretches: runs of such
+bases with no gap. A stretch touches an array when it begins where an array
+ends or ends where one begins, which is where a record of Tandem Repeats
+Finder goes on past an array; the others stand apart from every array. Its
+records that share no base with an array are counted too, and those among
+them that by its own numbers have fewer copies, or a lower score beyond one
+copy, than tandem.py asks of an array. The stretches of 20,000 bases or more
+are listed, tested in the same way, and given to tandem.py once more, each on
+its own with 5,000 bases of the genome on either side. An array that tandem.py
 reports on a stretch alone, and that the table of the whole genome does not
 have, says something about the two runs and nothing about the sequence.
 
@@ -70,6 +76,7 @@ SHOWN = 100            # bases shown of an example
 SKIP = ('ct',)         # a kind that is not a satellite: the stretches between them
 LARGE = 20_000         # stretches that Tandem Repeats Finder reports and no array holds are listed from this length
 MARGIN = 5_000         # bases of the genome on either side when tandem.py is given one such stretch alone
+UNDER = (25, 200)      # such stretches are also counted under these lengths: those that touch an array, and those that touch none
 
 
 def union(starts, ends):
@@ -190,7 +197,10 @@ def main():
     start0, end = a['start'] - 1, a['end']
 
     bases, held, by_family, tested = {}, {}, {}, {}
-    finder = {'bp': 0, 'outside_bp': 0, 'by_size': {200: [0, 0], 1000: [0, 0], 5000: [0, 0], LARGE: [0, 0]}, 'large': []}
+    finder = {'bp': 0, 'outside_bp': 0, 'by_size': {200: [0, 0], 1000: [0, 0], 5000: [0, 0], LARGE: [0, 0]}, 'large': [],
+              'touching': {'stretches': 0, 'bp': 0, 'shortest': 0, 'under': {limit: [0, 0] for limit in UNDER}},
+              'apart': {'stretches': 0, 'bp': 0, 'shortest': 0, 'under': {limit: [0, 0] for limit in UNDER}},
+              'records_apart': {'records': 0, 'under': 0, 'copies': tandem.MIN_COPIES, 'beyond_one_copy': tandem.MIN_EXCESS}}
     for c, chrom in enumerate(chroms):
         _, rows = T.get(args.work, 'censat', chrom)
         _, rm_rows = T.get(args.work, 'rmsk', chrom)
@@ -226,9 +236,24 @@ def main():
         _, trf_rows = T.get(args.work, 'trf', chrom)
         trf = union(np.array([int(r[0]) for r in trf_rows], np.int64), np.array([int(r[1]) for r in trf_rows], np.int64))
         finder['bp'] += int((trf[1] - trf[0]).sum())
+        # its records that share no base with an array, and those of them under what tandem.py asks of an array, by the track's own copies and score
+        first, last = (np.array([int(r[k]) for r in trf_rows], np.int64) for k in (0, 1))
+        clear = below(everything, last) - below(everything, first) == 0
+        weak = (np.array([float(r[3]) for r in trf_rows]) < tandem.MIN_COPIES) | (np.array([int(r[6]) - 2 * int(r[2]) for r in trf_rows], np.int64) < tandem.MIN_EXCESS)
+        finder['records_apart']['records'] += int(clear.sum())
+        finder['records_apart']['under'] += int((clear & weak).sum())
         cen = L.Cover(rows)
+        begins, ends = set(everything[0].tolist()), set(everything[1].tolist())
         for s, e in minus(trf, everything):
             finder['outside_bp'] += e - s
+            side = finder['touching' if s in ends or e in begins else 'apart']
+            side['stretches'] += 1
+            side['bp'] += e - s
+            side['shortest'] = min(side['shortest'] or e - s, e - s)
+            for limit, tally in side['under'].items():
+                if e - s < limit:
+                    tally[0] += 1
+                    tally[1] += e - s
             for floor in finder['by_size']:
                 if e - s >= floor:
                     finder['by_size'][floor][0] += 1
@@ -302,8 +327,16 @@ def main():
         print('         ' + '; '.join(f'{f["name"][:40]} {f["bp"] / 1e6:.2f}' for f in entry['families']))
     finder['large'].sort(key=lambda r: -r['bp'])
     finder['by_size'] = [[floor, count, n] for floor, (count, n) in finder['by_size'].items()]
+    for side in ('touching', 'apart'):
+        finder[side]['under'] = [[limit, count, n] for limit, (count, n) in finder[side]['under'].items()]
     print(f'\nTandem Repeats Finder reports {finder["bp"] / 1e6:.1f} Mb; {finder["outside_bp"] / 1e6:.2f} Mb of it is outside every array, '
           + ', '.join(f'{n / 1e6:.2f} Mb in {count:,} stretches of {floor:,} bases or more' for floor, count, n in finder['by_size']))
+    for side, said in (('touching', 'touch an array'), ('apart', 'touch none')):
+        t = finder[side]
+        print(f'  {t["bp"]:,} bases in {t["stretches"]:,} stretches that {said}, the shortest of {t["shortest"]:,} bases; '
+              + '; '.join(f'under {limit:,} bases: {n:,} in {count:,}' for limit, count, n in t['under']))
+    t = finder['records_apart']
+    print(f'  {t["records"]:,} of its records share no base with an array; {t["under"]:,} of them have under {t["copies"]} copies or a score under {t["beyond_one_copy"]} beyond one copy')
     for r in finder['large']:
         print(f'  {r["chrom"]}:{r["start"]:,}-{r["end"]:,}  {r["bp"]:>8,} bases  {r["censat"]:7s} stands again within {OWN_REACH:,}: {r["again_near_bp"]:,}, further on: {r["again_far_bp"]:,}, '
               f'not: {r["not_again_bp"]:,}; commonest shift {r["shift"]:,} at {r["share"]}; tandem.py on the stretch alone holds {r["alone_bp"]:,} of it, most with a unit of {r["alone_unit"]:,}')

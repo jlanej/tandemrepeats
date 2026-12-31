@@ -602,7 +602,7 @@ def detector_files(site):
 def agreement(check):
     """How far the page's own placing gave place.py's answers, from what the page counted (place_check.py): a sentence, and the units that differ."""
     parts, differ = [], []
-    for key, what in (('put_back', 'units of the map that were taken out and placed as new'), ('reads', 'distinct units of the arrays in the real reads')):
+    for key, what in (('put_back', 'units of the map that were taken out and placed as new'), ('reads', 'distinct units of the arrays found in long accurate reads of the map\'s own genome')):
         t = check.get(key)
         if not t:
             continue
@@ -663,7 +663,7 @@ def detector_times(rows, demo_share=None, short=False):
     if not timed:
         return ''
     if short:
-        return (f'It has no compiled part there: {seconds_said(timed[-1]["seconds"])} for {n(timed[-1]["bases"])} bases of reads'
+        return (f'It has no compiled part there: {seconds_said(timed[-1]["seconds"])} for {n(timed[-1]["bases"])} bases of such reads'
                 + (f', {seconds_said(slow["seconds"])} for {n(slow["bases"])} bases of one satellite' if slow else '') + '.')
     said = []                                  # times that read the same are said once
     for q in timed:
@@ -924,6 +924,33 @@ def beside_finder(sat):
     return f, sizes, large, found, blank, other
 
 
+def outside_said(sat, code, where):
+    """The bases Tandem Repeats Finder reports and no array holds, by whether a stretch of them touches an array, as satellites.py counted them.
+
+    code: tandem.py as the text writes it. where: 'section' for the page's own section, with the counts of stretches;
+    'limits' for one clause in the page's list of limits; 'front' for the README; 'written' for the write-up."""
+    f = sat['finder']
+    touch, apart = f['touching'], f['apart']
+    edge, (short, _, short_bp) = touch['under'][0], apart['under'][-1]
+    past = 'where its records go on past the array\'s end'
+    if where == 'limits':
+        return (f'{mb(touch["bp"])} Mb where its records go on past the end of an array, and {mb(apart["bp"])} Mb in stretches that touch no array, '
+                f'{mb(short_bp)} Mb of it in stretches under {n(short)} bases')
+    if where == 'section':
+        return (f'{mb(touch["bp"])} Mb is in the {n(touch["stretches"])} stretches that touch an array, {past}; {n(edge[1])} of them are under {n(edge[0])} bases. '
+                f'The other {mb(apart["bp"])} Mb is in the {n(apart["stretches"])} stretches that touch no array, {mb(short_bp)} Mb of it in stretches of {n(apart["shortest"])} to {n(short - 1)} bases, '
+                f'which Tandem Repeats Finder reports as repeats and {code} does not.')
+    return (f'{mb(touch["bp"])} Mb in stretches that touch an array, {past}, and {mb(apart["bp"])} Mb in stretches that touch none, {mb(short_bp)} Mb of that in stretches '
+            + (f'under {n(short)} bases, which Tandem Repeats Finder reports as repeats and {code} does not.' if where == 'front' else f'of {n(apart["shortest"])} to {n(short - 1)} bases.'))
+
+
+def records_said(sat, code):
+    """The records of Tandem Repeats Finder that share no base with an array, and how many of them are under what tandem.py asks of an array."""
+    r = sat['finder']['records_apart']
+    return (f'Of the {n(r["records"])} records of Tandem Repeats Finder that share no base with an array, {n(r["under"])} have, by its own numbers, under {r["copies"]} copies, '
+            f'or a score under {r["beyond_one_copy"]} when the first copy, which always matches itself, is not counted; {code} reports no array under either.')
+
+
 def large_said(sat, code, lead=True):
     """A sentence or two on the stretches of 20,000 bases or more that Tandem Repeats Finder reports and no array holds.
 
@@ -1044,7 +1071,7 @@ def satellites_section(sat):
     f, sizes, large, found, blank, other = beside_finder(sat)
     w('<h3 id="finder" style="margin-top:22px">Beside Tandem Repeats Finder</h3>')
     w(f'<p>The same question, asked of a second annotation. Tandem Repeats Finder reports {mb(f["bp"])} Mb on this genome, and {mb(f["outside_bp"])} Mb of that lies outside every array of <code>tandem.py</code>. '
-      f'Most of it is the edges of arrays that the two draw a few bases apart: {mb(f["outside_bp"] - sizes[200][1])} Mb is in stretches under 200 bases. '
+      + outside_said(sat, '<code>tandem.py</code>', 'section') + ' ' + records_said(sat, '<code>tandem.py</code>') + ' '
       + ' '.join(f'{n(count)} stretch{"" if count == 1 else "es"} of {n(floor)} bases or more hold{"s" if count == 1 else ""} {mb(bases)} Mb{";" if floor != max(sizes) else "."}'
                  for floor, (count, bases) in sorted(sizes.items())) + '</p>')
     if large:
@@ -1107,7 +1134,7 @@ def twice_part(t):
     named = and_list(f'{unit_said(u["unit"])} ({n(u["arrays"])} arrays)' for u in t['parted_with_most_arrays'][:5])
     out = []
     w = out.append
-    w('<p id="twice"><b>Families of short units do not hold still.</b> The map was made twice, from two tables of arrays of the same genome. '
+    w('<p id="twice"><b>Families of short units do not hold still.</b> The map was made a second time by the same steps, from another table of arrays of the same genome. '
       f'{n(t["arrays_in_common"])} arrays are in both tables, at the same place and with the same unit: {pct(t["arrays_in_common"] / h["arrays"], 1)} of the {n(h["arrays"])} of this map '
       f'and {pct(t["arrays_in_common"] / o["arrays"], 1)} of the {n(o["arrays"])} of the other. Each family of the other map was matched with the family of this map that holds most of its units. '
       f'Of the {n(both)} units that are in a family on both maps, {n(parted)} ({pct(parted / both, 1)}) are not in the family matched with theirs: they have parted from most of their company. '
@@ -1181,12 +1208,13 @@ def limits_section(g, checks, longer, sat, info, twice=None):
     w(f'<li><b>What the table of arrays lacks.</b> The map is made from the table that <code>tandem.py</code> wrote for the whole genome and shows nothing that is not in it. '
       f'Units over {n(L["longest_reach"])} bases are not looked for; {n(L["arrays"])} such repeats were added as rings from one track and one check, and there will be others. '
       'Repeats that score under its floor of 25 matched bases are not in it, nor is satellite whose copies have drifted far apart, such as much of the beta satellite of chrY. '
-      f'Set beside Tandem Repeats Finder, {mb(finder["outside_bp"])} Mb of the {mb(finder["bp"])} Mb that it reports lies outside every array, most of it at the edges of arrays '
+      f'Set beside Tandem Repeats Finder, {mb(finder["outside_bp"])} Mb of the {mb(finder["bp"])} Mb that it reports lies outside every array: {outside_said(sat, "<code>tandem.py</code>", "limits")} '
       '(<a href="#finder">beside Tandem Repeats Finder</a>).</li>')
     w('<li><b>Loose arrays.</b> The arrays with loose bounds include copies of transposable elements that happen to lie next to each other, such as the pairs of Alu elements. The map makes them plain and does not remove them.</li>')
     w('<li><b>The tracks are other readings.</b> RepeatMasker\'s elements and its coordinates within them, the duplications of SEDEF, the RefSeq genes, Tandem Repeats Finder and the centromere satellite annotation '
       'were taken as UCSC serves them and not checked. A label says what a track has at an array\'s place, and where a track and the arrays differ this page shows sequence and takes no side.</li>')
-    w('<li><b>One genome.</b> Every array is from T2T-CHM13. Nothing here says how an array varies between people.</li>')
+    w('<li><b>One genome.</b> Every array on this page is from T2T-CHM13. Nothing on it says how an array varies between people; '
+      f'<a href="{GENOMES[0]}">the page of 8 more haplotypes</a> shows where they have more or less of a repeat.</li>')
     w('<li><b>Names.</b> A family\'s name was given by hand after reading its sequence and the tracks. It is a label. The counts and the drawn sequence are the claim.</li>')
     w('<li><b>What is new.</b> The search behind <a href="#known">what was already known</a> was one day\'s work with three tools. It cannot rule out that something called "not found" is in a paper it did not reach.</li>')
     w('</ul></div>')
@@ -1715,16 +1743,16 @@ def front_door(g, longer, sat, demo, twice=None, check=None, detector=None, demo
     finder, sizes, large, found, blank, other = beside_finder(sat)
     out = {'arrays': n(s['arrays']), 'units': n(s['units']), 'families': n(s['families']), 'rings': n(longer['summary']['arrays']),
            'genome_share': pct(s['bp'] / s['genome_bp']) if s.get('genome_bp') else '',
-           'beside': (f'Set beside Tandem Repeats Finder, {mb(finder["outside_bp"])} Mb of the {mb(finder["bp"])} Mb it reports lies outside every array, '
-                      f'most of it at the edges of arrays that the two draw a few bases apart. {large_said(sat, "`tandem.py`")}')}
+           'beside': (f'Set beside Tandem Repeats Finder, {mb(finder["outside_bp"])} Mb of the {mb(finder["bp"])} Mb it reports lies outside every array: '
+                      f'{outside_said(sat, "`tandem.py`", "front")} {large_said(sat, "`tandem.py`")}')}
     out['inpage'] = in_page_said(check, detector, s['units'], demo_share, short=True)
     out['twice'] = ''
     if twice:
         rows = twice['by_unit_length']
         short = [r for r in rows if r['unit_length'][1] <= 19]
-        out['twice'] = (f': between two makings of the map, from two tables of the same genome that have {pct(twice["arrays_in_common"] / twice["other"]["arrays"], 1)} of their arrays in common, '
-                        f'{pct(sum(r["parted"] for r in short) / max(1, sum(r["units"] for r in short)), 1)} of the units of under 20 bases parted from most of their family, '
-                        f'and {pct(rows[-1]["parted"] / max(1, rows[-1]["units"]), 1)} of the units of {n(rows[-1]["unit_length"][0])} bases and over')
+        out['twice'] = (f': the map was made a second time from another table of arrays of the same genome, {pct(twice["arrays_in_common"] / twice["other"]["arrays"], 1)} of which are arrays of this map too, '
+                        f'and {pct(sum(r["parted"] for r in short) / max(1, sum(r["units"] for r in short)), 1)} of the units of under 20 bases then parted from most of their family, '
+                        f'against {pct(rows[-1]["parted"] / max(1, rows[-1]["units"]), 1)} of the units of {n(rows[-1]["unit_length"][0])} bases and over')
     if not demo:
         out['placing'] = 'No demonstration has been built yet: `python3 scripts/map/place_demo.py WORK FETCHED` makes one.'
         return out
@@ -1739,7 +1767,7 @@ def front_door(g, longer, sat, demo, twice=None, check=None, detector=None, demo
         cut_known = sum(sum(row.values()) for row in cut['at_their_place'].values())
         text.append(f'It was checked on real reads of the map\'s own genome, the one input with a known answer: of {n(known)} arrays in {n(rd["reads_at_a_sure_place"])} long accurate reads, '
                     f'{pct(own / known)} have the very unit of the map\'s own array at the place the read comes from and {pct(near / known)} more a unit alike to it. '
-                    f'The same stretches cut from the assembly, with a read\'s ends and none of its errors, give {pct(cut_own / cut_known)}'
+                    f'The same stretches cut from the assembly, with a read\'s ends and none of its errors, hold {n(cut_known)} arrays, and {pct(cut_own / cut_known)} of those have the very unit of the map\'s own array'
                     + (', so the method is steady and most of the difference is in the reads\' own bases.' if cut_own / cut_known - own / known >= 0.05 else '.'))
     a, mouse, nr = demo['assembly'], demo['mouse'], demo['assembly']['no_relative']
     sat_row = max(mouse['arrays'], key=lambda r: r['bp'])
@@ -1793,7 +1821,6 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     tight = [e for e in checked if e['check']['inside'][1] >= TIGHT]
     loose = [e for e in checked if e['check']['inside'][1] < LOOSE]
     base = float(np.median([e['check']['outside'][1] for e in checked]))
-    sizes = {floor: (count, bases) for floor, count, bases in F['by_size']}
     out = []
     w = out.append
     w('# A map of the tandem repeats of T2T-CHM13')
@@ -1970,8 +1997,8 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
          f'{kinds["bsat"]["outside"]["rm_satellite_diverged"][1]:.0f}% away from its consensus, too far apart for a method that lays the sequence against itself.'
          if 'bsat' in kinds and kinds['bsat']['outside']['rm_satellite_diverged'] else ''))
     w('')
-    w(f'**Beside Tandem Repeats Finder.** {mb(F["outside_bp"])} Mb of the {mb(F["bp"])} Mb it reports lies outside every array; most of that is the edges of arrays that the two draw a few bases apart '
-      f'({mb(F["outside_bp"] - sizes[200][1])} Mb is in stretches under 200 bases). {large_said(sat, "`tandem.py`")}')
+    w(f'**Beside Tandem Repeats Finder.** {mb(F["outside_bp"])} Mb of the {mb(F["bp"])} Mb it reports lies outside every array: {outside_said(sat, "`tandem.py`", "written")} '
+      f'{large_said(sat, "`tandem.py`")} {records_said(sat, "`tandem.py`")}')
     w('')
     w('## Placing a new sequence')
     w('')
@@ -2070,7 +2097,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     if twice:
         h, o, both = twice['here'], twice['other'], twice['in_a_family_on_both']
         named = and_list(f'{unit_said(u["unit"])} ({n(u["arrays"])} arrays)' for u in twice['parted_with_most_arrays'][:5])
-        w(f'- **Families of short units do not hold still.** The map was made twice, from two tables of arrays of the same genome: {n(twice["arrays_in_common"])} arrays are in both, '
+        w(f'- **Families of short units do not hold still.** The map was made a second time by the same steps, from another table of arrays of the same genome: {n(twice["arrays_in_common"])} arrays are in both, '
           f'{pct(twice["arrays_in_common"] / h["arrays"], 1)} of the {n(h["arrays"])} of this map and {pct(twice["arrays_in_common"] / o["arrays"], 1)} of the {n(o["arrays"])} of the other. '
           'Each family of the other map was matched with the family of this map that holds most of its units. '
           f'Of the {n(both)} units that are in a family on both maps, {n(twice["parted"])} ({pct(twice["parted"] / both, 1)}) are not in the family matched with theirs, '
@@ -2092,7 +2119,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('- **What is inside an array.** An array is placed by its unit, the consensus of its copies. How alike the copies are is on the second view. Higher-order structure is not drawn.')
     w(f'- **What the table of arrays lacks.** Units over {n(L["longest_reach"])} bases (some are added as rings), repeats under the detector\'s score floor, and satellite whose copies have drifted far apart.')
     w('- **The tracks are other readings.** They were taken as UCSC serves them and not checked. Where a track agrees with a family, two methods agree, and neither is taken as the truth.')
-    w('- **One genome.** Nothing here says how an array varies between people.')
+    w(f'- **One genome.** Nothing here says how an array varies between people; the page of 8 more haplotypes (`docs/{GENOMES[0]}`) shows where they have more or less of a repeat.')
     w('- **Names.** A family\'s name was given by hand, in `scripts/map/names.tsv`, after reading its sequence and the tracks. The counts and the drawn sequence are the claim.')
     w('')
     w('## Files in this folder')

@@ -2,7 +2,7 @@
 """Count again, by other code, what the scripts of scripts/eval state.
 
   python3 scripts/eval/check.py                                           # the parts that need no genome: a few seconds
-  python3 scripts/eval/check.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS   # and the numbers of gaps.json and periods.py
+  python3 scripts/eval/check.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS --map-table MAP.tsv   # and the numbers of gaps.json and periods.py
 
 Stops with an error at the first statement that does not hold.
 
@@ -28,7 +28,11 @@ Stops with an error at the first statement that does not hold.
                      figdata.py has written WORK/fig/numbers.json. The
                      table of long units, from its pieces: every piece in
                      an array of like unit, no two arrays left to join,
-                     and the bases of the arrays those of the pieces
+                     and the bases of the arrays those of the pieces. How
+                     that table stands to the bases the strict test has
+                     beyond reach, and how much of the arrays over two
+                     pieces of one kind of element Tandem Repeats Finder
+                     has not, again from intervals
 """
 import argparse
 import json
@@ -157,6 +161,26 @@ def genome(args):
     table = C.read_arrays(args.arrays)
     index = C.by_name(table)
     strict = within = within_out = beyond_out = trf_only = trf_bases = array_bases = 0
+    path = os.path.join(args.work, 'fig', 'numbers.json')
+    numbers = json.load(open(path)) if os.path.exists(path) else {}
+    # the arrays of long_units.py, and the arrays the map's table marks as two pieces of one kind of element, as intervals by sequence
+    longer, pairs = {}, {}
+    path = os.path.join(args.work, 'long_units.tsv')
+    if os.path.exists(path):
+        with open(path) as handle:
+            head = handle.readline().rstrip('\n').split('\t')
+            for line in handle:
+                r = dict(zip(head, line.rstrip('\n').split('\t')))
+                longer.setdefault(r['name'], []).append([int(r['start']) - 1, int(r['end'])])
+    if args.map_table:
+        with open(args.map_table) as handle:
+            head = handle.readline().rstrip('\n').split('\t')
+            at = {k: head.index(k) for k in ('name', 'start', 'end', 'copies', 'element_relation')}
+            for line in handle:
+                f = line.rstrip('\n').split('\t')
+                if f[at['element_relation']] == '2' and float(f[at['copies']]) < 3:
+                    pairs.setdefault(f[at['name']], []).append([int(f[at['start']]) - 1, int(f[at['end']])])
+    brought = long_free = pair_bases = pair_alone = 0
     for name in g['sequences']:
         rows = np.load(os.path.join(args.work, 'lagscan', name + '.npy'))
         rows = rows[rows[:, 3] >= 0]
@@ -170,10 +194,17 @@ def genome(args):
         within_out += total(minus(near, arrays))
         beyond_out += total(minus(far, arrays))
         array_bases += total(arrays)
+        mine = merge(longer.get(name, []))
+        far_out = minus(far, arrays)
+        brought += total(far_out) - total(minus(far_out, mine))
+        long_free += total(minus(mine, arrays))
         if args.tracks:
             trf = merge([[int(r['start']), int(r['end'])] for r in C.read_track(args.tracks, 'trf', name)])
             trf_bases += total(trf)
             trf_only += total(minus(trf, arrays))
+            two = merge(pairs.get(name, []))
+            pair_bases += total(two)
+            pair_alone += total(minus(two, trf))
     need(f"bases in arrays: {array_bases:,} (gaps.json: {g['array_bases']:,})", array_bases == g['array_bases'])
     need(f"bases the strict test has: {strict:,} (gaps.json: {g['strict_bases']:,})", strict == g['strict_bases'])
     w = sum(g['strict_by_lag'][:6])
@@ -185,6 +216,15 @@ def genome(args):
     if args.tracks:
         need(f"bases Tandem Repeats Finder has: {trf_bases:,} (gaps.json: {g['trf_bases']:,})", trf_bases == g['trf_bases'])
         need(f"of them in no array: {trf_only:,} (gaps.json: {g['trf_only_bases']:,})", trf_only == g['trf_only_bases'])
+    beside = numbers.get('long_units', {}).get('beside_strict')
+    if beside and longer:
+        need(f"of the bases beyond reach in no array, those in an array of long_units.py: {brought:,} (numbers.json: {beside['of_them_in_long_units']:,}); "
+             f"bases of those arrays in no array of the table: {long_free:,} (numbers.json: {beside['long_units_in_no_array']:,})",
+             brought == beside['of_them_in_long_units'] and long_free == beside['long_units_in_no_array'] and beyond_out == beside['strict_in_no_array'])
+    two = numbers.get('pairs_beside_trf')
+    if two and pairs and args.tracks:
+        need(f"bases in arrays of under three copies over two pieces of one kind of element: {pair_bases:,}, of which Tandem Repeats Finder has not "
+             f"{pair_alone:,} (numbers.json: {two[0]:,} and {two[1]:,})", [pair_bases, pair_alone] == two)
     # one window of periods.py, by a plain count
     path = os.path.join(args.work, 'periods.windows.tsv')
     if os.path.exists(path):
@@ -252,8 +292,7 @@ def genome(args):
              f'its track, are the ones written in {agree}; under 35% of the bases in {low}', agree == len(runs))
     # the arrays whose unit is one alpha satellite monomer or several, beside what the satellite track has as alpha satellite.
     # figdata.py marks every base of a chromosome; here the intervals are merged and taken from one another.
-    path = os.path.join(args.work, 'fig', 'numbers.json')
-    written = json.load(open(path)).get('alpha_by_unit') if os.path.exists(path) else None
+    written = numbers.get('alpha_by_unit')
     if args.tracks and written:
         picked = bases = alpha = both = held = 0
         for name in g['sequences']:
@@ -319,6 +358,7 @@ def main():
     ap.add_argument('arrays', nargs='?')
     ap.add_argument('work', nargs='?')
     ap.add_argument('--tracks')
+    ap.add_argument('--map-table', help="the map's table of arrays (map.arrays.tsv), for the arrays over two pieces of one kind of element")
     args = ap.parse_args()
     made_up()
     if args.work:

@@ -60,8 +60,9 @@ strict <- read.delim(file.path(src, "strict.tsv"), check.names = FALSE)
 n <- fromJSON(file.path(src, "numbers.json"), simplifyVector = FALSE)
 w <- n$strict
 txt1 <- paste0("A stretch counts when the sequence is the same L bases further on for 2.9 copies of L or more, and 25 bases at the least, with 97% of the ",
-               "bases equal: at that one L, with no alignment and no annotation. Each base is given the shortest such L. Up to L = 2,000 the arrays hold all but ", num(w$within_outside), " of the ",
-               mb(w$within, 1), "; beyond it, ", mb(w$beyond_outside, 1), " is in no array.")
+               "bases equal: at that one L, with no alignment and no annotation. Each base is given the shortest such L. Inside means inside any array, ",
+               "whatever its unit: below the dotted line that is always an array with a shorter unit than L. Up to L = 2,000 the arrays hold all but ",
+               num(w$within_outside), " of the ", mb(w$within, 1), "; beyond it, ", mb(w$beyond_outside, 1), " is in no array.")
 open_png("fig1_strict.png", 900, 500)
 par(mar = c(3.2, 9.5, 1.2, 1.5), oma = c(0, 0, top_lines(txt1), 0))
 rows <- nrow(strict)
@@ -82,8 +83,8 @@ mtext("L, bases", side = 2, at = 0.3, las = 1, line = 0.6, cex = 0.75, col = ink
 text(30, 2.6, "at each bar's end: the bases of it that are in no array", adj = c(0, 0.5), cex = 0.76, col = ink2)
 segments(0, 6.5, 54, 6.5, col = ink2, lwd = 1.5, lty = "24")
 text(53.6, 6.5 - uy(9), "the longest unit tandem.py looks for: 2,000", adj = c(1, 0.5), cex = 0.75, col = ink2)
-key(30, 1.1, c("inside an array of tandem.py", "in no array"), c(blue, orange))
-heading("What the strictest reading of the sequence finds, and how much of it the arrays hold", txt1)
+key(30, 1.1, c("inside an array of tandem.py, whatever its unit", "in no array"), c(blue, orange))
+heading("What the strict reading of the sequence finds, and how much of it the arrays hold", txt1)
 invisible(dev.off())
 
 # ---------------------------------------------------------------- figure 2
@@ -108,7 +109,7 @@ for (i in seq_len(rows)) {
   hbar(0, max(v, ux(2)), i, uy(16), blue)
   text(max(v, ux(2)) + ux(6), i, formatC(v, format = "f", digits = 2), adj = c(0, 0.5), cex = 0.78, col = ink)
   what <- if (!is.na(top$kind[i]) && top$kind[i] == "rDNA") ", ribosomal DNA" else ""
-  mtext(paste0(top$name[i], ":", formatC(top$start[i] / 1e6, format = "f", digits = 2), " Mb, unit ", num(top$unit[i]), what),
+  mtext(paste0(top$name[i], " at ", formatC(top$start[i] / 1e6, format = "f", digits = 2), " Mb, unit ", num(top$unit[i]), what),
         side = 2, at = i, las = 1, line = 0.5, cex = 0.7, col = ink)
 }
 rates <- sort(unique(pl$rate))
@@ -135,7 +136,8 @@ sp <- read.delim(file.path(src, "spectra.tsv"), check.names = FALSE)
 ex <- fromJSON(file.path(src, "examples.json"), simplifyVector = FALSE)
 p <- n$periods
 txt3 <- paste0("Four windows of about 30,000 bases, each inside one array. For every L, the share of the window's bases that are the same as the base L further on. ",
-               "A repeat shows at its unit and at every multiple of it, so the highest point names no unit; what is read off is the steps going up from L = 1.")
+               "A repeat shows at its unit and at every multiple of it, so the highest point names no unit; what is read off is the steps going up from L = 1. ",
+               "L is drawn up to 4,000; the reading goes on to a third of the window.")
 # what the bars count, said right above them
 note3 <- paste0("A step is a length that beats every shorter one by 3 points (by up to 6 in the shortest arrays) and stands 10 points above what two bases of the ",
                 "window share by chance; the last step is the longest of them. The unit is given three things: a last step within 3% of it counts as the unit; ",
@@ -151,7 +153,7 @@ for (e in ex) {
   mtext("L, bases", side = 1, line = 2.0, cex = 0.6, col = ink2)
   for (v in c(0, 0.25, 0.5, 0.75, 1)) segments(1, v, 4000, v, col = grid, lwd = 1)
   axis(2, at = c(0, 0.5, 1), labels = c("0", "50%", "100%"), las = 1, col = NA)
-  axis(1, at = c(1, 10, 100, 1000), labels = c("1", "10", "100", "1,000"), col = NA)
+  axis(1, at = c(1, 10, 100, 1000, 4000), labels = c("1", "10", "100", "1,000", "4,000"), col = NA)
   segments(e$unit, 0, e$unit, 1.0, col = ink2, lwd = 1.5, lty = "24")
   lines(d$length, d$share, col = "#84b9f3", lwd = 0.9)
   for (s in e$steps) {
@@ -207,13 +209,18 @@ invisible(dev.off())
 
 # ---------------------------------------------------------------- figure 4
 rd <- read.delim(file.path(src, "readers.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
-names_of <- c(tandem = "the unit tandem.py reports", sets = "tandem.py's note \"units come in sets\"", last_step = "last step of the shares",
-              last_step_pooled = "last step, neighbouring lengths pooled", top = "highest share", word = "nearest equal word, highest value (as NTRprism)")
-titles <- c("Sets of 4, 8 or 12 kinds of unit", "The same with the kinds made two by two,\nwhere the set is the better length")
-txt4 <- paste0("Units of 5, 42, 68 or 171 bases in sets of 4, 8 or 12 kinds; the kinds 10, 20 or 30% from one consensus; each copy of the set 0.5, 2 or 5% from the master set. ",
-               "Right: the kinds are made two by two (A B A' B' ...), as the pairs of alpha satellite are; only the arrays in which the copies of the set are closer ",
-               "to one another than the two units of a pair are counted. A length within 3% of the planted one counts as naming it. ",
-               "The number in a bar is the number of arrays.")
+names_of <- c(tandem = "the unit tandem.py reports", sets = "tandem.py's note \"units come in sets\"", last_step = "last step of the shares (periods.py)",
+              last_step_pooled = "last step, neighbouring lengths pooled", top = "highest share",
+              word = "commonest distance between equal words\n(NTRprism's way, counted here, not run)")
+made <- n$planted_sets$groups
+titles <- c("Sets of 4, 8 or 12 different units", "The same with the units made two by two,\nwhere the set is the better length")
+of <- c(made[["sets of 4 to 12"]]$arrays, made[["sets of 4 to 12, made two by two"]]$arrays)
+txt4 <- paste0("Each made-up array is a set of 4, 8 or 12 different units written again and again, as in a satellite with a higher-order repeat. The units are ",
+               "5, 42, 68 or 171 bases long, each a copy of one starting unit with 10, 20 or 30% of its bases changed, and each copy of the whole set is changed ",
+               "in a further 0.5, 2 or 5%. A way of reading is right when it names the length of the set. Left: the arrays of which tandem.py reports one array ",
+               "over half. Right: the units are made two by two (A B A' B' ...), as the pairs of alpha satellite are, and only the arrays are counted in which ",
+               "the copies of the set are closer to one another than the two units of a pair. A length within 3% of the planted one counts as naming it. ",
+               "A number in a bar is a number of arrays; a segment under 7% of the arrays carries none.")
 open_png("fig4_readers.png", 900, 480)
 layout(matrix(1:2, 1, 2), widths = c(1.5, 1))
 par(oma = c(0, 0, top_lines(txt4), 0))
@@ -235,13 +242,13 @@ for (gi in seq_along(groups)) {
         x1 <- x0 + parts[k]
         last <- all(parts[seq_len(3) > k] == 0)
         hbar(x0 + (if (k > 1) ux(1) else 0), x1 - (if (!last) ux(1) else 0), i, uy(20), cols[k], round = last)
-        if (k < 3 && parts[k] > 0.09) text((x0 + x1) / 2, i, c(d$set[i], d$pair[i])[k], cex = 0.74, col = "#ffffff")
+        if (parts[k] >= 0.07) text((x0 + x1) / 2, i, c(d$set[i], d$pair[i], tot - d$set[i] - d$pair[i])[k], cex = 0.74, col = if (k < 3) "#ffffff" else ink)
         x0 <- x1
       }
     }
     if (gi == 1) mtext(names_of[d$reader[i]], side = 2, at = i, las = 1, line = 0.5, cex = 0.72, col = ink)
   }
-  title(main = paste0(titles[gi], "\n(", d$arrays[1], " arrays)"), adj = 0, cex.main = 0.82, font.main = 2, line = 0.7)
+  title(main = paste0(titles[gi], "\n(", d$arrays[1], " of ", of[gi], " arrays)"), adj = 0, cex.main = 0.82, font.main = 2, line = 0.7)
   if (gi == 1) {
     par(xpd = NA)
     key(-1.88, 0.02, c("names the set", "names the pair of units", "names another length, or none"), c(blue, orange, grey), dy = uy(15), cex = 0.74)
@@ -256,7 +263,8 @@ dr <- read.delim(file.path(src, "drift.tsv"), check.names = FALSE)
 beta <- read.delim(file.path(src, "beta.tsv"), check.names = FALSE)
 txt5 <- paste0("Made-up arrays of 60 copies of a 68-base unit or 30 of a 171-base unit, each copy changed independently, so two copies differ in about twice as much. ",
                "tandem.py lays the sequence against itself; a search that is given the unit lays it against the unit. The squares are the real genome as another ",
-               "program reads it, and are not a measure of the same thing: they show that the real satellite falls off where the made-up arrays do.")
+               "program reads it, and are not a measure of the same thing: they show that the real satellite falls off where the made-up arrays do. ",
+               "Each square stands for the pieces between the two ends of its line. Where lines run together, their dots are set side by side.")
 open_png("fig5_drift.png", 900, 470)
 par(mar = c(3.6, 4.4, 1.2, 15), oma = c(0, 0, top_lines(txt5), 0))
 plot(NA, xlim = c(3, 37), ylim = c(-0.05, 1.08), axes = FALSE, xlab = "each copy's distance from the unit, % of bases", ylab = "bases found")
@@ -265,12 +273,15 @@ axis(2, at = c(0, 0.5, 1), labels = c("0", "50%", "100%"), las = 1, col = NA)
 axis(1, at = seq(5, 35, 5), col = NA)
 beta <- beta[beta$bases >= 10000, ]
 bx <- (beta$from + beta$to) / 2; by <- beta$in_arrays / beta$bases
+segments(beta$from + 0.3, by, beta$to - 0.3, by, col = grey, lwd = 2)                 # what each square stands for: the pieces between these two distances
 points(bx, by, pch = 22, bg = grey, col = surface, cex = 1.7, lwd = 2)
 known <- aggregate(known ~ rate, dr, mean)
-lines(known$rate * 100, known$known, col = aqua, lwd = 2); points(known$rate * 100, known$known, pch = 21, bg = aqua, col = surface, cex = 1.2, lwd = 2)
+side <- 0.38                                                                            # dots are set side by side where lines run together
+lines(known$rate * 100 - side, known$known, col = aqua, lwd = 2)
+points(known$rate * 100 - side, known$known, pch = 21, bg = aqua, col = surface, cex = 1.2, lwd = 2)
 for (u in c(68, 171)) {
-  d <- dr[dr$unit == u, ]; col <- if (u == 68) blue else orange
-  lines(d$rate * 100, d$tandem, col = col, lwd = 2); points(d$rate * 100, d$tandem, pch = 21, bg = col, col = surface, cex = 1.2, lwd = 2)
+  d <- dr[dr$unit == u, ]; col <- if (u == 68) blue else orange; x <- d$rate * 100 + (if (u == 68) 0 else side)
+  lines(x, d$tandem, col = col, lwd = 2); points(x, d$tandem, pch = 21, bg = col, col = surface, cex = 1.2, lwd = 2)
 }
 par(xpd = NA)
 labs <- c("a search that is given the unit\n(made-up arrays, both units)", "tandem.py, made-up arrays,\nunit of 68 bases", "tandem.py, made-up arrays,\nunit of 171 bases",

@@ -120,6 +120,55 @@ def alpha_by_unit(arrays, tracks, fai, names):
     return out
 
 
+def beyond_reach_found(work, arrays, fai, names):
+    """How the table of long units stands to what the strict reading has beyond reach, in bases counted once.
+
+    Returns the bases the strict reading gives an L over 2,000 that are in no
+    array of the table, those of them that lie in an array of
+    long_units.tsv, and the bases of long_units.tsv in no array of the table.
+    """
+    held = C.read_arrays(arrays)
+    index = C.by_name(held)
+    found = {}
+    for r in table(os.path.join(work, 'long_units.tsv')):
+        found.setdefault(r['name'], []).append((int(r['start']) - 1, int(r['end'])))
+    out = {'strict_in_no_array': 0, 'of_them_in_long_units': 0, 'long_units_in_no_array': 0}
+    for name in names:
+        n = fai[name][0]
+        rows = index.get(name, np.zeros(0, np.int64))
+        free = ~C.mask_of(n, held['start'][rows], held['end'][rows])
+        rec = np.load(os.path.join(work, 'lagscan', name + '.npy'))
+        rec = rec[rec[:, 3] >= 0]
+        ends = rec[:, 1] + rec[:, 2]
+        near = rec[:, 2] <= 2000
+        far = C.mask_of(n, rec[~near, 0], ends[~near]) & ~C.mask_of(n, rec[near, 0], ends[near]) & free
+        mine = found.get(name, [])
+        longer = C.mask_of(n, np.array([a for a, b in mine], np.int64), np.array([b for a, b in mine], np.int64))
+        out['strict_in_no_array'] += int(far.sum())
+        out['of_them_in_long_units'] += int((far & longer).sum())
+        out['long_units_in_no_array'] += int((longer & free).sum())
+    return out
+
+
+def pairs_beside_trf(map_table, tracks, fai, names):
+    """The arrays of under three copies over two pieces of one kind of element: their bases, counted once, and those Tandem Repeats Finder has not."""
+    spans = {}
+    with open(map_table) as handle:
+        for r in csv.DictReader(handle, delimiter='\t'):
+            if r['element_relation'] == '2' and float(r['copies']) < 3:
+                spans.setdefault(r['name'], []).append((int(r['start']) - 1, int(r['end'])))
+    bases = alone = 0
+    for name in names:
+        n = fai[name][0]
+        mine = spans.get(name, [])
+        pair = C.mask_of(n, np.array([a for a, b in mine], np.int64), np.array([b for a, b in mine], np.int64))
+        track = C.read_track(tracks, 'trf', name)
+        trf = C.mask_of(n, np.array([int(r['start']) for r in track], np.int64), np.array([int(r['end']) for r in track], np.int64))
+        bases += int(pair.sum())
+        alone += int((pair & ~trf).sum())
+    return [bases, alone]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('fasta')
@@ -152,7 +201,8 @@ def main():
                          'beyond_outside': g['beyond_bases'] - g['beyond_in_arrays'],
                          'missed_by_length': dict(zip(g['lengths'], g['missed_by_length'])),
                          'relation': g['relation'], 'sets_within_reach': g['sets_within_reach'], 'sets_beyond_reach': g['sets_beyond_reach'],
-                         'half_strict': g['arrays_half_strict']}
+                         'half_strict': g['arrays_half_strict'],
+                         'outside_by_length': {str(b): x - y for b, x, y in zip(g['bins'], g['strict_by_lag'], g['strict_in_arrays_by_lag'])}}
     missed = table(os.path.join(args.work, 'gaps', 'strict_in_no_array.tsv'))
     numbers['strict']['missed_100'] = [len(missed), sum(int(r['bp']) for r in missed)]
     numbers['strict']['missed_largest'] = missed[:5]
@@ -281,6 +331,7 @@ def main():
     lu = load(args.work, 'long_units.json')
     if lu:
         numbers['long_units'] = lu
+        numbers['long_units']['beside_strict'] = beyond_reach_found(args.work, args.arrays, fai, g['sequences'])
         rows = table(os.path.join(args.work, 'long_units.tsv'))
         numbers['long_units']['largest_rows'] = sorted(rows, key=lambda r: -int(r['bases_in_no_array']))[:10]
         numbers['long_units']['by_unit'] = {k: [sum(1 for r in rows if lo <= int(r['period']) <= hi), sum(int(r['bp']) for r in rows if lo <= int(r['period']) <= hi)]
@@ -293,6 +344,8 @@ def main():
                     pairs[0] += 1
                     pairs[1] += int(r['bp'])
         numbers['pairs'] = pairs
+        if args.tracks:
+            numbers['pairs_beside_trf'] = pairs_beside_trf(args.map_table, args.tracks, fai, g['sequences'])
 
     # ---- figure 3: at which lengths arrays repeat
     p = load(args.work, 'periods.json')
@@ -335,12 +388,22 @@ def main():
         around = range(int(0.95 * told), int(np.ceil(1.05 * told)) + 1)
         whole = {length: equal(seq, start, end, length) for length in around}
         best = max(whole, key=lambda length: whole[length][0] / whole[length][1])
+        # what the table says of this array, and what tandem.py gives for the stretch read alone, with 20,000 bases either side
+        spelled = C.read_arrays(args.arrays, keep=('unit_bp',))
+        row = next(int(i) for i in C.by_name(spelled)['chr21'] if spelled['start'][i] == start)
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+        import tandem
+        lo = max(0, start - 20_000)
+        calls = tandem.find_arrays(C.fetch(args.fasta, fai, 'chr21', lo, end + 20_000).decode())
+        alone = max(calls, key=lambda c: min(end, lo + c['end']) - max(start, lo + c['start']))
         numbers['beta_example'] = {'name': 'chr21', 'start': start + 1, 'end': end, 'windows': len(windows), 'unit': told,
                                    'at_unit': [min(at_unit), max(at_unit)], 'within_one': [min(within_one), max(within_one)],
                                    'beside': sorted({length for length, _ in beside}), 'beside_windows': len(beside),
                                    'beside_by_length': {str(k): sum(1 for length, _ in beside if length == k) for k in sorted({x for x, _ in beside})},
                                    'beside_shares': [min(v for _, v in beside), max(v for _, v in beside)] if beside else [0.0, 0.0],
-                                   'whole_at_unit': whole[told], 'whole_best': [best, *whole[best]], 'whole_range': [around[0], around[-1]]}
+                                   'whole_at_unit': whole[told], 'whole_best': [best, *whole[best]], 'whole_range': [around[0], around[-1]],
+                                   'units_spelled': spelled['unit_bp'][row], 'notes': spelled['notes'][row],
+                                   'alone': [lo + int(alone['start']) + 1, lo + int(alone['end']), int(alone['period'])]}
     with open(os.path.join(out, 'examples.json'), 'w') as handle:
         json.dump(drawn, handle, indent=1)
     planted = load(args.work, 'planted.json')

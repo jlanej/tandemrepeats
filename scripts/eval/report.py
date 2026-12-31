@@ -108,143 +108,167 @@ def main():
     chance = t['chance_equal'][0] / t['chance_equal'][1]
 
     # ---------------------------------------------------------------- the report
+    arr = n['array_bases']
+    outside = s['outside_by_length']
+    bs = lu['beside_strict'] if lu else None
+    two = n.get('pairs_beside_trf')
+    differ = pct(st['not_the_same'], st['forward_arrays'])
     w('# Does the detector need more?')
     w('')
-    w('`scripts/tandem.py` was set beside the sequence itself and beside what the field offers, on T2T-CHM13v2.0, to answer one question: '
-      'are there sequence decomposition techniques worth adding, or is it doing well? Every number here was counted by the scripts in '
-      '[`scripts/eval/`](../scripts/eval/) on 30 December 2026, in one build from an empty folder, with the detector as it was mended that day. '
-      'The table of arrays it reads is the released one, written before that mend, which changes no table. '
-      '[FIELD.md](FIELD.md) has what the field offers, family by family; [METHODS.md](METHODS.md) how to count everything again.')
+    w("`scripts/tandem.py`, the repository's detector of tandem repeat arrays, is set here beside the sequence itself and beside what other methods offer, "
+      'on T2T-CHM13v2.0: would another way of taking sequence apart find more, or name it better? Every number was counted on 30 December 2026 by the '
+      'scripts in [`scripts/eval/`](../scripts/eval/), with `tandem.py` and the released table of arrays as they stood that day '
+      '([METHODS.md](METHODS.md)); the other methods are in [FIELD.md](FIELD.md).')
     w('')
     w('## The answer')
     w('')
-    w(f"**It is doing well, and it needs no new method.** Within the unit lengths it looks for, its {n['arrays']:,} arrays hold all but "
-      f"{s['within_outside']:,} of the {mb(s['within'], 1)} that the strictest reading of the sequence finds. Nothing published since 2023 shows "
-      'a finder that does this job better, and no one has a truth to score such a claim against. '
-      'What is worth having can be added beside the table of arrays, without changing it or the map of repeats made from it.')
+    w('**What the sequence alone settles, the detector finds. How it names a large array is a choice. Nothing here measures arrays that are no repeats.**')
     w('')
-    w('Two such additions are offered here as scripts, `long_units.py` and `periods.py`: each can be run today and writes a table of its own. The verdicts '
-      "below are this evaluation's, and none has been acted on: no verdict has changed the detector, the released table of arrays or the map, and none of the "
-      'three uses either script.')
+    w(f"The {n['arrays']:,} arrays hold {mb(arr, 1)}, a tenth of the genome. The sequence was also read strictly, with no alignment and no annotation: a "
+      'stretch counts when a base equals the base L further on in 97% of its bases, for 2.9 copies of L or more, at that one L, with no base gained or lost. '
+      f"Up to L = 2,000, the longest unit `tandem.py` looks for, that reading has {mb(s['within'], 1)}, and all but {s['within_outside']:,} of those bases "
+      f"lie inside an array, whatever the array's unit. It is a floor and no truth set: it has {pct(s['array_bases_strict'], arr)} of the bases in arrays; "
+      'the rest is found by aligning.')
+    w('')
+    w(f"Less settled: the unit reported for a large array is one of several lengths at which it repeats; on the other strand of chr21, {differ} of the "
+      f"arrays come out with another end or unit length; and {mb(s['beyond_outside'], 1)} repeat only at an L over 2,000, in no array. "
+      '**So to find arrays with units of up to 2,000 it needs no new method.** Two additions are offered as scripts, `long_units.py` and '
+      "`periods.py`; neither the released table nor the repository's map of repeats uses them. The other methods were read, not run "
+      '([FIELD.md](FIELD.md)).')
     w('')
     w('| | what was measured | verdict |')
     w('| --- | --- | --- |')
     if lu:
-        second = (f"**Worth adding** as a second table for units up to {lu['longest']:,}. `long_units.py` is offered for it: it brings back {lu['arrays']:,} "
-                  f"arrays, {mb(lu['bases'], 1)}, {mb(lu['bases_in_no_array'], 1)} of it in no array of the table. A run of the whole genome with a higher limit "
-                  'was not done here and is left open: it reads the large satellites anew.')
+        second = (f"**Worth adding** as a second table, for units up to {lu['longest']:,}. `long_units.py` gives {lu['arrays']:,} arrays with "
+                  f"{mb(lu['bases_in_no_array'], 1)} in no array of the table: {mb(bs['of_them_in_long_units'], 1)} of the {mb(s['beyond_outside'], 1)}, and "
+                  f"{mb(bs['long_units_in_no_array'] - bs['of_them_in_long_units'], 1)} the strict reading has not. A whole-genome run with a higher "
+                  'limit was not done and is left open.')
     else:
-        second = ('**Worth adding** as a second table; `long_units.py` is offered for it. A run of the whole genome with a higher limit was not done here and '
-                  'is left open.')
-    w(f"| Units over 2,000 bases | {mb(s['beyond_outside'], 1)} in no array by the strictest reading, {mb(g['rdna'][2], 1)} of it ribosomal DNA. "
-      f"`tandem.py` finds such arrays itself once its longest unit is raised. | {second} |")
-    w(f"| The lengths at which a large array repeats | Of the {mb(p['bases'], 1)} in arrays of 1,000 bases or more, {mb(strong, 1)} repeat better at a longer "
-      f"length than at the reported unit, by 10 points or more, and {mb(part_as_good, 1)} as well or better at a shorter one, a whole part of the unit. "
-      f"| **Worth adding** beside the table. `periods.py` is offered for it, {p['seconds']:.0f} seconds for the genome. |")
-    w(f"| What unit and identity mean for a long array | For the {block['arrays']:,} arrays too long to align whole ({mb(block['bases'], 1)}) they describe 4,000 bases "
-      'or three units in the middle of the array. | **Worth saying** wherever the table is described; its notes column marks these arrays. No code. |')
-    w(f"| Copies far from their unit | `tandem.py` sees an array until its copies are 20 to 30% from the unit, sooner for a longer unit. RepeatMasker has {mb(beta[0] - beta[1])} "
-      f"of beta satellite outside arrays. | **Later.** A search that is given the unit works on made-up arrays; on this genome it could add "
-      f"{pct(beta[0] - beta[1], n['array_bases'])} to the repeat bases. |")
-    w(f"| One reading whatever the strand | On chr21, {pct(st['same_ends_and_unit'], st['forward_arrays'])} of the arrays come out the same on the other "
-      f"strand, and {pct(st['both'], st['forward_bases'])} of their bases are in arrays of both runs. | **Leave** the detector as it is. Arrays are to be compared by the bases and units they share, never by their ends. |")
+        second = '**Worth adding** as a second table (`long_units.py`). A run of the whole genome with a higher limit was not done and is left open.'
+    w(f"| Units over 2,000 bases | Of the {mb(s['beyond_outside'], 1)}, {mb(g['rdna'][2], 1)} are ribosomal DNA; {mb(outside['2,001-10,000'], 1)} are "
+      f"at an L of up to 10,000 and {mb(outside['10,001-60,000'], 1)} beyond. `tandem.py` finds such arrays itself once its longest unit is raised. "
+      f"| {second} |")
+    w(f"| The lengths at which a large array repeats | Of the {mb(p['bases'], 1)} in arrays of 1,000 bases or more, {mb(strong, 1)} repeat better at a "
+      f"longer length than at the unit reported, by 10 points or more: of 100 bases, 10 more equal the base that far on. {mb(part_as_good, 1)} repeat as "
+      f"well or better at a shorter length, a whole part of the unit. | **Worth adding** beside the table: `periods.py`, {p['seconds']:.0f} seconds for the "
+      'genome. |')
+    w(f"| What unit and identity mean for a long array | For the {block['arrays']:,} arrays too long to align whole ({mb(block['bases'], 1)}) they describe "
+      '4,000 bases or three units in the middle of the array. | **Worth saying** wherever the table is described; its notes column marks these arrays. '
+      'No code. |')
+    w('| Copies far from their unit | `tandem.py` sees an array until its copies are 20 to 30% from the unit, sooner for a longer unit. By RepeatMasker, '
+      f"{mb(beta[0] - beta[1])} of beta satellite are outside arrays. | **Later.** A search that is given the unit works on made-up arrays; here "
+      f"it could add those {mb(beta[0] - beta[1])} to the {mb(arr, 1)}. |")
+    w(f"| The other strand | On chr21, {differ} of the arrays come out with another end or unit length when the reverse complement is read; "
+      f"{pct(st['both'], st['forward_bases'])} of the bases in arrays are in arrays of both runs. | **Leave** the detector as it is. Arrays are to be "
+      'compared by the bases and units they share, never by their ends. |')
     if 'pairs' in n:
         w(f"| Two neighbouring elements read as a repeat | {n['pairs'][0]:,} arrays of under three copies over two pieces of one kind of element, "
           f"{mb(n['pairs'][1], 1)}. | **Leave.** What belongs in a catalogue is a matter of taste, and the map labels them. |")
-    w(f"| Hidden-state models, exact repetitions, Fourier spectra | Exact runs hold {pct(s['exact_in_arrays'], n['array_bases'])} of the bases in arrays; "
-      'the rest are in [FIELD.md](FIELD.md). | **Leave.** |')
-    w('| Monomer-string tools, which read the order of the kinds of unit in a set | Nothing read suggests they find more arrays. For alpha satellite the annotation of this '
-      'genome already names the higher-order repeats. The authors of one tool report that it finds the annotated active repeat on 23 of 24 chromosomes; that run was given '
-      'the alpha satellite consensus and only the regions annotated as centromeric ([FIELD.md](FIELD.md)). | **Leave** here; **later** for another human genome, given that '
-      'consensus and the regions to read. |')
+    w(f"| Hidden-state models, exact repetitions, Fourier spectra | Stretches with no unequal base hold {pct(s['exact_in_arrays'], arr)} of the bases in "
+      'arrays; the others are in [FIELD.md](FIELD.md). | **Leave.** |')
+    w('| Tools that read the order of the kinds of unit in a set (a higher-order repeat) | Nothing read suggests they find more arrays. For alpha satellite '
+      "the centromere annotation of this genome already names the sets. CENdetectHOR's authors report the annotated active one on 23 of 24 chromosomes, in a run given "
+      'the alpha satellite consensus and only the annotated centromeric regions ([FIELD.md](FIELD.md)). | **Leave** here; **later** for another human '
+      'genome, given that consensus and the regions to read. |')
     w('')
 
     w('## Where it stands')
     w('')
     w('![The strict reading beside the arrays](fig1_strict.png)')
     w('')
-    none = 'none gives an array' if not strongest[1] else f'{strongest[1]} give an array'
-    elsewhere = (f", and {hole['at_another']:,} more only in one that repeats every {' or '.join(f'{x:,}' for x in hole['other_lags'])}"
+    runs = sum(v[0] + v[2] for v in s['missed_by_length'].values())
+    elsewhere = (f", and {hole['at_another']:,} only in one that repeats every {' or '.join(f'{x:,}' for x in hole['other_lags'])}"
                  if hole['at_another'] else '')
     off = hole['after'][2] - hole['lag']
     beside_after = ('' if not off else f", {'one base' if abs(off) == 1 else f'{abs(off)} bases'} {'short of' if off > 0 else 'over'} the unit of the "
                     f"array after it ({hole['after'][2]:,})")
-    w(f"- **One miss the sequence settles.** {s['missed_100'][0]} stretches of 100 bases or more are in no array. {hole['stretches']} of them lie in the "
-      f"{hole['bases']:,} bases between two long arrays, {hole['name']}:{hole['start']:,}-{hole['end']:,}. Of the bases there in no array, {hole['at_lag']:,} "
-      f"lie in stretches that repeat every {hole['lag']:,}{beside_after}{elsewhere}.")
-    w(f"- **Beside Tandem Repeats Finder.** {mb(t['trf_only_bases'])} of its {mb(t['trf_bases'])} is in no array, {mb(edges)} of that touching an array. "
-      f"Of its {t['trf_apart']['records']:,} records that share no base with an array, {under:,} are under the floor `tandem.py` sets itself, and "
-      f"{t['apart_score_100'][0]:,} of the rest score 100 or more ({mb(t['apart_score_100'][1])}); of the {strongest[0]} strongest, given to `tandem.py` alone, {none}. "
-      f"Where only Tandem Repeats Finder has 1,000 bases or more ({t['runs_1000'][0]} runs), fewer than {again['low is under']:.0%} of the bases equal the base "
-      f"one of its units before in {t['runs_1000'][2]}, and in {again['low at the unit and one base either side']} when one base either side of the unit is tried "
-      f"as well; where neither reading has a repeat, {chance:.0%} do. `tandem.py` in turn holds {mb(t['arrays_only_bases'], 1)} that Tandem Repeats Finder does not.")
-    w(f"- **Why exact methods would not do.** Stretches with no unequal base hold {pct(s['exact_in_arrays'], n['array_bases'])} of the bases in arrays, "
-      f"the strict reading {pct(s['array_bases_strict'], n['array_bases'])}. The rest is found by the alignment the detector already does.")
+    w(f"- **The {s['within_outside']:,} bases.** {hole['strict_bases']:,} lie in one place, the {hole['bases']:,} bases between two long arrays at "
+      f"{hole['name']}:{hole['start']:,}-{hole['end']:,}: {hole['at_lag']:,} in stretches that repeat every {hole['lag']:,}{beside_after}{elsewhere}. "
+      f"The other {s['within_outside'] - hole['strict_bases']:,} are in {runs - hole['stretches']:,} runs, "
+      f"{s['missed_100'][0] - hole['stretches']} of them of 100 bases or more.")
+    none = 'none gave an array' if not strongest[1] else f'{strongest[1]} gave an array'
+    loose = (f": {mb(two[1], 1)} of it in the pairs of elements of the table, and {mb(t['arrays_only_sharp'], 1)} in arrays with sharp ends"
+             if two else '')
+    w(f"- **Beside Tandem Repeats Finder.** Of its {mb(t['trf_bases'])}, {mb(t['trf_only_bases'])} is in no array: {mb(edges)} in runs that touch an "
+      f"array, {mb(t['trf_only_bases'] - edges)} in runs that touch none. Of its {t['trf_records']:,} records, {t['trf_apart']['records']:,} share no base "
+      f"with an array; {under:,} of those fall short of `tandem.py`'s own floor, 1.9 copies and a score of 30 beyond the first copy. Of "
+      f"the other {within_floor[0]:,}, only the {strongest[0]} strongest were given to `tandem.py` alone: {none}. In the {t['runs_1000'][0]} runs of 1,000 "
+      f"bases or more that only Tandem Repeats Finder has, each base was set beside the base one of its units before: in {t['runs_1000'][2]} runs fewer than "
+      f"{again['low is under']:.0%} are equal, and {chance:.0%} are where neither reads a repeat. `tandem.py` in turn has {mb(t['arrays_only_bases'], 1)} "
+      f"that Tandem Repeats Finder has not{loose}.")
     w('')
 
     w('## Three things tried')
     w('')
-    w('### 1. Units over 2,000 bases: `tandem.py` itself, with its longest unit raised')
+    w('### 1. Units over 2,000 bases: `long_units.py`')
     w('')
     w('![Units over 2,000 bases](fig2_long.png)')
     w('')
-    w(f"- **Missed.** By the strict reading, {free[0]} repeats with a unit over 2,000 are less than half inside arrays ({mb(free[1], 1)}, {mb(g['rdna'][1], 1)} of it "
-      f"{g['rdna'][0]} arrays of ribosomal DNA) and {partly[0]} more are held in part ({mb(partly[1], 1)}). That reading is only a floor: of the {g['list']['like'][0]} "
-      f"repeats with 2.9 copies or more that the map took from the track of segmental duplications, it holds half or more of {held['half or more'][0]}.")
+    w(f"- **In no array.** Of the {mb(s['beyond_outside'], 1)}, {mb(free[2], 1)} lie in {free[0]} repeats that are less than half inside arrays, "
+      f"{g['rdna'][0]} of them ribosomal DNA, and {mb(partly[2], 1)} in {partly[0]} that are half to nine tenths inside. The strict reading is a floor "
+      f"here too: of the {g['list']['like'][0]} repeats of 2.9 copies or more that the map took from the track of segmental duplications, it has half or "
+      f"more of {held['half or more'][0]}.")
     if lu:
-        w(f"- **Found.** `long_units.py` gives each place that either reading names to `tandem.py`, with the longest unit set just above the unit named: "
-          f"from {lu['places']:,} places, {lu['arrays']:,} arrays with a unit over 2,000, {mb(lu['bases'], 1)}, of which {mb(lu['bases_in_no_array'], 1)} is in no array of the table.")
-        w(f"- **Cost.** {lu['seconds'] / 60:.0f} minutes on {lu['processes']} cores. {lu['left_out']} places with a unit over {lu['longest']:,} are left out "
-          f"({mb(lu['left_out_bases'], 1)}, ribosomal DNA first): the alignment table grows with the square of the unit, 1.2 GB at 10,000 and 24 GB at 45,000.")
-    w(f"- **Wrong where the answer is known.** Of {plr['arrays']} made-up arrays with units of 2,500 and 5,000, each copy up to 5% from the unit, it finds "
-      f"{plr['half_or_more']} at the planted unit, give or take 2%, holding {int(plr['least'] * 1000) / 10:.1f}% of the planted bases or more, and gives "
-      f"another unit for {plr['another_unit']}.")
+        w(f"- **Found.** `long_units.py` gives each place that either reading names to `tandem.py`, its longest unit set just above the unit named. "
+          f"{lu['left_out']} places with a unit over {lu['longest']:,} are left out: the alignment table grows with the square of the unit, to 24 GB at "
+          f"45,000. The other {lu['places']:,} give {lu['arrays']:,} arrays with a unit over 2,000, {mb(lu['bases'], 1)}, {mb(lu['bases_in_no_array'], 1)} "
+          f"of it in no array of the table, in {lu['seconds'] / 60:.0f} minutes on {lu['processes']} cores.")
+    everyone = 'all' if plr['half_or_more'] == plr['arrays'] else str(plr['half_or_more'])
+    w(f"- **On made-up arrays.** Of {plr['arrays']} with units of 2,500 and 5,000, each copy up to 5% from the unit, it finds {everyone} at the planted "
+      f"unit, within 2%, with {int(plr['least'] * 1000) / 10:.1f}% of the planted bases or more.")
     if ra:
-        w(f"- **Why not raise the limit for everything.** The whole of {ra['name']} with the limit at {ra['longest']:,} took {ra['seconds']:.0f} seconds and "
-          f"{ra['gb']:.1f} GB on 5 cores, and {ra['changed']} of its {ra['arrays_before']:,} arrays came out otherwise, the largest satellites among them "
-          f"({mb(ra['changed_bases'], 1)}). That is another table, and the map would have to be made again. It was not done for the whole genome.")
+        w(f"- **Why not raise the limit for everything.** On {ra['name']} it took {ra['seconds']:.0f} seconds and {ra['gb']:.1f} GB on 5 cores with the limit "
+          f"at {ra['longest']:,}, and {ra['changed']} of the {ra['arrays_before']:,} arrays came out otherwise, the largest satellites among them "
+          f"({mb(ra['changed_bases'], 1)}): another table, and another map.")
     w('')
-    w('### 2. The lengths at which an array repeats: a spectrum read by its steps')
+    w('### 2. The lengths at which an array repeats: `periods.py`')
     w('')
     w('![At which lengths an array repeats](fig3_periods.png)')
     w('')
-    w(f"- **What counts as the unit.** A last step within 3% of the reported unit counts as the unit. What a longer or shorter length is compared with is the "
-      f"best share at the unit's length or one base either side of it. And in {p['off_windows']:,} windows ({mb(p['off_bases'], 1)}) a length within 5% of the unit "
-      f"has a share 10 points higher: the unit is a few bases off, and that length stands in for it.")
-    w(f"- **Found.** In {mb(p['classes']['same'], 1)} of the {mb(p['bases'], 1)} the last step is the unit reported: to the base in "
-      f"{mb(same_by['to the base'], 1)}, within 3% in {mb(same_by['one or two bases off'] + same_by['further off, within 3%'], 1)} more, and by a stand-in in "
-      f"{mb(same_by['by a stand-in'], 1)}. In {mb(strong, 1)} a longer length is better by 10 points of the share or more: "
-      f"{mb(strong_out, 1)} at a length over 2,000, which `tandem.py` cannot report, and {mb(strong_in, 1)} at one it could have. "
-      "This is the judgment the [repository's README](../README.md) names, counted: `tandem.py` keeps the shorter of two units unless the longer explains a "
-      'fifth more. '
-      'That is a choice, not a fault, but the table does not show which level was chosen. '
-      f"In {mb(part, 1)} the last step is a shorter length, a whole part of the unit, and in {mb(part_as_good, 1)} of that it repeats as well as the unit or better.")
-    w(f"- **A long array's unit is a sample.** For the {block['arrays']:,} arrays too long to align whole, unit, identity and spelling come from 4,000 bases or three units "
-      f"in the middle, as the notes column says. In those arrays the last step is the unit, counted the same way, in {mb(block['classes']['same'], 1)} of "
-      f"{mb(block['bases'], 1)}.")
+    w('- **How it reads.** A large array is read in windows of about 30,000 bases, a shorter one whole. For every length L, the share is the part of a window\'s bases that equal the '
+      'base L further on. A step is a length whose share beats that of every shorter length by 3 points and stands 10 points above chance; the last step '
+      'is the longest.')
+    w(f"- **What counts as the unit** has three allowances ([METHODS.md](METHODS.md)): a last step within 3% of it; the best share at its length or one "
+      f"base either side; and, in {p['off_windows']:,} windows ({mb(p['off_bases'], 1)}), a length within 5% of it with a share 10 points higher, which "
+      'stands in for it.')
+    w(f"- **Found**, in the {mb(p['bases'], 1)}. The last step is the unit reported in {mb(p['classes']['same'], 1)}: to the base in "
+      f"{mb(same_by['to the base'], 1)}, within 3% in {mb(same_by['one or two bases off'] + same_by['further off, within 3%'], 1)} more, by a stand-in in "
+      f"{mb(same_by['by a stand-in'], 1)}. A longer length is better by 10 points or more in {mb(strong, 1)} (over 2,000 in {mb(strong_out, 1)}, within "
+      f"reach in {mb(strong_in, 1)}) and by 3 to 10 points in {mb(weak, 1)}. The last step is a shorter length, a whole part of the unit, in {mb(part, 1)}, "
+      f"and in {mb(part_as_good, 1)} of that it repeats as well as the unit or better. In the last {mb(silent, 1)} it is shorter and no whole part, or "
+      'there is no step. `tandem.py` keeps the shorter of two units unless the longer explains a fifth more, and its table does not show which level it '
+      f"chose. In the {block['arrays']:,} arrays too long to align whole, the last step is the unit in {mb(block['classes']['same'], 1)}.")
     be = n.get('beta_example')
+    se = n.get('strand_example')
     if be:
-        raised = (f", and `tandem.py` gives {n['raised_beta_unit'][0]:,} there when its longest unit is raised" if n.get('raised_beta_unit') else '')
-        lengths = ' or '.join(f'{x:,}' for x in be['beside'])
-        split = ', '.join(f"{int(length):,} in {count}" for length, count in sorted(be['beside_by_length'].items(), key=lambda kv: -kv[1]))
+        more = be['beside'][0] - be['unit']
         whole, best = be['whole_at_unit'], be['whole_best']
-        w(f"- **One unit a few bases off.** {be['name']}:{be['start']:,}-{be['end']:,}, beta satellite, is reported with a unit of {be['unit']:,}. In its "
-          f"{be['windows']} windows {be['at_unit'][0]:.0%} to {be['at_unit'][1]:.0%} of the bases equal the base {be['unit']:,} further on. "
-          f"In {be['beside_windows']} of them "
-          f"{be['beside_shares'][0]:.0%} to {be['beside_shares'][1]:.0%} equal the base {lengths} further on ({split}){raised}. Over the whole array it is "
-          f"{whole[0] / whole[1]:.1%} at {be['unit']:,} and {best[1] / best[2]:.1%} at {best[0]:,}, the best length within 5% of the unit.")
-    w(f"- **Cost.** {p['seconds']:.0f} seconds for the genome.")
+        spelled = ' to '.join(f'{int(x):,}' for x in be['units_spelled'].split('-'))
+        where = ['when it reads that stretch alone']
+        if se and len(se['arrays']) >= 2 and any(unit == be['alone'][2] for _, _, unit, *_ in se['arrays']):
+            where.append('on the other strand')
+        if n.get('raised_beta_unit') and n['raised_beta_unit'][0] == be['alone'][2]:
+            where.append('with its longest unit raised')
+        places = where[0] if len(where) == 1 else ', '.join(where[:-1]) + ' and ' + where[-1]
+        w(f"- **One unit {more} bases short.** {be['name']}:{be['start']:,}-{be['end']:,}, beta satellite, is reported with a unit of {be['unit']:,}. In its "
+          f"{be['windows']} windows {be['at_unit'][0]:.0%} to {be['at_unit'][1]:.0%} of the bases equal the base {be['unit']:,} further on; in "
+          f"{be['beside_windows']} of them {be['beside_shares'][0]:.0%} to {be['beside_shares'][1]:.0%} equal the base "
+          f"{' or '.join(f'{x:,}' for x in be['beside'])} further on. Over the whole array it is {whole[0] / whole[1]:.1%} at {be['unit']:,} and "
+          f"{best[1] / best[2]:.1%} at {best[0]:,}. The table itself shows it: the units it spells there are {spelled} bases long, and the unit it names "
+          f"comes from a sample in the middle. `tandem.py` gives {be['alone'][2]:,} {places}.")
     w('')
     w('![Made-up arrays: which length each way of reading names](fig4_readers.png)')
     w('')
     ls, lsp = tp['last_step'], tp['last_step_pooled']
-    w(f"- **Wrong where the answer is known.** On {found_plain} made-up arrays whose units come in sets, the last step names the set in {ls['the set']} "
-      f"({lsp['the set']} with neighbouring lengths pooled) and one unit in {ls['one unit']}: it errs towards the shorter length, so the counts above are floors. "
-      f"Where the kinds of unit come two by two, as in alpha satellite, and the set is the better length, `tandem.py` names the pair in "
-      f"{tc['tandem'].get('the pair', 0)} of {tc['arrays']}. Its own note \"units come in sets\" fires in {tp['sets']['the set']} of {found_plain}: "
-      'it asks that units be the same letter for letter.')
+    w(f"- **On made-up arrays whose units come in sets**, {found_plain} of them, the last step names the set in {ls['the set']} "
+      f"and one unit in {ls['one unit']}: it errs towards the shorter length, so the counts above are "
+      f"floors. The commonest distance between equal words, counted as NTRprism's script does and not by running it, names the set in "
+      f"{tp['word']['the set']}; `periods.py` keeps the steps, which give every level with its share, and writes that distance beside them. Where the kinds "
+      f"of unit come two by two, as in alpha satellite, and the set is the better length, `tandem.py` names the pair in {tc['tandem'].get('the pair', 0)} "
+      f"of {tc['arrays']}. Its own note \"units come in sets\" fires in {tp['sets']['the set']} of {found_plain}: it asks that units be the same letter "
+      'for letter.')
     w('')
-    w('### 3. A search that is given the unit, for copies far from it')
+    w('### 3. A search that is given the unit')
     w('')
     w('![How far copies may be from their unit](fig5_drift.png)')
     w('')
@@ -252,33 +276,35 @@ def main():
     tried = sum(r['arrays'] for r in n['drift'])
     least = min(drift[(171, r)]['tandem'] for r in (0.05, 0.1, 0.15))
     w(f"- **Missed.** `tandem.py` lays the sequence against itself, so it sees two copies at twice their distance from the unit. Of made-up arrays of a "
-      f"171-base unit it holds {int(least * 1000) / 10:.1f}% of the bases or more while each copy is up to 15% from the unit; at 25% from it "
-      f"{drift[(171, 0.25)]['tandem']:.0%}, and at 30% {drift[(171, 0.3)]['tandem']:.0%}.")
-    w(f"- **Found, and wrong.** Laid against the unit itself, {drift[(171, 0.35)]['known']:.0%} of the bases of the same arrays are held at 35%. "
-      f"The unit read backwards, searched the same way, was kept in {kept} of {tried} arrays.")
-    w(f"- **On the genome it would add little.** RepeatMasker has {mb(beta[0])} of beta satellite, {mb(beta[0] - beta[1])} of it outside arrays, and of its "
-      f"{mb(alpha[0], 1)} of alpha satellite {alpha[0] - alpha[1]:,} bases. So the search was not built for the genome: it needs a unit for every family, "
-      'and the gain does not pay for it yet.')
+      f"171-base unit it holds {int(least * 1000) / 10:.1f}% of the bases or more while each copy is up to 15% from the unit, "
+      f"{drift[(171, 0.25)]['tandem']:.0%} at 25% and {drift[(171, 0.3)]['tandem']:.0%} at 30%.")
+    w(f"- **A search given the unit** lays the sequence against the unit and holds {drift[(171, 0.35)]['known']:.0%} of the bases of the same arrays at "
+      f"35%. Given the unit read backwards, it kept {kept or 'none'} of {tried}.")
+    w(f"- **On the genome it would add little.** By RepeatMasker, {mb(beta[0] - beta[1])} of the {mb(beta[0])} of beta satellite are outside arrays, and "
+      f"{alpha[0] - alpha[1]:,} bases of the {mb(alpha[0], 1)} of alpha satellite. So the search was not built: it needs a unit for every kind of "
+      'satellite, and the gain would be small.')
     w('')
 
-    w('## Found on the way: the strand')
+    w('## The other strand')
     w('')
     w('![The same sequence read on its other strand](fig6_strand.png)')
     w('')
-    w(f"Each of the {st['not_the_same']:,} arrays of chr21 that differ was set beside the array of the other run that shares the most bases with it: "
-      f"{k['ends within 5 bases, same unit'] + k['ends within 5 bases, another unit']:,} have both ends within 5 bases of its ends, "
-      f"{k['nine tenths shared, same unit'] + k['nine tenths shared, another unit']:,} more share nine tenths of both arrays, {k['shares less']:,} share less, "
-      f"and {k['shares nothing']:,} share no base with any array of the other run. "
-      "The repository's README has the like for context: of 843 arrays in 35 gene slices, 16 differ between a run on the slice and the run on the genome. "
-      'Nothing here says which reading is right; it says that two arrays are to be compared by the bases and the unit they share.')
-    se = n.get('strand_example')
+    by = st['by_length']
+    sizes = list(by.items())
+    span = lambda key: key.replace(' bases', '') if key.startswith('under') else 'of ' + key
+    w(f"Read on its reverse complement, {st['name']} gives the same two ends and unit length for {pct(st['same_ends_and_unit'], st['forward_arrays'])} of "
+      f"its {st['forward_arrays']:,} arrays: from {pct(sizes[0][1][1], sizes[0][1][0])} of those {span(sizes[0][0])} bases down to "
+      f"{pct(sizes[2][1][1], sizes[2][1][0])} of those {span(sizes[2][0])} and {pct(sizes[3][1][1], sizes[3][1][0])} of the {sizes[3][1][0]} longer ones. "
+      f"Of the {st['not_the_same']:,} that differ, each set beside the array of the other run that shares the most bases with it, "
+      f"{k['ends within 5 bases, same unit'] + k['ends within 5 bases, another unit']:,} have both ends within 5 bases, "
+      f"{k['nine tenths shared, same unit'] + k['nine tenths shared, another unit']:,} more share nine tenths of both arrays, {k['shares less']:,} share less "
+      f"and {k['shares nothing']:,} share no base with any array of the other run. Nothing here says which reading is right.")
     if se and len(se['arrays']) >= 2:
-        pieces = ' and '.join(f"{se['name']}:{a:,}-{b:,} with a unit of {unit:,}" for a, b, unit, *_ in se['arrays'])
+        units = ' and '.join(f'{unit:,}' for _, _, unit, *_ in se['arrays'])
         count = {2: 'two', 3: 'three', 4: 'four'}.get(len(se['arrays']), str(len(se['arrays'])))
         w('')
-        w(f"One case is the beta satellite array above, {se['name']}:{se['start']:,}-{se['end']:,}, reported with a unit of {se['unit']:,}. On the other strand it "
-          f"comes out as {count} arrays, {pieces}. All but {se['bases'] - se['in_arrays_of_the_other_run']:,} of its {se['bases']:,} bases are in arrays either way; "
-          'what changes is where the array is cut and which unit names it.')
+        w(f"The beta satellite array above comes out there as {count} arrays, with units of {units}; all but "
+          f"{se['bases'] - se['in_arrays_of_the_other_run']:,} of its {se['bases']:,} bases are in arrays either way.")
     w('')
     with open(os.path.join(folder, 'README.md'), 'w') as handle:
         handle.write('\n'.join(out))
@@ -291,19 +317,21 @@ def main():
     w('')
     w('This belongs to [README.md](README.md). Read on 30 December 2026 in PubMed, PMC, bioRxiv, arXiv and the tools\' own repositories. None of it was run here.')
     w('')
-    w('| family | what it does | what it would add here | verdict |')
+    w('| kind of method | what it does | what it would add here | verdict |')
     w('| --- | --- | --- | --- |')
-    w(f"| Spectra of periods from the distances between equal words: NTRprism [1,2], GRM [3], TRASH [4]; identity squares: AniAnn's [5] | For each short word, how far back "
-      f"it last stood; the commonest distance is the period. | Periods beyond 2,000 and periods inside periods, for arrays already found. | **Worth taking up**, and taken up in `periods.py`, which reads such a spectrum by its steps. "
-      f"On the made-up plain sets the highest value of such a spectrum names the set in {tp['word']['the set']} of {found_plain} "
-      f"(here and below, a length within 3% of the planted one counts as naming it). |")
+    w(f"| Spectra of lengths from the distances between equal words: NTRprism [1,2], GRM [3], TRASH [4]; identity squares: AniAnn's [5] | For each short "
+      f"word, how far back it last stood; the commonest distance is taken as the unit. | Lengths beyond 2,000 and lengths inside lengths, for arrays already "
+      f"found. | **Worth taking up**, and taken up in `periods.py`. It reads the share of equal bases at every length by its steps, which give every level, and "
+      f"writes the commonest word distance beside them. On the made-up plain sets that distance, counted here as NTRprism's script counts it and not by "
+      f"running it, names the set in {tp['word']['the set']} of {found_plain}, the last step in {tp['last_step']['the set']} (here and below, a length within "
+      f"3% of the planted one counts as naming it). |")
     censat = n['censat']
 
     def in_arrays(*kinds):
         return pct(sum(censat[k][1] for k in kinds), sum(censat[k][0] for k in kinds))
     w('| Cutting an array into monomers and reading the string of their kinds. With a monomer template: StringDecomposer [6], HORmon [7], HiCAT [8]; by their '
       "authors' account without one: TRASH [4], SRF [9], CENdetectHOR [10] | Monomers are sorted into kinds, against a template or by clustering them, and the "
-      'higher-order repeat is a cycle or a compression of the string. | The order of the kinds of unit inside a set, not only its length. Nothing read suggests they '
+      'higher-order repeat, the set of kinds that comes again, is a cycle or a compression of the string. | The order of the kinds of unit inside a set, not only its length. Nothing read suggests they '
       'find more arrays. TRASH, the one that reads a whole genome for every satellite, reports repeats that overlap 96.2% of what is annotated as alpha satellite on '
       'this genome, 56.5% of the beta satellite, 90.8% of the HSat2 and 73.4% of the HSat3; its text does not say whether bases or annotated regions are counted, and '
       'chromosomes 2, 9, 15 and 21 were run again with a setting that is not the default [4]. '
@@ -313,32 +341,36 @@ def main():
       'has none, the last part names two routes; what the reported runs of these tools were given is under the second conclusion. Neither route was run here. |')
     w('| Sets of motifs shared across genomes: vamos [11], uTR [12], TRviz [13], TRGT [14], MotifScope [15] | One alphabet of units for a locus across genomes, '
       'and each allele as a string in it. | Nothing for one genome. For several, see the last part. | **Later**, with the other genomes. |')
-    w('| Hidden-state models: tantan [16], ULTRA [17] | Each base is compared with the base one period back, with states for bases gained and lost. | '
-      "Looser arrays, at a stated rate of false finds; how many on this genome was not measured. ULTRA's paper tries a longest period of 10, 100 and 500 and states no "
-      'limit; the README of its repository has 100 as the default and shows runs at 1,000 and 2,000, the last marked as slow. ULTRA reports one period for a region and '
+    w('| Hidden-state models: tantan [16], ULTRA [17] | Each base is compared with the base one unit back, with states for bases gained and lost. | '
+      "Looser arrays, at a stated rate of false finds; how many on this genome was not measured. ULTRA's paper tries a longest unit of 10, 100 and 500 and states no "
+      'limit; the README of its repository has 100 as the default and shows runs at 1,000 and 2,000, the last marked as slow. ULTRA reports one unit for a region and '
       'cuts the region into consecutive sub-repeats where the pattern changes; its authors write that methods to describe the hierarchy of higher-order repeats are much '
-      'needed and that they hope to add to what ULTRA reports [17]. | **Leave.** With its longest period at 500, a quarter of the 2,000 of this detector, ULTRA took 114.83 hours of user time on this genome, '
+      'needed and that they hope to add to what ULTRA reports [17]. | **Leave.** With its longest unit at 500, a quarter of the 2,000 of this detector, ULTRA took 114.83 hours of user time on this genome, '
       '7.17 hours on the clock with 16 threads [17]. |')
     w(f"| Exact combinatorics: maximal repetitions [18], mreps [19] | Every run of exact copies, in linear time; a fixed number of changed bases, none gained or lost. | "
       f"Nothing: exact runs hold {pct(s['exact_in_arrays'], n['array_bases'])} of the bases in arrays. | **Leave.** |")
     w(f"| Search with a consensus or a profile: RepeatMasker and Dfam [20,21] | Each copy is laid against a model of its family, not against its neighbour. | "
-      f"Copies far from one another and near a consensus: {mb(beta[0] - beta[1])} of beta satellite here. | **Later.** |")
-    w('| Fourier spectra: Spectral Repeat Finder [22], RepeatOBserver [23] | Power at each period, in windows. | Nothing the shares of `periods.py` do not give; '
+      f"Copies far from one another and near a consensus: by RepeatMasker, {mb(beta[0] - beta[1])} of beta satellite here are outside arrays. | **Later.** |")
+    w('| Fourier spectra: Spectral Repeat Finder [22], RepeatOBserver [23] | Power at each length, in windows. | Nothing the shares of `periods.py` do not give; '
       'no bounds and no unit. | **Leave.** |')
     w("| Newer finders: longdust [24], a review of 39 tools [25] | Intervals of low complexity; a survey. | No units. longdust's authors say there is no truth to score finders "
       "against, and the review reports none. | **Leave.** |")
     w('')
-    w('## Two conclusions this work started from, checked')
+    w('## Two conclusions held before, checked')
     w('')
-    w(f"- **\"A spectrum of periods must score the whole series of multiples, or an array of dimers reports the dimer.\"** It holds, for another reason than the one given. "
-      f"NTRprism's script keeps, for each 6-base word, the distance back to where it last stood, and reports the highest value of the mean spectrum and nothing else "
-      f"(read twice, independently). Read that way on made-up arrays whose kinds of unit come two by two, it names the pair in {pairs['readers']['word']['the pair']} "
-      f"of {pairs['arrays']}, and in {tc['word'].get('the pair', 0)} of the {tc['arrays']} in which the set is the better length. The cause is not multiples, which fade "
-      f"in such a spectrum: a word that both units of a pair hold comes again one pair on, never one set on. The plain highest share does fail by multiples, "
-      f"naming one in {tp['top']['a multiple of the set']} of {found_plain} plain sets. Steps, or the ratio of neighbouring multiples that AniAnn's uses [5], is what a reading needs.")
+    w("Both were working conclusions of this repository's authors when the evaluation began. They are written nowhere else, and are quoted here to be checked.")
+    w('')
+    w(f"- **\"A spectrum of lengths must score the whole series of multiples, or an array of dimers reports the dimer.\"** It holds in part, and for "
+      f"another reason than the one given. This rests on NTRprism's script as read, twice and independently, and on its count written again here, not on a run "
+      f"of the script. It keeps, for each 6-base word, the distance back to where it last stood, and reports the highest value of the mean spectrum and "
+      f"nothing else. Counted that way on made-up arrays whose kinds of unit come two by two, it names the pair in {pairs['readers']['word']['the pair']} "
+      f"of {pairs['arrays']}, but in only {tc['word'].get('the pair', 0)} of the {tc['arrays']} in which the set is the better length, where it names the set "
+      f"in {tc['word']['the set']}: more often than any other way tried, the last step included ({tc['last_step']['the set']}; figure 4 of the report). "
+      f"Multiples fade in such a spectrum; where it names the pair, a word that both units of a pair hold comes again one pair on. The plain highest share "
+      f"does fail by multiples, naming one in {tp['top']['a multiple of the set']} of {found_plain} plain sets.")
     w('- **"The higher-order repeats of alpha satellite are better taken from the annotation than rebuilt."** It holds for this genome, because the annotation is at hand '
       'and names every array [1]. Whether a tool can rebuild them is not settled by what was read. Two comparisons with the annotation on this genome were read '
-      'closely: they go by the length or the period of a repeat, and each run was given something that is known of alpha satellite.')
+      'closely: they go by the length of a repeat, and each run was given something that is known of alpha satellite.')
     w('  - **CENdetectHOR [10].** By its Discussion it confirmed the annotated active repeat on 23 of 24 chromosomes: its most abundant repeat was that of the first '
       'annotation [1] on 13 of the 23, all 23 were in line with the annotation of Logsdon et al. as the preprint cites it, and chromosome 5 was the exception. Its '
       'Table 2 sets up to three of the most abundant repeats of each chromosome beside the two annotations, by a length counted in monomer families. Read here, the '
@@ -350,8 +382,8 @@ def main():
       'satellite consensus and only the regions annotated as centromeric, on Arabidopsis a consensus and the whole genome. By its Methods the consensus did three things '
       'in the run on this genome. Its length, 171, was the monomer size by which repetitive windows were kept, 87 of 415 Mb. Its first 6 bases, and those of its reverse '
       'complement, set start and strand when 5 monomers were sampled for each chromosome. And the consensus went to StringDecomposer [6] together with those monomers.')
-    w('  - **TRASH [4].** It gave the same period as the annotation on 17 of 24 chromosomes. What it compares is one period for a chromosome, counted in monomers, not '
-      'places or the order of the monomers. On chromosomes 8, 13 and 15 the annotated period is among several that TRASH gives, on 19 among its secondary ones, and the '
+    w('  - **TRASH [4].** It gave the same length as the annotation on 17 of 24 chromosomes. What it compares is one length for a chromosome, counted in monomers, not '
+      'places or the order of the monomers. On chromosomes 8, 13 and 15 the annotated length is among several that TRASH gives, on 19 among its secondary ones, and the '
       'paper counts all four as different. Its search for higher-order repeats took every repeat of 160 to 180 bases, the length of a monomer, and chromosomes '
       '2, 9, 15 and 21 were run again with a setting chosen so that monomers were found.')
     w('  - **Other genomes** hold higher-order repeats that CHM13 lacks [26]; what could be done for them is in the last part. Beta satellite and the satellites built '
@@ -420,7 +452,7 @@ def main():
     w('python3 scripts/tandem.py --max-period 10000 --processes 5 WORK/chr21.fa > WORK/raised/chr21.max10000.tsv')
     w('python3 scripts/tandem.py WORK/chr21.fa > WORK/chr21.arrays.tsv             # the detector as it is, to set beside the rows of ARRAYS.tsv for chr21')
     w('python3 scripts/eval/figdata.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS --list LONG.tsv --map-table MAP.tsv --raised chr21:10000:WORK/raised/chr21.max10000.tsv:SECONDS:GB')
-    w('python3 scripts/eval/check.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS   # the main numbers again, from intervals alone')
+    w('python3 scripts/eval/check.py GENOME.fa ARRAYS.tsv WORK --tracks TRACKS --map-table MAP.tsv   # the main numbers again, from intervals alone')
     w('Rscript scripts/eval/figures.R WORK/fig eval && python3 scripts/eval/report.py WORK/fig/numbers.json eval')
     w('```')
     w('')
@@ -441,8 +473,8 @@ def main():
     w('## The build, and which detector')
     w('')
     w("The report is one build, made on 30 December 2026 by the commands above from a fresh clone of the repository: the genome unpacked anew from UCSC's "
-      "file and the two tables from the release's, an empty `WORK`, the loops compiled anew, and `scripts/tandem.py` as it was mended that day (commit "
-      '`450fbf6`). `TRACKS` and `LONG.tsv` came from a build of the map made before. `check.py` held.')
+      "file and the two tables from the release's, an empty `WORK`, the loops compiled anew, and `scripts/tandem.py` at commit `450fbf6`, a mend made "
+      'that day. `TRACKS` and `LONG.tsv` came from a build of the map made before. `check.py` held.')
     w('')
     w('The table of arrays is the released one, which the detector wrote before that mend. Before the mend a run stopped with an error when two seeds on '
       'its heap were alike in every part but the last, one of them what was left of a sharp array and the other not. The mend gives the two an order and '
@@ -474,6 +506,11 @@ def main():
       f"{mb(stand['longer'], 1)} as a longer length, {mb(stand['part'], 1)} as a shorter part and {mb(stand['apart'] + stand['no step'], 1)} as nothing said. "
       f"With the share at the unit's own length and no stand-in, the {mb(p['classes']['same'], 1)} is {mb(alone['classes']['same'], 1)} and the "
       f"{mb(strong, 1)} is {mb(alone_strong, 1)}.")
+    if be:
+        split = ' and '.join(f"{int(length):,} in {count}" for length, count in sorted(be['beside_by_length'].items(), key=lambda kv: -kv[1]))
+        w(f"- **The beta satellite array of the report**, {be['name']}:{be['start']:,}-{be['end']:,}: the length that stands in for its unit is {split} "
+          f"windows. For the stretch read alone, `tandem.py` was given it with 20,000 bases either side and its usual limit; the array it gave is "
+          f"{be['name']}:{be['alone'][0]:,}-{be['alone'][1]:,}. The table's note for the array is \"{be['notes']}\".")
     w(f"- **A shorter last step.** A unit can have a higher share than the last step and still be no step: it has to beat every shorter length by a step, "
       f"and it may be ahead by less than that, or a length between the two may come close to it. "
       f"Of the {mb(part, 1)} whose last step is a whole part of the unit, the last step has the higher share, or the same, in {mb(part_as_good, 1)}.")
@@ -485,6 +522,11 @@ def main():
       '2 bases at the least, and a multiple of the set when it is within 1% of one (figure 4). For the long units of figure 2, a stretch of the strict reading '
       'counts when its L is within 1% of the planted unit, and an array of `tandem.py` when its unit is within 2%.')
     w('- **In the table of long units**, pieces that touch and whose units are within 5% of one another are one array, under the unit of the longest piece.')
+    w(f"- **Two annotations of the satellites.** RepeatMasker marks each copy it can lay against the model of a family, {mb(beta[0])} of beta satellite; "
+      f"the centromere satellite annotation marks stretches, {mb(censat['bsat'][0])} for beta satellite. So the two give different shares in arrays: by "
+      f"RepeatMasker {pct(beta[1], beta[0])} of beta satellite and {pct(alpha[1], alpha[0])} of alpha satellite, by the centromere annotation "
+      f"{in_arrays('bsat')} and {in_arrays('hor', 'dhor', 'mon')}. The report names the annotation wherever such a share stands. Ribosomal DNA is what the "
+      'centromere satellite annotation marks as `rDNA`.')
     w(f"- **Arrays with a unit of one alpha satellite monomer or several** ([FIELD.md](FIELD.md)): the unit is set beside the nearest multiple of {au['monomer']}, "
       f"k x {au['monomer']} with k the unit over {au['monomer']}, rounded, and 1 at the least, and the array counts when the two differ by no more than "
       f"{au['near']:.0%} of that multiple: {au['arrays']:,} arrays, {mb(au['bases'], 1)}. Alpha satellite in the satellite track is its kinds `hor`, `dhor` and `mon`, "
@@ -509,6 +551,9 @@ def main():
     w('- The table of long units is looked at again from its pieces by `check.py`: every piece lies in an array whose unit is within 5% of its own, '
       'no two arrays are left that touch and have such units, and the bases of the arrays, and those of them in no array of the table, are counted from '
       'merged intervals.')
+    w('- How the table of long units stands to the strict reading (the bases beyond reach in no array that lie in its arrays), and how much of the '
+      'arrays over two pieces of one kind of element Tandem Repeats Finder has not, are counted base by base in `figdata.py` and again from merged '
+      'intervals in `check.py`.')
     w('- The made-up arrays are their own check: the answer is planted.')
     w('')
     w('## What is not in the report')

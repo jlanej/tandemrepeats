@@ -338,7 +338,7 @@ A harder test: every unit that only chr13, chr19, chr4 and chrX have was taken o
 | 40 to 99 | 4,666 | 4,255 (91.2%) | 30 | 381 | 4,972 | 4,949 |
 | 100 and over | 11,069 | 10,747 (97.1%) | 76 | 246 | 1,893 | 1,874 |
 
-Placing the genomes of this page: 239,388 units that the map does not have were placed, in 1,225 seconds to find their nearest units among all 339,661 of the map and 1,921 seconds to read 13,832,014 pairs base against base, over 10 runs on a machine that was reading another assembly at the same time. A unit that several genomes have is placed once.
+Placing the genomes of this page: 240,702 units that the map does not have were placed, in 852 seconds to find their nearest units among all 339,661 of the map and 1,158 seconds to read 13,910,081 pairs base against base. A unit that several genomes have is placed once.
 
 The search is `place.py`'s own, run on several threads: for 500 of 500 units it gave the very list of nearest units that `place.py` gives.
 

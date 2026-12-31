@@ -288,7 +288,7 @@ def main():
     if args.check:
         summary['check'] = check(stage, wanted, args, say)
     if args.backwards:
-        summary['backwards'] = backwards(stage, new, args, say)
+        summary['backwards'] = backwards(stage, new, wanted, args, say)
     took = {k: round(v, 1) if isinstance(v, float) else v for k, v in took.items()}
     summary['took'] = took
     summary['seconds'] = round(time.time() - started, 1)
@@ -403,10 +403,14 @@ def check(stage, wanted, args, say):
     return {'units': len(sample), 'same_list': same, 'same_units': same_set}
 
 
-def backwards(stage, new, args, say):
-    """Of the placed units, a sample of each class of length read backwards and placed: what the make-up alone reaches."""
+def backwards(stage, new, wanted, args, say):
+    """Of the placed units, a sample of each class of length read backwards and placed: what the make-up alone reaches.
+
+    The sample is drawn from the units of the tables of this run, in the order they are met there: not from the file of
+    units placed so far, whose order is the order the genomes happened to be placed in, and which may hold other genomes' units.
+    """
     rng = random.Random(args.seed)
-    placed = [(seq, row) for seq, row in new.items() if row['placed'] == 'alike' and int(row['family']) > 0]
+    placed = [(seq, new[seq]) for seq in wanted if new[seq]['placed'] == 'alike' and int(new[seq]['family']) > 0]
     cls = by_length(np.array([len(s) for s, _ in placed])) if placed else []
     out = []
     for c, (lo, hi) in enumerate(CLASSES):

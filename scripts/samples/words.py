@@ -44,13 +44,15 @@ def a_list(items):
 
 # ---------------------------------------------------------------- what each section says
 
-def lede(meta):
+def lede(meta, the_map='index.html'):
+    """The opening. the_map: where the page of T2T-CHM13 alone is, seen from where this text stands."""
     people = [g for g in meta['genomes'] if g['role'] == 'genome']
     persons = sorted({g['person'] for g in people})
     controls = [g for g in meta['genomes'] if g['role'] == 'control']
     who = (f'{n(len(people))} haplotype{"" if len(people) == 1 else "s"} of {n(len(persons))} {"person" if len(persons) == 1 else "people"}'
            if people else 'so far only its own controls')
-    text = (f'The tandem repeats of {who}, set beside those of T2T-CHM13 on its map, where repeat units that read alike lie together. '
+    text = (f'The tandem repeats of {who}, on [the map of the tandem repeats of T2T-CHM13]({the_map}), where repeat units that read alike lie together, '
+            'and beside T2T-CHM13\'s own. '
             'An array is one run of copies of a unit; each array of each genome is paired with the array of T2T-CHM13 between the same neighbouring repeats, '
             'and a sample of pairs was tested against the sequence around them. '
             'Grey: as much as in T2T-CHM13; blue: less or shorter; red: more or longer.')
@@ -598,7 +600,7 @@ def sources(meta):
 
 def readme(meta, blocks):
     people = [g for g in meta['genomes'] if g['role'] == 'genome']
-    out = [f'# {meta["title"]}', '', lede(meta), '',
+    out = [f'# {meta["title"]}', '', lede(meta, '../index.html'), '',
            '**The page is `../genomes.html`.** It is served like the map itself:', '', '```bash',
            'cd docs && python3 -m http.server 8000      # then open http://localhost:8000/genomes.html', '```', '',
            'This file is written by `scripts/samples/build.py` together with the page, from the same counts, so its numbers are the page\'s numbers.', '',
@@ -627,8 +629,13 @@ def readme(meta, blocks):
     out += [f'{k}. **{title}** {text}' for k, (title, text) in enumerate(STEPS, 1)]
     out += ['', '## What it cannot show', '', markdown(limits(meta)),
             '## Make it again', '',
-            '`WORK` is the folder the map was built in; `FETCHED`, `ASSEMBLIES`, `RUNS` and `OUT` are any folders, with about 80 GB free between them; '
-            '`hs1.fa` is T2T-CHM13 unpacked. In `RUNS` the table of arrays of T2T-CHM13 itself is `CHM13.arrays.tsv` (`hs1.arrays.tsv.gz` of the repository\'s release, unpacked).', '', '```bash',
+            'Besides this repository a build needs four things that are not in it:', '',
+            '- **The assemblies**: the nine files of the table above and T2T-CHM13 itself, which `fetch.py` fetches and checks against the table (7.7 GB and 1.0 GB).',
+            '- **`WORK`**, the folder the map was built in: [the map\'s write-up](../repeat_map/) has the commands that make it, in about 45 minutes.',
+            '- **The table of arrays of T2T-CHM13**, `hs1.arrays.tsv.gz` of the repository\'s release, unpacked as `RUNS/CHM13.arrays.tsv`.',
+            '- **`genes.json`**, which `scripts/tandem_check.py --genes` writes into its folder: where each gene with a well-known repeat lies in T2T-CHM13.', '',
+            '`FETCHED`, `ASSEMBLIES`, `RUNS` and `OUT` are any folders, with about 80 GB free between them. `hs1.fa` is T2T-CHM13 unpacked, and `hs1.chrom.sizes.txt` '
+            'its sequence names and lengths: UCSC\'s file of that name, or the first two columns of `hs1.fa.fai`.', '', '```bash',
             'python3 scripts/samples/fetch.py scripts/samples/genomes.tsv FETCHED          # says what it would fetch; with --yes it fetches (--pieces 3 for an archive that answers slowly)',
             'python3 scripts/samples/cut.py FETCHED/hs1.fa.gz FETCHED/hs1.cut.fa OUT/CHM13.cut.pieces.tsv --turn 0 --seed 20261231    # the two controls that are made here',
             'python3 scripts/samples/cut.py FETCHED/hs1.fa.gz FETCHED/hs1.turned.fa OUT/CHM13.turned.pieces.tsv',
@@ -650,9 +657,10 @@ def readme(meta, blocks):
             'The two tests of the placing need T2T-CHM13\'s own table of arrays only:', '', '```bash',
             'python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --own',
             'python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --hold-out chr4,chr13,chr19,chrX', '```', '',
-            '`genes.json` is the file `scripts/tandem_check.py --genes` writes: where each gene with a well-known repeat lies in T2T-CHM13. '
-            'The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), `samtools`, and `minimap2` for `prepare.py` and `loci_check.py`. '
-            'The page loads nothing from any other site.', '']
+            'The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), `samtools`, `minimap2` for `prepare.py` and `loci_check.py`, '
+            'and R with `jsonlite` and `ragg` for the two pictures. The page loads nothing from any other site.', '',
+            'A second build gives the same counts. Two things are not the same from one build to the next: the seconds that placing took, which are measured and '
+            'reported as measured, and the bytes of the packed columns and of the two pictures, which are the same only with the same versions of zlib and of R.', '']
     return '\n'.join(out)
 
 
@@ -660,7 +668,7 @@ def readme(meta, blocks):
 
 def _inline_html(text):
     text = H.escape(text, quote=True)
-    text = re.sub(r'\[([^\]]+)\]\((https://[^\s)]+)\)', r'<a href="\2">\1</a>', text)
+    text = re.sub(r'\[([^\]]+)\]\(((?:https://|[\w./-]+\.html)[^\s)]*)\)', r'<a href="\2">\1</a>', text)       # a link out, or to a page beside this one
     text = re.sub(r'`([^`]+)`', r'<code>\1</code>', text)
     return re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', text)
 

@@ -1,6 +1,6 @@
 # Genomes on one map of tandem repeats
 
-The tandem repeats of 8 haplotypes of 4 people, set beside those of T2T-CHM13 on its map, where repeat units that read alike lie together. An array is one run of copies of a unit; each array of each genome is paired with the array of T2T-CHM13 between the same neighbouring repeats, and a sample of pairs was tested against the sequence around them. Grey: as much as in T2T-CHM13; blue: less or shorter; red: more or longer. 3 controls, T2T-CHM13 itself read or assembled again, show what is not biology.
+The tandem repeats of 8 haplotypes of 4 people, on [the map of the tandem repeats of T2T-CHM13](../index.html), where repeat units that read alike lie together, and beside T2T-CHM13's own. An array is one run of copies of a unit; each array of each genome is paired with the array of T2T-CHM13 between the same neighbouring repeats, and a sample of pairs was tested against the sequence around them. Grey: as much as in T2T-CHM13; blue: less or shorter; red: more or longer. 3 controls, T2T-CHM13 itself read or assembled again, show what is not biology.
 
 **The page is `../genomes.html`.** It is served like the map itself:
 
@@ -219,7 +219,7 @@ Haplotype by haplotype, the arrays whose unit the map does not have, and whether
 | CHM13 cut in pieces (control) | 911 | 1,018 | 331 | 687 | 35 | 1.82 Mb |
 | CHM13 cut and half turned (control) | 42,101 | 44,830 | 36,939 | 7,891 | 1,692 | 1.39 Mb |
 
-What a placement is worth, as on the page of T2T-CHM13: placed units were read backwards, which keeps what a unit is made of and destroys what it is, and placed again. Read backwards, 297 of 400 units of 1 to 12 bases; 291 of 400 units of 13 to 19 bases; 286 of 400 units of 20 to 39 bases; 244 of 400 units of 40 to 99 bases; 37 of 400 units of 100 and over bases land in the very family the unit was placed in. For short units a family says what the unit is made of and no more.
+What a placement is worth, as on the page of T2T-CHM13: placed units were read backwards, which keeps what a unit is made of and destroys what it is, and placed again. Read backwards, 298 of 400 units of 1 to 12 bases; 291 of 400 units of 13 to 19 bases; 294 of 400 units of 20 to 39 bases; 263 of 400 units of 40 to 99 bases; 37 of 400 units of 100 and over bases land in the very family the unit was placed in. For short units a family says what the unit is made of and no more.
 
 ### Arrays with no partner
 
@@ -358,7 +358,14 @@ The search is `place.py`'s own, run on several threads: for 500 of 500 units it 
 
 ## Make it again
 
-`WORK` is the folder the map was built in; `FETCHED`, `ASSEMBLIES`, `RUNS` and `OUT` are any folders, with about 80 GB free between them; `hs1.fa` is T2T-CHM13 unpacked. In `RUNS` the table of arrays of T2T-CHM13 itself is `CHM13.arrays.tsv` (`hs1.arrays.tsv.gz` of the repository's release, unpacked).
+Besides this repository a build needs four things that are not in it:
+
+- **The assemblies**: the nine files of the table above and T2T-CHM13 itself, which `fetch.py` fetches and checks against the table (7.7 GB and 1.0 GB).
+- **`WORK`**, the folder the map was built in: [the map's write-up](../repeat_map/) has the commands that make it, in about 45 minutes.
+- **The table of arrays of T2T-CHM13**, `hs1.arrays.tsv.gz` of the repository's release, unpacked as `RUNS/CHM13.arrays.tsv`.
+- **`genes.json`**, which `scripts/tandem_check.py --genes` writes into its folder: where each gene with a well-known repeat lies in T2T-CHM13.
+
+`FETCHED`, `ASSEMBLIES`, `RUNS` and `OUT` are any folders, with about 80 GB free between them. `hs1.fa` is T2T-CHM13 unpacked, and `hs1.chrom.sizes.txt` its sequence names and lengths: UCSC's file of that name, or the first two columns of `hs1.fa.fai`.
 
 ```bash
 python3 scripts/samples/fetch.py scripts/samples/genomes.tsv FETCHED          # says what it would fetch; with --yes it fetches (--pieces 3 for an archive that answers slowly)
@@ -387,4 +394,6 @@ python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --own
 python3 scripts/samples/place_genomes.py WORK OUT CHM13=hs1.arrays.tsv --hold-out chr4,chr13,chr19,chrX
 ```
 
-`genes.json` is the file `scripts/tandem_check.py --genes` writes: where each gene with a well-known repeat lies in T2T-CHM13. The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), `samtools`, and `minimap2` for `prepare.py` and `loci_check.py`. The page loads nothing from any other site.
+The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), `samtools`, `minimap2` for `prepare.py` and `loci_check.py`, and R with `jsonlite` and `ragg` for the two pictures. The page loads nothing from any other site.
+
+A second build gives the same counts. Two things are not the same from one build to the next: the seconds that placing took, which are measured and reported as measured, and the bytes of the packed columns and of the two pictures, which are the same only with the same versions of zlib and of R.

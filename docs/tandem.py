@@ -909,6 +909,13 @@ def unread(lo, hi, starts, ends):
     return out
 
 
+# The sixth part of a seed on the heap says what the seed is. Of two seeds alike in the five parts before it the
+# lower goes first. FIRST is 0, so the part is true for what is left of an array and false for a first seed.
+FIRST = 0                # a seed from the first look at the sequence: read as the round wants
+LEFT_OF_SHARP = 1        # what is left of a sharp array: read as sharp. Sharp arrays are settled first, so it goes before LEFT
+LEFT = 2                 # anything else that is left of an array: read as the round wants
+
+
 def look_again(seq, calls, gone, k=K, max_period=MAX_PERIOD):
     """See that nothing which was settled is left unread. Returns seeds for what still is.
 
@@ -942,7 +949,7 @@ def look_again(seq, calls, gone, k=K, max_period=MAX_PERIOD):
         for y0, y1 in unread(x0, x1, starts, ends):         # an array put back since may hold it now
             if y1 - y0 >= max(25, d + k):
                 for cov, dd, a, b in seeds(seq[y0:y1], k, max_period, lags=[d]):
-                    out.append((-cov / dd, dd, cov, a + y0, b + y0, 'sharp' if sharp else True))
+                    out.append((-cov / dd, dd, cov, a + y0, b + y0, LEFT_OF_SHARP if sharp else LEFT))
     return out
 
 
@@ -963,7 +970,7 @@ def find_arrays(seq, k=K, max_period=MAX_PERIOD, cands=None):
     n = len(seq)
     if cands is None:
         cands = seeds_windowed(seq, k, max_period)
-    queue = [(-cov / d, d, cov, a, b, False) for cov, d, a, b in cands]
+    queue = [(-cov / d, d, cov, a, b, FIRST) for cov, d, a, b in cands]
     calls = []
     for want in ('sharp', 'loose'):
         heap, queue = queue, []
@@ -980,8 +987,8 @@ def find_arrays(seq, k=K, max_period=MAX_PERIOD, cands=None):
                 if explained(seq, lo, hi, d, cov / (b - a + 1), calls, k):
                     continue
                 # what is left of a sharp array is read as sharp in either round; if that yields none, loose in the second
-                reading = 'sharp' if leftover == 'sharp' else want
-                later = item[:5] + (bool(leftover),)
+                reading = 'sharp' if leftover == LEFT_OF_SHARP else want
+                later = item[:5] + (LEFT if leftover else FIRST,)
                 if any(min(hi, x['end']) - max(lo, x['start']) >= 0.6 * (hi - lo) and tried(d, x) for x in spent):
                     if want == 'sharp':
                         queue.append(later)
@@ -1027,7 +1034,7 @@ def find_arrays(seq, k=K, max_period=MAX_PERIOD, cands=None):
                     for x0, x1 in ((lo2, call['start']), (call['end'], hi2)):
                         if x1 - x0 >= max(25, d + k):
                             for cov2, dd, aa, bb in seeds(seq[x0:x1], k, max_period, lags=[d]):
-                                heapq.heappush(heap, (-cov2 / dd, dd, cov2, aa + x0, bb + x0, True))
+                                heapq.heappush(heap, (-cov2 / dd, dd, cov2, aa + x0, bb + x0, LEFT))
                     break
                 if not done and want == 'sharp':
                     queue.append(later)

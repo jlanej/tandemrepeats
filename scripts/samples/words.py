@@ -582,7 +582,7 @@ def readme(meta, blocks):
            'haplotype, first those of which the haplotypes have most different lengths.',
            '- **One array in every genome.** Its length in each genome, and for the arrays chosen for it the alleles spelled unit by unit with one alphabet. '
            'Repeats inside well-known genes and the two loci of `testdata/` are one click away.',
-           '- **Places to start.** A few places chosen from the counts: the satellite that differs most, the gene repeat with the widest range of copies, the longest inversion.', '',
+           '- **Places to start.** A few places chosen from the counts: the satellite that differs most, the gene repeat with the widest range of copies, the inversion that turns most sequence over the haplotypes.', '',
            'The colour can show three things: the lengths of a genome\'s arrays, added up, beside T2T-CHM13\'s; the share of T2T-CHM13\'s arrays whose array in the genome has '
            'another length; and the share of a genome\'s arrays whose repeat T2T-CHM13\'s own sequence hardly holds. A family, squares of the map or a stretch of a chromosome '
            'chosen in one view is chosen in all.', '',

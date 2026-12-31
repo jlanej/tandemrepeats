@@ -565,6 +565,11 @@ def main():
              'controls': [{'label': e['label'], 'differ': e['measured_floor']['pairs_that_differ_in_length'] / max(1, e['measured_floor']['pairs'])} for e in controls]}
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},
                           {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp, fam_bp_auto)
+    def only_shown(name):
+        """A file with one entry for each genome a step was run on: the entries of the genomes on this page."""
+        there = {e['name'] for e in out_genomes}
+        return {k: v for k, v in (load(name) or {}).items() if k in there}
+
     named = (load('alleles.json') or {}).get('named')
     meta = {
         'notThere': not_there,                # genomes of the table that are not on the page: their place among the small maps is kept
@@ -576,7 +581,8 @@ def main():
         'described': described, 'labels': labels,
         'columns': {name: kind for name, (kind, _) in columns.items()}, 'files': files,
         'floors': {e['name']: load(f'floor.{e["name"]}.json') for e in out_genomes if e['role'] == 'control' and load(f'floor.{e["name"]}.json')},
-        'placing': load('placing.json'), 'placingRuns': runs, 'loci': load('loci.json'), 'lociCheck': load('loci_check.json'), 'loneCheck': load('lone_check.json'),
+        'placing': load('placing.json'), 'placingRuns': runs, 'loci': only_shown('loci.json'), 'lociCheck': only_shown('loci_check.json'),
+        'loneCheck': only_shown('lone_check.json'),
         'holdOut': load('hold_out.json'), 'own': load('own.json'), 'alleles': load('alleles.json'),
     }
     with open(os.path.join(data, 'meta.json'), 'w') as handle:

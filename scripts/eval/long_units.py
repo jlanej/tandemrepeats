@@ -117,29 +117,40 @@ def main():
 def put_together(args, fai):
     """Make arrays of the pieces: a megabase array is seen from many places, each of which returns the part of it within reach.
 
-    Pieces on one sequence that touch or overlap and whose units are within 5% of one another are one array. Writes
-    WORK/long_units.tsv and WORK/long_units.json.
+    Pieces on one sequence that touch or overlap and whose units are within 5% of one another are one array, under the unit
+    of its longest piece, whatever the order the pieces come in. Writes WORK/long_units.tsv and WORK/long_units.json.
     """
     with open(os.path.join(args.work, 'long_units.pieces.tsv')) as handle:
         pieces = [(r['name'], int(r['start']) - 1, int(r['end']), int(r['period']), float(r['identity']), r['bounds'], r['from'])
                   for r in csv.DictReader(handle, delimiter='\t')]
     run = json.load(open(os.path.join(args.work, 'long_units.run.json')))
+    # Every piece starts as an array of its own. Two arrays on one sequence that touch or overlap become one when their units
+    # are within 5% of the unit of the one with the longer longest piece, which keeps its unit. Repeated until none is left to
+    # join, so the order in which the places were read does not matter.
+    by_name = {}
+    for name, a, b, period, identity, bounds, source in pieces:
+        by_name.setdefault(name, []).append({'name': name, 'start': a, 'end': b, 'period': period, 'longest': b - a, 'weight': (b - a) * identity,
+                                             'size': b - a, 'pieces': 1, 'from': {source}, 'sharp': bounds == 'sharp'})
     arrays = []
-    for piece in sorted(pieces, key=lambda r: (r[0], r[3], r[1])):
-        name, a, b, period, identity, bounds, source = piece
-        last = next((q for q in reversed(arrays) if q['name'] == name and abs(q['period'] - period) <= 0.05 * q['period'] and a <= q['end']), None)
-        if last is not None and last['start'] <= a:
-            if b - a > last['longest']:
-                last.update(period=period, longest=b - a)
-            last['weight'] += (b - a) * identity
-            last['size'] += b - a
-            last['end'] = max(last['end'], b)
-            last['pieces'] += 1
-            last['from'].add(source)
-            last['sharp'] = last['sharp'] and bounds == 'sharp'
-        else:
-            arrays.append({'name': name, 'start': a, 'end': b, 'period': period, 'longest': b - a, 'weight': (b - a) * identity, 'size': b - a,
-                           'pieces': 1, 'from': {source}, 'sharp': bounds == 'sharp'})
+    for name in sorted(by_name):
+        mine = by_name[name]
+        joined = True
+        while joined:
+            joined = False
+            mine.sort(key=lambda q: (-q['longest'], q['start'], q['end'], q['period']))
+            for i, q in enumerate(mine):
+                for j in range(i + 1, len(mine)):
+                    r = mine[j]
+                    if r['start'] <= q['end'] and q['start'] <= r['end'] and abs(r['period'] - q['period']) <= 0.05 * q['period']:
+                        q.update(start=min(q['start'], r['start']), end=max(q['end'], r['end']), weight=q['weight'] + r['weight'], size=q['size'] + r['size'],
+                                 pieces=q['pieces'] + r['pieces'], sharp=q['sharp'] and r['sharp'])
+                        q['from'] |= r['from']
+                        del mine[j]
+                        joined = True
+                        break
+                if joined:
+                    break
+        arrays.extend(mine)
     table = C.read_arrays(args.arrays)
     index = C.by_name(table)
     masks = {}

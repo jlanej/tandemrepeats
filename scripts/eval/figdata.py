@@ -81,16 +81,16 @@ def beside_trf_unit(work, fasta, fai, tracks, runs):
 
 
 # what the centromere satellite track calls alpha satellite, the length of the alpha satellite consensus, and how far
-# from a multiple of that length a unit may be to count as one monomer or several
+# from a multiple of that length a unit may be, as a share of that multiple, to count as one monomer or several
 ALPHA = ('hor', 'dhor', 'mon')
 MONOMER = 171
 NEAR = 0.02
 
 
 def monomers(unit):
-    """True for a unit within NEAR of MONOMER or of a multiple of it."""
+    """True for a unit no further from the nearest multiple of MONOMER (one monomer at the least) than NEAR of that multiple."""
     k = max(1, round(unit / MONOMER))
-    return abs(unit - MONOMER * k) <= NEAR * unit
+    return abs(unit - MONOMER * k) <= NEAR * MONOMER * k
 
 
 def alpha_by_unit(arrays, tracks, fai, names):

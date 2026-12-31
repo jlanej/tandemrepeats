@@ -2,6 +2,8 @@
 
 Scripts that set `scripts/tandem.py` beside the sequence itself, beside three annotations, and beside made-up arrays whose answer is known. They read the detector's table and the genome and change neither. The report they write is in [`eval/`](../../eval/).
 
+Two of them are offered as additions beside the detector's table: `long_units.py`, for arrays with units over 2,000 bases, and `periods.py`, for the lengths at which each large array repeats. Each writes a table of its own. Nothing else in the repository uses them.
+
 Every script takes its files and folders as arguments and says in its first lines what it does. `WORK` is any folder with about 10 GB free.
 
 | script | what it does | what it writes into `WORK` |
@@ -16,4 +18,4 @@ Every script takes its files and folders as arguments and says in its first line
 | `figdata.py`, `figures.R`, `report.py` | The small tables behind the figures, the figures, and the report with its numbers filled in. | `fig/`, and the report folder |
 | `common.py`, `eval_core.c` | What the others share: the genome as arrays, the table of arrays, intervals, and the loops in C, compiled on first use as `tandem_core.c` is. | `codes/`, `planes/` |
 
-They need Python 3.10 or later with `numpy`, a C compiler, and for the figures R with `ragg` and `jsonlite`. Nothing is fetched. The commands, in order, are in [`eval/METHODS.md`](../../eval/METHODS.md).
+They need Python 3.10 or later with `numpy`, a C compiler, `samtools` to index the genome, and for the figures R with `ragg` and `jsonlite`. They fetch nothing themselves. The commands, in order, and where each file they read comes from, are in [`eval/METHODS.md`](../../eval/METHODS.md).

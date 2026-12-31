@@ -24,7 +24,8 @@ Stops with an error at the first statement that does not hold.
                      track again. The arrays whose unit is one alpha
                      satellite monomer or several, beside what the
                      satellite track has as alpha satellite, which
-                     figdata.py counts base by base
+                     figdata.py counts base by base: this last one once
+                     figdata.py has written WORK/fig/numbers.json
 """
 import argparse
 import json
@@ -256,7 +257,7 @@ def genome(args):
             rows = index.get(name, np.zeros(0, np.int64))
             unit = table['period'][rows]
             several = np.maximum(1, np.rint(unit / written['monomer']))
-            pick = np.abs(unit - written['monomer'] * several) <= written['near'] * unit
+            pick = np.abs(unit - written['monomer'] * several) <= written['near'] * written['monomer'] * several
             them = merge(np.c_[table['start'][rows][pick], table['end'][rows][pick]].tolist())
             every = merge(np.c_[table['start'][rows], table['end'][rows]].tolist())
             sat = merge([[int(r['start']), int(r['end'])] for r in C.read_track(args.tracks, 'censat', name) if r['kind'] in ('hor', 'dhor', 'mon')])

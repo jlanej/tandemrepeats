@@ -1,10 +1,11 @@
 /* The look of the map of repeats: index.html and families.html both read this file.
    Colours are roles, set once for a light and once for a dark screen. Three hues are for what is highlighted,
    five stops from blue to crimson are for a measure, and grey is for everything else. The five stops stand at
-   equal steps of a scale, with straight lines between them; for a unit's length they are 1, 10, 100, 1,000 and
-   2,000 bases. A measure is told by hue so that a faint mark means few marks and nothing else; the stops also
+   equal steps of a scale, with straight lines between them. For a unit's length a step is tenfold: the first
+   four stops are 1, 10, 100 and 1,000 bases, and the longest unit, 2,000 bases, stands a third of the way to
+   the fifth. A measure is told by hue so that a faint mark means few marks and nothing else; the stops also
    move away from the surface in lightness as the measure grows, which keeps neighbouring stops apart for a
-   reader who cannot tell red from green or blue from yellow. */
+   reader who cannot tell red from green or blue from yellow (ramp_check.py measures it). */
 .viz-root {
   color-scheme: light;
   --surface: #ffffff; --plane: #f9f9f9; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;

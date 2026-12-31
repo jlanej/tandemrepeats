@@ -31,12 +31,9 @@ here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value =
 css <- grep("--ramp-1:", readLines(file.path(here, "map.css")), value = TRUE)[1]      # the first such line is the light screen's
 stops <- sub(".*: ", "", regmatches(css, gregexpr("--ramp-[1-5]: #[0-9a-fA-F]{6}", css))[[1]])
 if (length(stops) != 5) stop("map.css does not give five stops of the ramp")
-marks_at <- c(1, 10, 100, 1000, 2000)                      # these five lengths have a stop each, with straight lines between
-ramp <- colorRampPalette(stops, space = "rgb")(101)
-place <- function(v) {                                     # where a length stands on that scale, 0 to 1: between two written lengths it goes by the logarithm
-  v <- pmin(pmax(v, marks_at[1]), marks_at[5]); k <- pmin(4, findInterval(v, marks_at))
-  (k - 1 + (log10(v) - log10(marks_at[k])) / (log10(marks_at[k + 1]) - log10(marks_at[k]))) / 4
-}
+ramp <- colorRampPalette(stops, space = "rgb")(101)       # straight lines between the stops, which stand at equal steps
+place <- function(v) pmin(1, pmax(0, log10(v) / 4))        # where a length stands on that scale, 0 to 1: a stop for every tenfold step from 1 base, so the fifth would be 10,000 bases
+written <- c(1, 10, 100, 1000, 2000)                       # the lengths the key writes: four stops, and the longest unit, a third of a step past the fourth
 num <- function(v) format(v, big.mark = ",", trim = TRUE)
 
 # the first map has one mark for each distinct unit, a little larger the more arrays have that unit
@@ -117,10 +114,18 @@ for (i in seq_len(nrow(fam))) {                            # in the order of the
   }
 }
 u <- par("usr"); tall <- u[3] - u[4]                      # y runs downwards: u[3] is the bottom edge
-bw <- 0.16 * (u[2] - u[1]); bx <- u[1] + 0.012 * (u[2] - u[1]); by <- u[3] - 0.035 * tall
-rect(bx + bw * (0:99) / 100, by, bx + bw * (1:100) / 100, by - 0.012 * tall, col = ramp[1 + round(100 * (0:99 + 0.5) / 100)], border = NA)
-for (k in 1:5) text(bx + bw * (k - 1) / 4, by - 0.032 * tall, num(marks_at[k]), adj = c(0, 0.5, 0.5, 0.5, 1)[k], cex = 0.6, col = ink2)      # the five lengths that have a stop each
-text(bx + bw + 0.012 * (u[2] - u[1]), by - 0.006 * tall, "colour: unit length, bases", adj = 0, cex = 0.6, col = ink2)
+bx <- u[1] + 0.012 * (u[2] - u[1]); by <- u[3] - 0.035 * tall
+# the key, as the page writes it: a stretch of the colours for every tenfold step with its ends written, and a short one from 1,000 bases to the longest unit
+kx <- bx; pad <- 0.004 * (u[2] - u[1]); step <- 0.04 * (u[2] - u[1])
+write <- function(s) { text(kx, by - 0.006 * tall, s, adj = 0, cex = 0.6, col = ink2); kx <<- kx + abs(strwidth(s, cex = 0.6)) + pad }
+write("colour: unit length ")
+for (k in 1:4) {
+  write(num(written[k]))
+  a <- place(written[k]); b <- place(written[k + 1]); w <- step * (b - a) / 0.25; n <- 24
+  rect(kx + w * (0:(n - 1)) / n, by, kx + w * (1:n) / n, by - 0.012 * tall, col = ramp[1 + round(100 * (a + (b - a) * (0:(n - 1) + 0.5) / n))], border = NA)
+  kx <- kx + w + pad
+}
+write(paste(num(written[5]), "bases"))
 kx <- bx; ky <- by + 0.02 * tall                           # below the ramp: what a mark is, and how its size goes
 text(kx, ky, "one mark, one unit · arrays that have it:", adj = 0, cex = 0.6, col = ink2)
 kx <- kx + abs(strwidth("one mark, one unit · arrays that have it:", cex = 0.6)) + 0.012 * (u[2] - u[1])

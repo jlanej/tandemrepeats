@@ -54,6 +54,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from groups import RELATION, read_layout, read_units  # noqa: E402
+import ramp_check  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMED_UNITS = 12       # the units with most arrays that the first map names, each with its count
@@ -1868,7 +1869,11 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('')
     w(f'- **Which units are alike.** One mark is one distinct unit, and stands for every array that has it: the {n(s["arrays"])} arrays have {n(s["units"])} units. '
       'Units that read alike, base against base, lie together. A unit that many arrays have gets a slightly larger mark, growing with the number of digits in the count and not with the count, '
-      f'so that no mark hides its neighbours; the {NAMED_UNITS} units with most arrays are outlined and named on the map with their count. Pointing at a mark says its unit and how many arrays have it, and a click leads on to those arrays. '
+      f'so that no mark hides its neighbours; the {NAMED_UNITS} units with most arrays are outlined and named on the map with their count. '
+      'A mark\'s colour is its unit\'s length, from blue at 1 base to magenta at 1,000, a tenfold step at a time, so that a faint mark means few marks and not a short unit; '
+      'the colours were put through a simulation of three kinds of colour blindness (`scripts/map/ramp_check.py`), and neighbouring stops stay '
+      f'{int(10 * ramp_check.least_apart()) / 10:.1f} or more apart in each (OKLab, times 100), on a light screen and on a dark one. '
+      'Pointing at a mark says its unit and how many arrays have it, and a click leads on to those arrays. '
       'Only who is next to whom means anything; how far apart two islands lie does not.')
     w('- **How the array is built.** One dot is one array, placed by two things measured on it, unit length across and copies up to begin with.')
     w('- **Where the array is.** The chromosomes, each array at its place.')

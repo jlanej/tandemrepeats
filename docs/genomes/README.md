@@ -1,6 +1,6 @@
 # Genomes on one map of tandem repeats
 
-T2T-CHM13 and 8 more haplotypes of 4 people on one map: the map of the tandem repeats of T2T-CHM13, which is not laid out again. Every array of every genome is put on the mark of its unit, or beside the most alike unit if the map lacks it, and is paired with the array at the same place in T2T-CHM13. Grey is what a genome shares with T2T-CHM13 and colour is where it differs; 3 controls, the same genome read or assembled a second time, show how much of that is not biology.
+The tandem repeats of 8 haplotypes of 4 people, set beside those of T2T-CHM13 on its map, where repeat units that read alike lie together. An array is one run of copies of a unit; each array of each genome is paired with the array of T2T-CHM13 between the same neighbouring repeats, and a sample of pairs was tested against the sequence around them. Grey: as much as in T2T-CHM13; blue: less or shorter; red: more or longer. 3 controls, T2T-CHM13 itself read or assembled again, show what is not biology.
 
 **The page is `../genomes.html`.** It is served like the map itself:
 
@@ -23,13 +23,14 @@ This file is written by `scripts/samples/build.py` together with the page, from 
 | I002C pat | I002C | Indian, in Singapore | paternal | I002C v0.7 | figshare, [doi:10.6084/m9.figshare.28665698.v3](https://doi.org/10.6084/m9.figshare.28665698.v3) | Sarashetti and others 2025, bioRxiv (a preprint), [doi:10.1101/2025.07.12.664550](https://doi.org/10.1101/2025.07.12.664550) | no licence stated |
 | PAN027 mat | PAN027 | African American | maternal | PAN027 v1.1 | NCBI GenBank, GCA_046332005.3 | Cechova and others 2025, bioRxiv (a preprint), [doi:10.64898/2025.12.14.693655](https://doi.org/10.64898/2025.12.14.693655) | GenBank |
 | PAN027 pat | PAN027 | African American | paternal | PAN027 v1.1 | NCBI GenBank, GCA_046332035.2 | Cechova and others 2025, bioRxiv (a preprint), [doi:10.64898/2025.12.14.693655](https://doi.org/10.64898/2025.12.14.693655) | GenBank |
-| CHM13 by Verkko | CHM13 | the same cell line, assembled by a program alone | one haplotype | Verkko v1.0 beta2, HiFi and ONT | Zenodo, [doi:10.5281/zenodo.7400747](https://doi.org/10.5281/zenodo.7400747) | Rautiainen and others 2023, Nature Biotechnology, [doi:10.1038/s41587-023-01662-6](https://doi.org/10.1038/s41587-023-01662-6) | public domain |
-| CHM13 cut | CHM13 | the same sequence, cut into pieces | one haplotype | T2T-CHM13v2.0 through cut.py | made here by cut.py |  | made here |
-| CHM13 cut, turned | CHM13 | the same sequence, cut into pieces, half of them turned over | one haplotype | T2T-CHM13v2.0 through cut.py | made here by cut.py |  | made here |
+| CHM13 assembled again | CHM13 | the same cell line, assembled by a program alone | one haplotype | Verkko v1.0 beta2, HiFi and ONT | Zenodo, [doi:10.5281/zenodo.7400747](https://doi.org/10.5281/zenodo.7400747) | Rautiainen and others 2023, Nature Biotechnology, [doi:10.1038/s41587-023-01662-6](https://doi.org/10.1038/s41587-023-01662-6) | public domain |
+| CHM13 cut in pieces | CHM13 | the same sequence, cut into pieces | one haplotype | T2T-CHM13v2.0 through cut.py | made here by cut.py |  | made here |
+| CHM13 cut and half turned | CHM13 | the same sequence, cut into pieces, half of them turned over | one haplotype | T2T-CHM13v2.0 through cut.py | made here by cut.py |  | made here |
 
 - **T2T-CHM13.** Its chrY is HG002's, since CHM13 has none.
 - **HG002 pat.** Its chrY is the same man's chrY as in T2T-CHM13v2.0, in a later assembly.
 - **I002C mat and I002C pat.** The record at figshare states no licence.
+- **PAN027 mat and PAN027 pat.** PAN027 is a woman: her paternal haplotype has chrX too, and neither has chrY.
 
 **`tandem.py` was mended before it read PAN027 mat.** On chr16 of PAN027 mat the program stopped: at one place it had two candidates for an array that were alike in all it orders them by, and no rule for which to take first. It now has one. PAN027 mat was read after the mend; T2T-CHM13 and the 10 others on this page were read before it. The mend changes nothing where no two candidates tie: I002C mat and chr21 of T2T-CHM13, read again after it, gave the same tables byte for byte, so the tables read before it stand.
 
@@ -37,13 +38,13 @@ No assembly is copied into this page or into the repository. The page holds, for
 
 ## What the page shows
 
-- **The genomes side by side.** One small copy of the map for T2T-CHM13 and for each of the 8 other haplotypes and the controls. Grey is the same as T2T-CHM13; blue is less of it or shorter, red more or longer. A click puts one genome beside T2T-CHM13 in every view.
-- **The map, beside the chromosomes.** The first view of the T2T-CHM13 page, cut into small squares: a square holds the units that lie there. Beside it, each chromosome of T2T-CHM13 with one lane for each genome, in T2T-CHM13's coordinates. Pointing at a square marks on the chromosomes where the arrays of those units lie; pointing at a stretch of a chromosome marks on the map which units its arrays have.
+- **The genomes side by side.** One small copy of the map for T2T-CHM13 and for each of the 8 other haplotypes and the controls. Grey is the same as T2T-CHM13; blue is less of it or shorter, red more or longer; purple says how often or how far apart, with no direction. A click puts one genome beside T2T-CHM13 in every view.
+- **The map, beside the chromosomes.** The first view of the T2T-CHM13 page, cut into small squares: a square holds the units that lie there. Beside it, each chromosome of T2T-CHM13 with one lane for each genome, in T2T-CHM13's coordinates. Pointing at a square shows on the chromosomes where the arrays of those units lie; pointing at a megabase of a chromosome shows on the map which units its arrays have. Inside a long satellite, where arrays are not paired one by one, a lane is one colour: the amount for the whole stretch.
 - **Families, genome by genome, beside the list of arrays.** One row for a family and one column for a genome; and the arrays that are not the same in every haplotype, first those of which the haplotypes have most different lengths.
-- **One array in every genome.** Its length in each genome, and for the arrays chosen for it the alleles spelled unit by unit with one alphabet. Repeats inside well-known genes and the two loci of `testdata/` are one click away.
+- **One array in every genome.** Its length in each genome, and for the arrays chosen for it the alleles spelled unit by unit with one alphabet, and the bases between the same flanking bases as in T2T-CHM13, which do not rest on the detector. Repeats inside well-known genes and the two loci of `testdata/` are one click away.
 - **Places to start.** A few places chosen from the counts: the satellite that differs most, the gene repeat with the widest range of copies, the inversion that turns most sequence over the haplotypes.
 
-The colour can show three things: the lengths of a genome's arrays, added up, beside T2T-CHM13's; the share of T2T-CHM13's arrays whose array in the genome has another length; and the share of a genome's arrays whose repeat T2T-CHM13's own sequence hardly holds. A family, squares of the map or a stretch of a chromosome chosen in one view is chosen in all.
+The colour can show three things: the lengths of a genome's arrays, added up, beside T2T-CHM13's; the share of T2T-CHM13's arrays whose array in the genome has another length; and the share of a genome's arrays that have no array of T2T-CHM13 at their place and whose unit T2T-CHM13's own sequence holds there in under a quarter as many exact copies in a row. A family, squares of the map or a stretch of a chromosome chosen in one view is chosen in all.
 
 Two still pictures of it, drawn by `scripts/samples/figure.R` from the page's data with code the page does not use:
 
@@ -54,16 +55,16 @@ Two still pictures of it, drawn by `scripts/samples/figure.R` from the page's da
 ## What was measured
 
 - **Shared.** Of the 810,320 arrays of T2T-CHM13 on chromosomes 1 to 22, 76.1% have an array at the same place in all 8 other haplotypes, and 40.1% have one of the same length to the base in all of them.
-- **Differing.** Of all pairs of an array of T2T-CHM13 and the array at its place in a haplotype, 29.0% differ in length (1.3% in CHM13 by Verkko and 0.5% in CHM13 cut, which are the same genome as T2T-CHM13); with units of 1 to 6 bases it is 46.9%.
-- **In bases, the satellites.** The family "HSat2 and HSat3" holds from 39.4 Mb to 57.7 Mb in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has 73.7 Mb, and its controls 75.7 Mb in CHM13 by Verkko and 73.8 Mb in CHM13 cut.
+- **Differing.** Of the 5,933,029 pairs of an array of T2T-CHM13 and the array at its place in a haplotype, on every chromosome the haplotype has, 29.0% differ in length (1.3% in CHM13 assembled again and 0.5% in CHM13 cut in pieces, which are the same genome as T2T-CHM13); with units of 1 to 6 bases it is 46.7%.
+- **In bases, the satellites.** The family "HSat2 and HSat3" holds from 39.4 Mb to 57.7 Mb in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has 73.7 Mb, and its controls 75.7 Mb in CHM13 assembled again and 73.8 Mb in CHM13 cut in pieces.
 - **Units the map lacks.** A haplotype has 46,053 to 59,779 units that are not on the map, 200,396 between them; 94.2% are 0.8 alike or more to a unit of the map and stand beside it, and 11,593 have no relative.
-- **Repeats T2T-CHM13 lacks.** About 65,885 arrays of a haplotype have no array of T2T-CHM13 at their place, but the sequence of T2T-CHM13, read with no detector, holds the repeat in 83.3% of those that could be read; in 16.7%, 6,583 arrays a haplotype, it hardly does.
+- **Arrays with no partner.** About 65,885 arrays of a haplotype have no array of T2T-CHM13 at their place. Read with no detector, T2T-CHM13's own sequence there holds exact copies of the unit, one after another, about as long as the array's own in 57.1% of those that could be read, and under a quarter as long in 16.7%, 6,583 arrays a haplotype: there the repeat is shorter in T2T-CHM13, or its copies are less alike, or it is not there.
 
 ### What is not biology
 
 T2T-CHM13 was cut into pieces at random places and `tandem.py` read the pieces. No base changed, so whatever differs between that reading and the reading of the whole chromosomes is the program's own doing: where a piece ends, which strand it is on, and what stands around a repeat when it is read. Each array of the second reading was taken back to its bases by the known place of its piece, so the two readings are compared by coordinates alone.
 
-**CHM13 cut**: 1,041 pieces, none of them turned. The whole chromosomes have 897,888 arrays over 312.3 Mb; the pieces have 894,232 over 312.3 Mb.
+**CHM13 cut in pieces**: 1,041 pieces, none of them turned. The whole chromosomes have 897,888 arrays over 312.3 Mb; the pieces have 894,232 over 312.3 Mb.
 
 | arrays of the whole chromosomes | how many | the very same array in the pieces | the same unit, other bounds | a unit alike | read another way | not found |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -75,7 +76,7 @@ On the same strand the cutting matters almost only inside the longest satellites
 
 Family by family, bases in arrays (each base once): of the 25 families with a megabase or more, 21 differ by under 1 in 100 between the two readings, 1 by 1 to 5 in 100 and 3 by more. The furthest apart is "HSat3 on chrY: long units, second family", 1.33 Mb in the whole chromosomes and 0.15 Mb in the pieces. The families that move are satellites read at one unit length in one reading and at another in the next, which puts their bases in a sister family.
 
-**CHM13 cut, turned**: 1,041 pieces, 531 of them turned onto the other strand. The whole chromosomes have 897,888 arrays over 312.3 Mb; the pieces have 896,764 over 312.3 Mb.
+**CHM13 cut and half turned**: 1,041 pieces, 531 of them turned onto the other strand. The whole chromosomes have 897,888 arrays over 312.3 Mb; the pieces have 896,764 over 312.3 Mb.
 
 | arrays of the whole chromosomes | how many | the very same array in the pieces | the same unit, other bounds | a unit alike | read another way | not found |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -92,9 +93,9 @@ The controls as the page shows them, set beside T2T-CHM13 exactly as a person's 
 
 | control | arrays | in arrays | arrays of T2T-CHM13 tied to it | of those, an array at the place | with the same unit | of the pairs, the same length | its arrays where T2T-CHM13 has none |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| CHM13 by Verkko: the same cell line, assembled by a program alone | 855,042 | 281.8 Mb | 822,361 (91.6%) | 814,151 (99.0%) | 812,259 (98.8%) | 803,927 (98.7%) | 10,782 |
-| CHM13 cut: the same sequence, cut into pieces | 894,232 | 312.3 Mb | 872,055 (97.1%) | 853,364 (97.9%) | 851,530 (97.6%) | 849,189 (99.5%) | 13,212 |
-| CHM13 cut, turned: the same sequence, cut into pieces, half of them turned over | 896,764 | 312.3 Mb | 863,764 (96.2%) | 844,060 (97.7%) | 792,962 (91.8%) | 804,109 (95.3%) | 20,258 |
+| CHM13 assembled again: the same cell line, assembled by a program alone | 855,042 | 281.8 Mb | 822,361 (91.6%) | 814,151 (99.0%) | 812,259 (98.8%) | 803,927 (98.7%) | 10,782 |
+| CHM13 cut in pieces: the same sequence, cut into pieces | 894,232 | 312.3 Mb | 872,055 (97.1%) | 853,364 (97.9%) | 851,530 (97.6%) | 849,189 (99.5%) | 13,212 |
+| CHM13 cut and half turned: the same sequence, cut into pieces, half of them turned over | 896,764 | 312.3 Mb | 863,764 (96.2%) | 844,060 (97.7%) | 792,962 (91.8%) | 804,109 (95.3%) | 20,258 |
 
 One chromosome is the same DNA in two of these assemblies: CHM13 has no chrY, so T2T-CHM13v2.0 carries the chrY of HG002, and HG002's paternal haplotype here is a later assembly of that same chromosome. Set beside the chrY of the other men, it shows how much of a difference between two assemblies is the person:
 
@@ -123,52 +124,52 @@ Of the 810,320 arrays of T2T-CHM13 on chromosomes 1 to 22, 616,499 (76.1%) have 
 
 ### What differs most
 
-A pair is an array of T2T-CHM13 and the array at its place in another haplotype. How often the two differ in length, by the length of the unit, for all haplotypes of people together and for each control:
+A pair is an array of T2T-CHM13 and the array at its place in another haplotype. Pairs are counted on every chromosome a haplotype has, here and on the page; only what must hold in all haplotypes at once, and the bases of a family set side by side between them, are counted on chromosomes 1 to 22, which all of them have. How often the two arrays of a pair differ in length, by the length of the unit, for all haplotypes of people together and for each control:
 
-| unit length, bases | pairs | differ in length | CHM13 by Verkko: differ | CHM13 cut: differ | CHM13 cut, turned: differ |
+| unit length, bases | pairs | differ in length | CHM13 assembled again: differ | CHM13 cut in pieces: differ | CHM13 cut and half turned: differ |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 to 6 | 2,550,935 | 46.9% | 1.76% | 0.06% | 1.54% |
-| 7 to 12 | 445,880 | 15.7% | 1.72% | 2.19% | 8.15% |
-| 13 to 19 | 784,968 | 8.2% | 0.27% | 0.29% | 5.25% |
-| 20 to 39 | 885,164 | 11.5% | 1.00% | 1.14% | 6.33% |
-| 40 to 99 | 449,086 | 16.8% | 0.60% | 0.40% | 8.32% |
-| 100 and over | 533,636 | 26.4% | 0.73% | 0.21% | 7.87% |
+| 1 to 6 | 2,663,164 | 46.7% | 1.79% | 0.14% | 1.67% |
+| 7 to 12 | 470,882 | 15.5% | 1.65% | 1.95% | 7.76% |
+| 13 to 19 | 825,704 | 8.2% | 0.26% | 0.28% | 5.73% |
+| 20 to 39 | 941,057 | 11.5% | 0.97% | 0.99% | 6.47% |
+| 40 to 99 | 473,124 | 16.8% | 0.59% | 0.44% | 8.91% |
+| 100 and over | 559,098 | 26.4% | 0.74% | 0.24% | 8.42% |
 
-By the kind of pair, on chromosomes 1 to 22. Where the two arrays have the very same unit a difference in length is a difference in copies; where the units are only alike, or the place was read another way, the two readings already differ and their lengths seldom agree, in a control as in a person:
+By the kind of pair. Where the two arrays have the very same unit a difference in length is a difference in copies; where the units are only alike, or the place was read another way, the two readings already differ and their lengths seldom agree, in a control as in a person:
 
-| kind of pair | pairs | differ in length | CHM13 by Verkko: differ | CHM13 cut: differ | CHM13 cut, turned: differ |
+| kind of pair | pairs | differ in length | CHM13 assembled again: differ | CHM13 cut in pieces: differ | CHM13 cut and half turned: differ |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| the same unit | 5,220,447 | 25.0% | 1.03% of 772,327 | 0.27% of 765,085 | 1.07% of 715,937 |
-| a unit alike | 361,207 | 77.7% | 96.86% of 1,785 | 96.95% of 1,609 | 55.30% of 38,723 |
-| the same place, read another way | 68,015 | 92.8% | 93.10% of 58 | 100.00% of 25 | 76.73% of 6,275 |
+| the same unit | 5,482,575 | 24.7% | 1.03% of 812,259 | 0.28% of 851,530 | 1.17% of 792,962 |
+| a unit alike | 378,065 | 78.0% | 96.71% of 1,826 | 96.66% of 1,767 | 56.87% of 43,636 |
+| the same place, read another way | 72,389 | 93.0% | 92.42% of 66 | 100.00% of 67 | 79.00% of 7,462 |
 
 Family by family, among the 31 families with at least 4,000 pairs: the ten in which pairs differ most often, and the eight in which they differ least.
 
-| family | arrays in T2T-CHM13 | pairs | differ in length | CHM13 by Verkko: differ | CHM13 cut: differ | CHM13 cut, turned: differ |
+| family | arrays in T2T-CHM13 | pairs | differ in length | CHM13 assembled again: differ | CHM13 cut in pieces: differ | CHM13 cut and half turned: differ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| AC | 88,488 | 664,647 | 51.7% | 0.06% | 0.02% | 3.05% |
-| AT | 41,330 | 297,465 | 50.2% | 2.98% | 0.01% | 5.00% |
-| HSat2 and HSat3 | 46,743 | 67,117 | 48.7% | 10.81% | 17.83% | 14.17% |
-| alpha satellite | 989 | 6,665 | 47.5% | 4.34% | 7.00% | 9.06% |
-| poly-A | 137,699 | 962,888 | 42.3% | 2.55% | 0.00% | 1.13% |
-| AGAT | 20,436 | 150,392 | 36.6% | 0.04% | 0.01% | 5.26% |
-| AluY, whole | 4,771 | 36,872 | 36.2% | 1.28% | 0.04% | 5.49% |
-| 22-base GC | 825 | 5,323 | 35.9% | 0.97% | 0.61% | 16.88% |
-| AG | 63,824 | 418,972 | 34.5% | 1.77% | 0.01% | 5.90% |
-| Alu, whole | 20,661 | 161,017 | 32.1% | 0.73% | 0.00% | 6.89% |
+| AC | 94,286 | 690,349 | 51.5% | 0.07% | 0.02% | 3.04% |
+| AT | 45,079 | 313,413 | 50.1% | 3.07% | 0.01% | 5.18% |
+| alpha satellite | 1,019 | 6,791 | 47.1% | 4.36% | 6.77% | 8.87% |
+| HSat2 and HSat3 | 51,637 | 77,836 | 44.7% | 10.80% | 16.39% | 14.60% |
+| A | 145,737 | 997,128 | 42.1% | 2.57% | 0.00% | 1.16% |
+| AGAT | 22,357 | 158,394 | 36.4% | 0.04% | 0.05% | 5.94% |
+| AluY, whole | 4,971 | 37,776 | 36.1% | 1.28% | 0.04% | 5.49% |
+| GC-rich, 22 bases | 827 | 5,331 | 35.8% | 0.97% | 0.61% | 16.84% |
+| AG | 68,272 | 438,709 | 34.5% | 1.83% | 0.01% | 5.98% |
+| Alu, whole | 21,564 | 165,176 | 32.0% | 0.73% | 0.01% | 6.91% |
 | … |  |  |  |  |  |  |
-| AAACCCCATCTCTACT and its like | 1,331 | 10,181 | 7.4% | 0.00% | 0.00% | 1.06% |
-| zinc fingers | 657 | 5,199 | 7.2% | 0.00% | 0.00% | 13.45% |
-| LTR12, 103 bases | 864 | 6,724 | 6.8% | 0.00% | 0.00% | 2.09% |
-| LTR12 | 6,782 | 53,162 | 6.1% | 0.00% | 0.04% | 7.14% |
-| inside Alu | 7,975 | 62,024 | 3.5% | 0.00% | 0.00% | 0.85% |
-| MER11 | 766 | 6,043 | 2.9% | 0.00% | 0.00% | 0.13% |
-| LTR7 | 547 | 4,322 | 1.8% | 0.00% | 0.00% | 0.00% |
-| inside L1 | 863 | 6,762 | 1.2% | 0.00% | 0.00% | 0.12% |
+| AAACCCCATCTCTACT and its like | 1,401 | 10,478 | 7.5% | 0.14% | 0.00% | 1.08% |
+| zinc fingers | 691 | 5,323 | 7.0% | 0.00% | 0.00% | 14.18% |
+| LTR12, 103 bases | 931 | 7,010 | 6.7% | 0.00% | 0.00% | 2.49% |
+| LTR12 | 7,358 | 55,460 | 6.1% | 0.01% | 0.04% | 7.07% |
+| inside Alu | 8,418 | 63,980 | 3.4% | 0.00% | 0.00% | 0.83% |
+| MER11 | 845 | 6,399 | 2.9% | 0.00% | 0.00% | 0.12% |
+| LTR7 | 605 | 4,574 | 1.7% | 0.00% | 0.00% | 0.17% |
+| inside L1 | 979 | 7,259 | 1.3% | 0.00% | 0.00% | 0.10% |
 
 In bases the haplotypes differ most in the satellites. Bases in arrays on chromosomes 1 to 22, each base once, for the families with most bases in T2T-CHM13: T2T-CHM13, the least and the most among the haplotypes of people, and each control. A record of an assembly counts as the chromosome most of its arrays were carried to, or, with too few arrays to say, the chromosome its sequence was laid on when it was turned to T2T-CHM13's strand.
 
-| family | T2T-CHM13 | least | most | CHM13 by Verkko | CHM13 cut | CHM13 cut, turned |
+| family | T2T-CHM13 | least | most | CHM13 assembled again | CHM13 cut in pieces | CHM13 cut and half turned |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | alpha satellite | 75.7 Mb | 75.2 Mb | 86.9 Mb | 76.0 Mb | 75.5 Mb | 75.4 Mb |
 | HSat2 and HSat3 | 73.7 Mb | 39.4 Mb | 57.7 Mb | 75.7 Mb | 73.8 Mb | 74.5 Mb |
@@ -177,12 +178,12 @@ In bases the haplotypes differ most in the satellites. Bases in arrays on chromo
 | beta satellite | 5.70 Mb | 3.89 Mb | 6.62 Mb | 5.73 Mb | 5.70 Mb | 5.70 Mb |
 | AG | 5.55 Mb | 3.89 Mb | 5.81 Mb | 5.56 Mb | 5.55 Mb | 5.55 Mb |
 | AC | 5.54 Mb | 5.49 Mb | 5.56 Mb | 5.54 Mb | 5.53 Mb | 5.55 Mb |
-| poly-A | 4.92 Mb | 4.82 Mb | 4.91 Mb | 4.93 Mb | 4.92 Mb | 4.92 Mb |
+| A | 4.92 Mb | 4.82 Mb | 4.91 Mb | 4.93 Mb | 4.92 Mb | 4.92 Mb |
 | AAAT | 4.89 Mb | 4.80 Mb | 4.94 Mb | 4.90 Mb | 4.89 Mb | 4.91 Mb |
 | Alu, left half | 4.58 Mb | 4.58 Mb | 4.61 Mb | 4.59 Mb | 4.58 Mb | 4.59 Mb |
 | AGGG | 4.10 Mb | 3.88 Mb | 4.25 Mb | 4.13 Mb | 4.10 Mb | 4.12 Mb |
 | Alu, right half | 3.86 Mb | 3.85 Mb | 3.90 Mb | 3.86 Mb | 3.86 Mb | 3.88 Mb |
-| alpha satellite, second | 3.78 Mb | 3.60 Mb | 3.80 Mb | 3.78 Mb | 3.78 Mb | 3.78 Mb |
+| alpha satellite, family 2 | 3.78 Mb | 3.60 Mb | 3.80 Mb | 3.78 Mb | 3.78 Mb | 3.78 Mb |
 | AT | 3.59 Mb | 3.55 Mb | 3.58 Mb | 3.59 Mb | 3.59 Mb | 3.61 Mb |
 | AAGG | 3.41 Mb | 3.33 Mb | 3.46 Mb | 3.42 Mb | 3.41 Mb | 3.41 Mb |
 | AluY, whole | 3.09 Mb | 3.03 Mb | 3.05 Mb | 3.08 Mb | 3.09 Mb | 3.05 Mb |
@@ -214,9 +215,9 @@ Haplotype by haplotype, the arrays whose unit the map does not have, and whether
 | I002C pat | 51,658 | 54,237 | 37,969 | 16,268 | 3,187 | 2.34 Mb |
 | PAN027 mat | 59,779 | 60,883 | 45,326 | 15,557 | 3,799 | 1.87 Mb |
 | PAN027 pat | 56,258 | 57,244 | 42,569 | 14,675 | 3,609 | 1.38 Mb |
-| CHM13 by Verkko (control) | 1,447 | 1,895 | 617 | 1,278 | 59 | 0.08 Mb |
-| CHM13 cut (control) | 911 | 1,018 | 331 | 687 | 35 | 1.82 Mb |
-| CHM13 cut, turned (control) | 42,101 | 44,830 | 36,939 | 7,891 | 1,692 | 1.39 Mb |
+| CHM13 assembled again (control) | 1,447 | 1,895 | 617 | 1,278 | 59 | 0.08 Mb |
+| CHM13 cut in pieces (control) | 911 | 1,018 | 331 | 687 | 35 | 1.82 Mb |
+| CHM13 cut and half turned (control) | 42,101 | 44,830 | 36,939 | 7,891 | 1,692 | 1.39 Mb |
 
 What a placement is worth, as on the page of T2T-CHM13: placed units were read backwards, which keeps what a unit is made of and destroys what it is, and placed again. Read backwards, 297 of 400 units of 1 to 12 bases; 291 of 400 units of 13 to 19 bases; 286 of 400 units of 20 to 39 bases; 244 of 400 units of 40 to 99 bases; 37 of 400 units of 100 and over bases land in the very family the unit was placed in. For short units a family says what the unit is made of and no more.
 
@@ -224,7 +225,7 @@ What a placement is worth, as on the page of T2T-CHM13: placed units were read b
 
 Between two ties, some arrays of a genome have no array of T2T-CHM13 at their place. That says what `tandem.py` reported, not yet what the sequence holds: a repeat can be in T2T-CHM13 too and be reported there as part of another array, or a few copies short of what the program reports. So the sequence of T2T-CHM13 was read at each such place with no detector: the longest stretch of exact copies of the array's unit, one after another, in any rotation and on either strand, within 500 bases of the place, set beside the longest such stretch in the array itself. Arrays with a unit over 100 bases, or over 5,000 bases long, cannot be read this way.
 
-| haplotype | arrays with no partner, between ties | bases in them | read | T2T-CHM13 has the repeat there, about as long | there, shorter | hardly there | bases in those |
+| haplotype | arrays with no partner, between ties | bases in them | read | exact copies in T2T-CHM13 there: about as long | a quarter to three quarters as long | under a quarter as long | bases in those |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | HG002 mat | 61,156 | 42.4 Mb | 38,165 | 22,603 (59.2%) | 9,809 (25.7%) | 5,753 (15.1%) | 0.54 Mb |
 | HG002 pat | 59,758 | 43.6 Mb | 36,860 | 22,332 (60.6%) | 9,232 (25.0%) | 5,296 (14.4%) | 0.60 Mb |
@@ -234,19 +235,19 @@ Between two ties, some arrays of a genome have no array of T2T-CHM13 at their pl
 | I002C pat | 76,471 | 63.7 Mb | 38,542 | 22,035 (57.2%) | 9,804 (25.4%) | 6,703 (17.4%) | 0.90 Mb |
 | PAN027 mat | 78,666 | 42.6 Mb | 49,560 | 28,475 (57.5%) | 12,491 (25.2%) | 8,594 (17.3%) | 0.91 Mb |
 | PAN027 pat | 64,320 | 52.2 Mb | 41,194 | 23,065 (56.0%) | 11,608 (28.2%) | 6,521 (15.8%) | 0.57 Mb |
-| CHM13 by Verkko (control) | 10,782 | 18.9 Mb | 5,250 | 4,625 (88.1%) | 167 (3.2%) | 458 (8.7%) | 0.03 Mb |
-| CHM13 cut (control) | 13,212 | 25.4 Mb | 6,848 | 6,000 (87.6%) | 265 (3.9%) | 583 (8.5%) | 0.05 Mb |
-| CHM13 cut, turned (control) | 20,258 | 27.5 Mb | 7,012 | 6,186 (88.2%) | 251 (3.6%) | 575 (8.2%) | 0.05 Mb |
+| CHM13 assembled again (control) | 10,782 | 18.9 Mb | 5,250 | 4,625 (88.1%) | 167 (3.2%) | 458 (8.7%) | 0.03 Mb |
+| CHM13 cut in pieces (control) | 13,212 | 25.4 Mb | 6,848 | 6,000 (87.6%) | 265 (3.9%) | 583 (8.5%) | 0.05 Mb |
+| CHM13 cut and half turned (control) | 20,258 | 27.5 Mb | 7,012 | 6,186 (88.2%) | 251 (3.6%) | 575 (8.2%) | 0.05 Mb |
 
-What the reading is worth: for 15,607 paired arrays with the same unit, drawn from the same haplotypes of people, it finds the repeat at the place, about as long, in 96.6%; a million bases further on, where nothing says the repeat should be, in 3.3%. "About as long" is three quarters or more of the array's own stretch, "hardly there" under a quarter.
+What the reading is worth: for 15,607 paired arrays with the same unit, drawn from the same haplotypes of people, it finds the repeat at the place, about as long, in 96.6%; a million bases further on, where nothing says the repeat should be, in 3.3%. "About as long" is three quarters or more of the array's own stretch of exact copies.
 
-The other way round, for a sample: of 12,857 arrays of T2T-CHM13 with no array at their place in a haplotype, the haplotype's own sequence holds the repeat about as long in 59.6%, shorter in 26.8% and hardly in 13.6% (a million bases on: about as long in 13.5%). The place in the haplotype is worked out from the paired array before it, so it is less sure than the place of a haplotype's array in T2T-CHM13.
+The other way round, for a sample: of 12,857 arrays of T2T-CHM13 with no array at their place in a haplotype, the haplotype's own sequence holds the repeat about as long in 59.6%, a quarter to three quarters as long in 26.8% and under a quarter in 13.6% (a million bases on: about as long in 13.5%). The place in the haplotype is worked out from the paired array before it, so it is less sure than the place of a haplotype's array in T2T-CHM13.
 
-So an array with no partner is mostly not a repeat that T2T-CHM13 lacks: in 57.1% of those read, T2T-CHM13's sequence holds the repeat about as long, and the two readings cut the place into arrays differently or one reports it and the other does not. In 16.7%, 6,583 arrays a haplotype, T2T-CHM13 hardly has the repeat: by length of the array, under 50 bases, 29,746; 50 to 199, 18,799; 200 to 999, 3,404; 1,000 to 9,999, 717 (all haplotypes together). The third colour of the page shows these. A control is the same sequence as T2T-CHM13, so every "hardly there" in it is an array carried to the wrong place: 458 in CHM13 by Verkko, 583 in CHM13 cut and 575 in CHM13 cut, turned.
+So an array with no partner is mostly not a repeat that T2T-CHM13 lacks: in 57.1% of those read, T2T-CHM13's sequence holds the repeat about as long, and the two readings cut the place into arrays differently or one reports it and the other does not. In 16.7%, 6,583 arrays a haplotype, T2T-CHM13 has under a quarter as many exact copies in a row: by length of the array, under 50 bases, 29,746; 50 to 199, 18,799; 200 to 999, 3,404; 1,000 to 9,999, 717 (all haplotypes together). The third colour of the page shows these. What this reading counts is exact copies, so such an array can be a repeat that T2T-CHM13 lacks, one that is shorter there, or one as long whose copies are less alike there; it does not tell these apart. A control is the same sequence as T2T-CHM13, so every such array in it is an array carried to the wrong place: 458 in CHM13 assembled again, 583 in CHM13 cut in pieces and 575 in CHM13 cut and half turned.
 
 ### Stretches that run the other way
 
-Where a run of ties keeps T2T-CHM13's order backwards, that stretch of the genome is turned round against T2T-CHM13: an inversion, found here from the order of the arrays alone. Every record was turned to T2T-CHM13's strand as a whole before it was read, so inside such a stretch `tandem.py` read the other strand, which it does not read alike. Over all haplotypes, 42.2% of the 15,716 pairs in such stretches differ in length, against 28.9% of the pairs elsewhere: part of that excess is the reading's own. The page leaves those arrays out of its list of arrays unless asked, and marks them where it shows one.
+Where a run of ties keeps T2T-CHM13's order backwards, that stretch of the genome is turned round against T2T-CHM13: an inversion, found here from the order of the arrays alone. Every record was turned to T2T-CHM13's strand as a whole before it was read, so inside such a stretch `tandem.py` read the other strand, which it does not read alike. Over all haplotypes, 42.2% of the 15,716 pairs in such stretches differ in length, against 28.9% of the pairs elsewhere: part of that excess is the detector's doing. The page leaves those arrays out of its list of arrays unless asked, and marks them where it shows one.
 
 | haplotype | stretches turned round | pairs in them | of those, differ in length | elsewhere | the longest |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -261,17 +262,19 @@ Where a run of ties keeps T2T-CHM13's order backwards, that stretch of the genom
 
 ### How far the pairing holds
 
-`loci.py` pairs arrays from their order and their units alone, with no coordinates. On CHM13 cut the right answer is known from the coordinates: of its 853,364 pairs, 849,006 (99.49%) stand on the same bases (99.64% of the pairs with the same unit, 27.8% of those with a unit alike). Of the 878,279 arrays of the pieces that have an array with their unit on their bases in the whole chromosomes, 848,389 (96.6%) were paired with it, 1,997 with another array and 27,893 with none, most of them in the long satellites that are not paired one by one. 869,180 of the 893,972 arrays given a place in T2T-CHM13's coordinates lie within 1,000 bases of their true place.
+`loci.py` pairs arrays from their order and their units alone, with no coordinates. For a control cut from T2T-CHM13 the right answer is known from the coordinates.
 
-`loci.py` pairs arrays from their order and their units alone, with no coordinates. On CHM13 cut, turned the right answer is known from the coordinates: of its 844,060 pairs, 838,351 (99.32%) stand on the same bases (99.56% of the pairs with the same unit, 95.2% of those with a unit alike). Of the 819,650 arrays of the pieces that have an array with their unit on their bases in the whole chromosomes, 789,358 (96.3%) were paired with it, 2,792 with another array and 27,500 with none, most of them in the long satellites that are not paired one by one. 864,912 of the 885,293 arrays given a place in T2T-CHM13's coordinates lie within 1,000 bases of their true place.
+**CHM13 cut in pieces**: of its 853,364 pairs, 849,006 (99.49%) stand on the same bases (99.64% of the pairs with the same unit, 27.8% of those with a unit alike). Of the 878,279 arrays of the pieces that have an array with their unit on their bases in the whole chromosomes, 848,389 (96.6%) were paired with it, 1,997 with another array and 27,893 with none, most of them in the long satellites that are not paired one by one. 869,180 of the 893,972 arrays given a place in T2T-CHM13's coordinates lie within 1,000 bases of their true place.
+
+**CHM13 cut and half turned**: of its 844,060 pairs, 838,351 (99.32%) stand on the same bases (99.56% of the pairs with the same unit, 95.2% of those with a unit alike). Of the 819,650 arrays of the pieces that have an array with their unit on their bases in the whole chromosomes, 789,358 (96.3%) were paired with it, 2,792 with another array and 27,500 with none, most of them in the long satellites that are not paired one by one. 864,912 of the 885,293 arrays given a place in T2T-CHM13's coordinates lie within 1,000 bases of their true place.
 
 | haplotype | units that one array of each genome has | ties kept | runs of ties | runs on the other strand | short runs out of the main order | stretches too large to pair one by one |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| CHM13 cut | 319,963 | 319,923 | 1,011 | 0 | 0 | 19 (24,601 arrays) |
-| CHM13 cut, turned | 278,973 | 277,348 | 1,016 | 513 | 8 | 15 (20,612 arrays) |
+| CHM13 cut in pieces | 319,963 | 319,923 | 1,011 | 0 | 0 | 19 (24,601 arrays) |
+| CHM13 cut and half turned | 278,973 | 277,348 | 1,016 | 513 | 8 | 15 (20,612 arrays) |
 | I002C mat | 264,752 | 264,195 | 40 | 11 | 13 | 16 (38,117 arrays) |
 | HG002 mat | 266,497 | 266,042 | 46 | 16 | 20 | 11 (11,781 arrays) |
-| CHM13 by Verkko | 313,473 | 313,442 | 33 | 0 | 0 | 9 (9,718 arrays) |
+| CHM13 assembled again | 313,473 | 313,442 | 33 | 0 | 0 | 9 (9,718 arrays) |
 | HG002 pat | 260,269 | 259,826 | 41 | 12 | 14 | 11 (13,793 arrays) |
 | I002C pat | 254,707 | 254,008 | 51 | 17 | 22 | 11 (24,268 arrays) |
 | PAN027 pat | 257,698 | 257,166 | 49 | 16 | 22 | 14 (12,023 arrays) |
@@ -289,9 +292,9 @@ A check that shares nothing with the pairing: for a sample of pairs the 2,000 ba
 | HG002 mat | the same unit | 2,825 | 109 | 2,713 of 2,716 (99.9%) |
 | HG002 mat | a unit alike | 151 | 15 | 135 of 136 (99.3%) |
 | HG002 mat | the same place, read another way | 23 | 1 | 22 of 22 (100.0%) |
-| CHM13 by Verkko | the same unit | 2,993 | 181 | 2,812 of 2,812 (100.0%) |
-| CHM13 by Verkko | a unit alike | 7 | 5 | 1 of 2 (50.0%) |
-| CHM13 by Verkko | the same place, read another way | 0 | 0 | 0 of 0 (none) |
+| CHM13 assembled again | the same unit | 2,993 | 181 | 2,812 of 2,812 (100.0%) |
+| CHM13 assembled again | a unit alike | 7 | 5 | 1 of 2 (50.0%) |
+| CHM13 assembled again | the same place, read another way | 0 | 0 | 0 of 0 (none) |
 | HG002 pat | the same unit | 2,773 | 236 | 2,525 of 2,537 (99.5%) |
 | HG002 pat | a unit alike | 195 | 25 | 165 of 170 (97.1%) |
 | HG002 pat | the same place, read another way | 32 | 3 | 29 of 29 (100.0%) |
@@ -310,6 +313,10 @@ A check that shares nothing with the pairing: for a sample of pairs the 2,000 ba
 | PAN027 mat | the same unit | 2,731 | 96 | 2,612 of 2,635 (99.1%) |
 | PAN027 mat | a unit alike | 231 | 20 | 203 of 211 (96.2%) |
 | PAN027 mat | the same place, read another way | 38 | 4 | 33 of 34 (97.1%) |
+
+### A length that does not rest on the detector
+
+For the 1,169 arrays whose alleles are spelled, the 40 bases before T2T-CHM13's array and the 40 after it were looked for around the partner array in each genome, within 1,000 bases of its ends; a flank counts if it is there exactly once. Both were found for 11,606 of 12,414 alleles (93.5%), and for 10,327 of those (89.0%) the bases between them are as many as the array has, to within one unit. Where the two numbers differ, the detector set the bounds of the array elsewhere in that genome; the page shows both.
 
 ### The placing, tested on T2T-CHM13 alone
 
@@ -343,7 +350,7 @@ The search is `place.py`'s own, run on several threads: for 500 of 500 units it 
 - **A handful of genomes.** 8 haplotypes of 4 people (African American, Ashkenazi Jewish, Han Chinese and Indian, in Singapore) say what can differ, not how often it does in any population. No finished genome of a person from the Americas or from Oceania was to be had, and none of continental African ancestry: the African American genome here is of mixed ancestry.
 - **T2T-CHM13 is the stage.** A repeat that T2T-CHM13 lacks altogether has no mark of its own: its arrays stand beside the most alike unit, or are counted as having no relative. Nothing is laid out again, so nothing here can show a family that only other genomes have.
 - **Length, not sequence.** Two arrays of the same length count as the same. The spelled alleles show what is inside an array, for the arrays chosen for spelling only.
-- **The long satellites are compared as a whole.** Where a stretch holds too many arrays of one kind, arrays are not paired one by one; the bases in arrays are still counted, family by family and stretch by stretch.
+- **The long satellites are compared as a whole.** Two genomes are not cut into arrays alike inside a satellite of megabases, and where a stretch holds too many arrays of one kind they are not paired one by one. So on the chromosomes a genome is compared over the whole of such a satellite: megabases in a row that arrays of 30,000 bases or more fill for the most part. How much a genome has there is right; where within the satellite it lies is not known. A genome some of whose arrays could be put nowhere, as the controls here, is not compared in a satellite at all.
 - **An assembly is a reading too.** Ribosomal DNA is left as gaps in some of these assemblies and written out from a model in others, so its families differ for that reason alone. What the controls differ by is the least that any difference must exceed.
 - **Places are T2T-CHM13's.** An array of another genome is drawn where its partner lies, or where its paired neighbours put it. A stretch that is turned round or moved in one genome is paired only if it holds five ties or more.
 - **Every limit of the map of T2T-CHM13 holds here too:** units over 2,000 bases are not found, old satellite whose copies have drifted apart is missed, and a family of short units is one cut through a continuum.

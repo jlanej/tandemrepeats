@@ -105,7 +105,7 @@ write.table(recount, file.path(folder, "genomes_recount.tsv"), sep = "\t", quote
 # ---- colours: the page's own, light look
 less <- c("#efefef", "#b6d5f8", "#6aabf1", "#257de0", "#0f4a96")
 more <- c("#efefef", "#f6c3be", "#ea8780", "#d04947", "#892223")
-seqr <- c("#e4effc", "#9dc8f7", "#519ced", "#2370cd", "#0e3d7e")
+seqr <- c("#f2eaf9", "#d4b6eb", "#b37ed9", "#8e51b7", "#53286e")          # a share has no direction: purple, as on the page
 stage <- c("#f1f1f1", "#b9b9b9", "#666666")
 same <- "#d9d9d9"
 ink <- "#191919"
@@ -188,7 +188,8 @@ for (k in shown_order) {
   }
   s <- per[[g]]$cell
   base <- per[[g]]$beside
-  shown <- pmax(base, s) > 0
+  # as on the page: where nearly all T2T-CHM13 has is on a chromosome this genome has none of, the rest is not set beside it
+  shown <- pmax(base, s) > 0 & (cell_t - base) <= 0.9 * cell_t
   v <- log2((around(s) + 1) / (around(base) + 1))
   colour <- rep(NA_character_, ncell); colour[shown] <- two_sided(v[shown])
   alpha <- strength(pmax(base, s))
@@ -234,15 +235,16 @@ nf <- length(keep); ng <- length(people)
 at <- seq_len(ng) + ifelse(is_person, 0, 0.5)          # where each column stands: the controls half a column further on
 top_px <- 520
 high <- top_px + 40 * nf + 40
-agg_png(file.path(folder, "genomes_families.png"), width = 1250 + 78 * ng, height = high, res = 200, background = "white")
-par(mai = c(0.2, 2.75, top_px / 200, 0.7), family = "sans", xpd = NA)
+agg_png(file.path(folder, "genomes_families.png"), width = 1250 + 78 * ng + 150, height = high, res = 200, background = "white")
+par(mai = c(0.2, 2.75, top_px / 200, 1.45), family = "sans", xpd = NA)
 plot.new(); plot.window(c(0, max(at)), c(nf, 0), xaxs = "i", yaxs = "i")
 for (j in seq_len(ng)) {
   has <- !is.na(share[, j])
   rect(at[j] - 1 + 0.06, (seq_len(nf) - 1 + 0.08)[has], at[j] - 0.06, (seq_len(nf) - 0.08)[has], col = c_seq(share[has, j]), border = NA)
 }
 text(-0.15, seq_len(nf) - 0.5, names_f, adj = 1, cex = 0.7, col = ink)
-text(at - 0.6, -0.3, paste0(label[people], ifelse(is_person, "", " (control)")), srt = 50, adj = 0, cex = 0.7, col = ink)
+# a control is T2T-CHM13 again: its column says "control" and what was done to it
+text(at - 0.6, -0.3, ifelse(is_person, label[people], paste0("control: ", sub("^CHM13,? ", "", label[people]))), srt = 50, adj = 0, cex = 0.7, col = ink)
 text(max(at) + 0.15, seq_len(nf) - 0.5, sprintf("%.0f%%", 100 * together), adj = 0, cex = 0.64, col = ink2)
 ux <- function(v) grconvertX(v, "ndc", "user")
 uy <- function(v) grconvertY(v, "ndc", "user")

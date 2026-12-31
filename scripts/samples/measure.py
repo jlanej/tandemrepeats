@@ -54,11 +54,13 @@ def measure(genomes, kept, t, units, names, labels, chroms, fam_bp, fam_bp_auto)
             'no_array_in_at_least_one': int(((nothing > 0) & auto).sum()), 'no_array_in_any': int(((nothing == len(people)) & auto).sum()),
             'bases_of_those_in_every_genome': int(t['bp'][every].sum()), 'bases_on_chromosomes_1_to_22': int(t['bp'][auto].sum())}
 
-    # ---- how often a pair differs in length, by unit length, for people and for each control
+    # ---- how often a pair differs in length, by unit length, for people and for each control.
+    # Pairs are counted on every chromosome a genome has; only what must hold in every haplotype (above) and the bases of a
+    # family that are set side by side between haplotypes (fam_bp_auto) are counted on chromosomes 1 to 22, which all of them have.
     cls = length_class(t['period'])
     rows = []
     for c, (lo, hi) in enumerate(CLASSES):
-        mine = (cls == c) & auto
+        mine = cls == c
         row = {'unit_length': [lo, hi], 'arrays_of_t2t': int(mine.sum()), 'people': {'pairs': 0, 'differ': 0, 'no_array': 0}, 'controls': {}}
         for g in people + controls:
             k, d = kept[g]['kind'][mine], kept[g]['delta'][mine]
@@ -77,7 +79,7 @@ def measure(genomes, kept, t, units, names, labels, chroms, fam_bp, fam_bp_auto)
     for kind, what in ((2, 'the same unit'), (3, 'a unit alike'), (4, 'the same place, read another way')):
         row = {'kind': what, 'people': {'pairs': 0, 'differ': 0}, 'controls': {}}
         for g in people + controls:
-            mine = (kept[g]['kind'] == kind) & auto
+            mine = kept[g]['kind'] == kind
             pairs, dif = int(mine.sum()), int((mine & (kept[g]['delta'] != 0)).sum())
             if g in people:
                 row['people']['pairs'] += pairs
@@ -90,12 +92,12 @@ def measure(genomes, kept, t, units, names, labels, chroms, fam_bp, fam_bp_auto)
     # ---- family by family
     fam = t['family']
     n_fam = len(names)
-    t_arrays = np.bincount(fam[auto], minlength=n_fam)
+    t_arrays = np.bincount(fam, minlength=n_fam)
     fams = []
     for f in range(1, n_fam):
         if t_arrays[f] < LEAST_ARRAYS and fam_bp[0][f] < LEAST_BASES:
             continue
-        mine = (fam == f) & auto
+        mine = fam == f
         row = {'id': f, 'name': names[f], 'label': labels[f] or names[f], 'arrays_of_t2t': int(mine.sum()), 'bases_t2t': int(fam_bp[0][f]),
                'bases_people': [int(fam_bp[g][f]) for g in people], 'bases_controls': [int(fam_bp[g][f]) for g in controls],
                'bases_t2t_1_to_22': int(fam_bp_auto[0][f]), 'bases_people_1_to_22': [int(fam_bp_auto[g][f]) for g in people],

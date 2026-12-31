@@ -35,6 +35,12 @@ Which arrays:
 An array is left out if it is over --longest bases in any genome: such an
 array is a satellite, and its length is what the page shows.
 
+For every array spelled, the 40 bases before T2T-CHM13's array and the 40
+after it are also looked for around its partner in each genome, within 1,000
+bases of the partner's ends. Where both are there, the bases between them are
+the allele as the sequence has it, whatever bounds the detector gave the
+array: a second measure of its length that does not rest on the detector.
+
 Writes SITE/genomes/alleles/N.json and OUT/alleles.json, which build.py puts
 into the page's data. Needs numpy and samtools.
 """
@@ -60,6 +66,23 @@ from build import natural, read_genomes  # noqa: E402
 
 COMPLEMENT = str.maketrans('ACGTN', 'TGCAN')
 PER_FILE = 60
+FLANK = 40                # bases of T2T-CHM13 on either side of an array that are looked for beside its partner in each genome
+REACH = 1000              # how far beyond the partner's ends they are looked for
+
+
+def once_in(text, flank):
+    """Where the flank starts in text if it is there exactly once: the whole flank, or else one of its halves. None if not."""
+    half = len(flank) // 2
+    for piece, shift in ((flank, 0), (flank[:half], 0), (flank[half:], half)):
+        at = text.find(piece)
+        if at >= 0 and text.find(piece, at + 1) < 0:
+            return at - shift
+    return None
+
+
+def sizes(fasta):
+    with open(fasta + '.fai') as handle:
+        return {f[0]: int(f[1]) for f in (line.split('\t') for line in handle)}
 
 
 def cut(fasta, regions):
@@ -216,6 +239,15 @@ def main():
     for i, s in zip(rows, got):
         texts[i][0] = s
         places[i][0] = f'{t_records[t["rec"][i]]}:{int(t["start"][i]):,}-{int(t["end"][i]):,}'
+    # the bases beside each array in T2T-CHM13, to look for beside its partners
+    t_size = sizes(fasta[stage])
+    edged = [i for i in rows if int(t['start'][i]) > FLANK and int(t['end'][i]) + FLANK <= t_size[t_records[t['rec'][i]]]]
+    before = dict(zip(edged, cut(fasta[stage], [(t_records[t['rec'][i]], int(t['start'][i]) - FLANK, int(t['start'][i]) - 1) for i in edged])))
+    after = dict(zip(edged, cut(fasta[stage], [(t_records[t['rec'][i]], int(t['end'][i]) + 1, int(t['end'][i]) + FLANK) for i in edged])))
+    between = {i: [None] * len(genomes) for i in rows}           # bases between those flanks in each genome, where both are found
+    for i in edged:
+        between[i][0] = int(t['bp'][i])
+    flanks = {'bases_either_side': FLANK, 'looked_for_within': REACH, 'alleles': 0, 'both_found': 0, 'as_long_as_the_array_to_within_a_unit': 0}
     for k, (g, a, z, records) in enumerate(others, 1):
         # a record named by an accession says nothing to a reader: the chromosome orient.py laid it on is put before it
         chromosome = {}
@@ -239,6 +271,17 @@ def main():
             texts[i][k] = s if turn > 0 else s.translate(COMPLEMENT)[::-1]
             notes[i][k] = {2: '', 3: 'a unit alike', 4: 'read another way'}[kind]
             places[i][k] = f'{chromosome.get(record, "")}{record}:{begins:,}-{ends:,}' + ('' if turn > 0 else ', turned round')
+        g_size = sizes(fasta[g['name']])
+        near = [(i, turn, record, max(1, begins - REACH), min(g_size[record], ends + REACH)) for (i, turn, _), (record, begins, ends) in zip(owner, want) if i in before]
+        for (i, turn, _, _, _), s in zip(near, cut(fasta[g['name']], [(record, first, last) for _, _, record, first, last in near])):
+            if turn < 0:
+                s = s.translate(COMPLEMENT)[::-1]
+            left, right = once_in(s, before[i]), once_in(s, after[i])
+            flanks['alleles'] += 1
+            if left is not None and right is not None and right >= left + FLANK:
+                between[i][k] = right - left - FLANK
+                flanks['both_found'] += 1
+                flanks['as_long_as_the_array_to_within_a_unit'] += abs(between[i][k] - len(texts[i][k])) < int(t['period'][i])
         say(f'{g["name"]}: {len(want):,} alleles cut')
 
     # ---- spelled together
@@ -264,6 +307,8 @@ def main():
         alleles = []
         for k, g in enumerate(genomes):
             entry = {'label': g['label'], 'bp': len(texts[i][k]) if texts[i][k] else 0, 'note': notes[i][k], 'at': places[i][k]}
+            if between[i][k] is not None:
+                entry['between'] = between[i][k]
             if k in asked and spelled[asked.index(k)] is not None:
                 s = spelled[asked.index(k)]
                 entry.update(units=[letters[u] for u in s['units']], head=len(s['head']) + s['start'], tail=len(s['tail']) + len(texts[i][k]) - s['end'])
@@ -281,7 +326,7 @@ def main():
         written += 1
     summary = {'arrays': len(index), 'in_named_genes': named, 'with_most_lengths_of_all': first, 'with_most_lengths_in_their_family': by_family,
                'drawn_at_random': len(rows) - named - first - by_family,
-               'left_out_as_too_large_to_lay_out': skipped, 'per_family': args.per_family, 'longest': args.longest, 'files': written,
+               'left_out_as_too_large_to_lay_out': skipped, 'per_family': args.per_family, 'longest': args.longest, 'files': written, 'flanks': flanks,
                'named': {str(int(page_row[i])): why for i, why in chosen.items() if why and int(page_row[i]) in index}, 'index': index}
     with open(os.path.join(args.out, 'alleles.json'), 'w') as handle:
         json.dump(summary, handle, separators=(',', ':'))

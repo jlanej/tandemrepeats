@@ -48,16 +48,14 @@ def lede(meta):
     people = [g for g in meta['genomes'] if g['role'] == 'genome']
     persons = sorted({g['person'] for g in people})
     controls = [g for g in meta['genomes'] if g['role'] == 'control']
-    who = (f'T2T-CHM13 and {n(len(people))} more haplotype{"" if len(people) == 1 else "s"} of {n(len(persons))} {"person" if len(persons) == 1 else "people"}'
-           if people else 'T2T-CHM13, and so far only its controls,')
-    text = (f'{who} on one map: the map of the tandem repeats of T2T-CHM13, which is not laid out again. '
-            'Every array of every genome is put on the mark of its unit, or beside the most alike unit if the map lacks it, '
-            'and is paired with the array at the same place in T2T-CHM13. '
-            'Grey is what a genome shares with T2T-CHM13 and colour is where it differs')
+    who = (f'{n(len(people))} haplotype{"" if len(people) == 1 else "s"} of {n(len(persons))} {"person" if len(persons) == 1 else "people"}'
+           if people else 'so far only its own controls')
+    text = (f'The tandem repeats of {who}, set beside those of T2T-CHM13 on its map, where repeat units that read alike lie together. '
+            'An array is one run of copies of a unit; each array of each genome is paired with the array of T2T-CHM13 between the same neighbouring repeats, '
+            'and a sample of pairs was tested against the sequence around them. '
+            'Grey: as much as in T2T-CHM13; blue: less or shorter; red: more or longer.')
     if controls:
-        text += f'; {n(len(controls))} control{"" if len(controls) == 1 else "s"}, the same genome read or assembled a second time, show how much of that is not biology.'
-    else:
-        text += '.'
+        text += f' {n(len(controls))} control{"" if len(controls) == 1 else "s"}, T2T-CHM13 itself read or assembled again, show what is not biology.'
     return text
 
 
@@ -84,7 +82,7 @@ def in_short(meta):
     items = [
         f'**Shared.** Of the {n(a)} arrays of T2T-CHM13 on chromosomes 1 to 22, {pc(s["an_array_at_the_place_in_every_genome"], a)} have an array at the same place in all '
         f'{n(p)} other haplotype{"" if p == 1 else "s"}, and {pc(s["the_same_length_in_every_genome"], a)} have one of the same length to the base in all of them.',
-        f'**Differing.** Of all pairs of an array of T2T-CHM13 and the array at its place in a haplotype, {pc(differ, pairs)} differ in length'
+        f'**Differing.** Of the {n(pairs)} pairs of an array of T2T-CHM13 and the array at its place in a haplotype, on every chromosome the haplotype has, {pc(differ, pairs)} differ in length'
         + (f' ({a_list(beside)}, which are the same genome as T2T-CHM13)' if beside else '')
         + (f'; with units of 1 to 6 bases it is {pc(short["people"]["differ"], short["people"]["pairs"])}.' if short and short['people']['pairs'] else '.'),
     ]
@@ -108,8 +106,10 @@ def in_short(meta):
     if read:
         lone = sum(g['no_partner']['between_ties'] for g in read) / len(read)
         looked, hardly = sum(g['no_partner']['looked_at'] for g in read), sum(g['no_partner']['hardly_there'] for g in read)
-        items.append(f'**Repeats T2T-CHM13 lacks.** About {n(lone)} arrays of a haplotype have no array of T2T-CHM13 at their place, but the sequence of T2T-CHM13, read with no '
-                     f'detector, holds the repeat in {pc(looked - hardly, looked)} of those that could be read; in {pc(hardly, looked)}, {n(hardly / len(read))} arrays a haplotype, it hardly does.')
+        about = sum(g['no_partner']['there_about_as_long'] for g in read)
+        items.append(f'**Arrays with no partner.** About {n(lone)} arrays of a haplotype have no array of T2T-CHM13 at their place. Read with no detector, T2T-CHM13\'s own sequence there '
+                     f'holds exact copies of the unit, one after another, about as long as the array\'s own in {pc(about, looked)} of those that could be read, and under a quarter as long in '
+                     f'{pc(hardly, looked)}, {n(hardly / len(read))} arrays a haplotype: there the repeat is shorter in T2T-CHM13, or its copies are less alike, or it is not there.')
     return [('ul', items)]
 
 
@@ -251,13 +251,15 @@ def differs_section(meta):
         row = [CLASS_NAMES[tuple(r['unit_length'])], n(r['people']['pairs']), pc(r['people']['differ'], r['people']['pairs'])]
         row += [pc(r['controls'][c]['differ'], r['controls'][c]['pairs'], 2) for c in controls]
         rows.append(row)
-    out.append(('p', 'A pair is an array of T2T-CHM13 and the array at its place in another haplotype. How often the two differ in length, by the length of the unit, '
+    out.append(('p', 'A pair is an array of T2T-CHM13 and the array at its place in another haplotype. Pairs are counted on every chromosome a haplotype has, here and on '
+                'the page; only what must hold in all haplotypes at once, and the bases of a family set side by side between them, are counted on chromosomes 1 to 22, '
+                'which all of them have. How often the two arrays of a pair differ in length, by the length of the unit, '
                 'for all haplotypes of people together' + (' and for each control' if controls else '') + ':'))
     out.append(('table', ['unit length, bases', 'pairs', 'differ in length'] + [f'{c}: differ' for c in controls], rows))
     if m.get('by_kind_of_pair'):
         rows = [[r['kind'], n(r['people']['pairs']), pc(r['people']['differ'], r['people']['pairs'])]
                 + [f'{pc(r["controls"][c]["differ"], r["controls"][c]["pairs"], 2)} of {n(r["controls"][c]["pairs"])}' for c in controls] for r in m['by_kind_of_pair']]
-        out.append(('p', 'By the kind of pair, on chromosomes 1 to 22. Where the two arrays have the very same unit a difference in length is a difference in copies; '
+        out.append(('p', 'By the kind of pair. Where the two arrays have the very same unit a difference in length is a difference in copies; '
                     'where the units are only alike, or the place was read another way, the two readings already differ and their lengths seldom agree, in a control as in a person:'))
         out.append(('table', ['kind of pair', 'pairs', 'differ in length'] + [f'{c}: differ' for c in controls], rows))
     fams = [f for f in m['families'] if f['pairs'] >= 500 * len(people)]
@@ -333,8 +335,8 @@ def no_partner_section(meta):
                 'T2T-CHM13 was read at each such place with no detector: the longest stretch of exact copies of the array\'s unit, one after another, in any rotation and on '
                 'either strand, within 500 bases of the place, set beside the longest such stretch in the array itself. Arrays with a unit over 100 bases, or over 5,000 bases '
                 'long, cannot be read this way.'))
-    out.append(('table', ['haplotype', 'arrays with no partner, between ties', 'bases in them', 'read', 'T2T-CHM13 has the repeat there, about as long', 'there, shorter',
-                          'hardly there', 'bases in those'], rows))
+    out.append(('table', ['haplotype', 'arrays with no partner, between ties', 'bases in them', 'read', 'exact copies in T2T-CHM13 there: about as long', 'a quarter to three quarters as long',
+                          'under a quarter as long', 'bases in those'], rows))
     check = meta.get('loneCheck') or {}
     label = {g['name']: g['label'] for g in meta['genomes']}
     said = []
@@ -347,7 +349,7 @@ def no_partner_section(meta):
         looked, here, far = sum(x[1] for x in said), sum(x[2] for x in said), sum(x[3] for x in said)
         out.append(('p', f'What the reading is worth: for {n(looked)} paired arrays with the same unit, drawn from the same haplotypes of people, it finds the repeat at the place, about as long, '
                     f'in {pc(here, looked)}; a million bases further on, where nothing says the repeat should be, in {pc(far, looked)}. '
-                    '"About as long" is three quarters or more of the array\'s own stretch, "hardly there" under a quarter.'))
+                    '"About as long" is three quarters or more of the array\'s own stretch of exact copies.'))
     back = [(label[name], c['the_other_way']) for name, c in check.items() if name in label and c.get('the_other_way', {}).get('looked_at')
             and any(g['name'] == name and g['role'] == 'genome' for g in meta['genomes'])]
     if back:
@@ -355,7 +357,7 @@ def no_partner_section(meta):
         parts = {c: sum(t['at_its_place'][c] for _, t in back) for c in ('three quarters or more', 'a quarter to three quarters', 'under a quarter')}
         far = sum(t['a_million_bases_on']['three quarters or more'] for _, t in back)
         out.append(('p', f'The other way round, for a sample: of {n(looked)} arrays of T2T-CHM13 with no array at their place in a haplotype, the haplotype\'s own sequence holds the '
-                    f'repeat about as long in {pc(parts["three quarters or more"], looked)}, shorter in {pc(parts["a quarter to three quarters"], looked)} and hardly in '
+                    f'repeat about as long in {pc(parts["three quarters or more"], looked)}, a quarter to three quarters as long in {pc(parts["a quarter to three quarters"], looked)} and under a quarter in '
                     f'{pc(parts["under a quarter"], looked)} (a million bases on: about as long in {pc(far, looked)}). The place in the haplotype is worked out from the paired '
                     'array before it, so it is less sure than the place of a haplotype\'s array in T2T-CHM13.'))
     if people:
@@ -370,9 +372,11 @@ def no_partner_section(meta):
             floor = [g for g in meta['genomes'] if g['role'] == 'control' and (g.get('no_partner') or {}).get('looked_at')]
             out.append(('p', f'So an array with no partner is mostly not a repeat that T2T-CHM13 lacks: in {pc(there, looked)} of those read, T2T-CHM13\'s sequence holds the repeat about as '
                         f'long, and the two readings cut the place into arrays differently or one reports it and the other does not. In {pc(hardly, looked)}, '
-                        f'{n(hardly / len(people))} arrays a haplotype, T2T-CHM13 hardly has the repeat: by length of the array, '
+                        f'{n(hardly / len(people))} arrays a haplotype, T2T-CHM13 has under a quarter as many exact copies in a row: by length of the array, '
                         + '; '.join(f'{names[k]}, {n(v)}' for k, v in sizes.items() if v) + ' (all haplotypes together). The third colour of the page shows these. '
-                        + (f'A control is the same sequence as T2T-CHM13, so every "hardly there" in it is an array carried to the wrong place: '
+                        'What this reading counts is exact copies, so such an array can be a repeat that T2T-CHM13 lacks, one that is shorter there, or one as long whose '
+                        'copies are less alike there; it does not tell these apart. '
+                        + (f'A control is the same sequence as T2T-CHM13, so every such array in it is an array carried to the wrong place: '
                            + a_list([f'{n(g["no_partner"]["hardly_there"])} in {g["label"]}' for g in in_order(meta) if g in floor]) + '.' if floor else '')))
     return out
 
@@ -397,7 +401,7 @@ def turned_section(meta):
     out.append(('p', 'Where a run of ties keeps T2T-CHM13\'s order backwards, that stretch of the genome is turned round against T2T-CHM13: an inversion, found here from the '
                 'order of the arrays alone. Every record was turned to T2T-CHM13\'s strand as a whole before it was read, so inside such a stretch `tandem.py` read the '
                 f'other strand, which it does not read alike. Over all haplotypes, {pc(differ, total)} of the {n(total)} pairs in such stretches differ in length, against '
-                f'{pc(differ_same_way, same_way)} of the pairs elsewhere: part of that excess is the reading\'s own. The page leaves those arrays out of its list of arrays '
+                f'{pc(differ_same_way, same_way)} of the pairs elsewhere: part of that excess is the detector\'s doing. The page leaves those arrays out of its list of arrays '
                 'unless asked, and marks them where it shows one.'))
     out.append(('table', ['haplotype', 'stretches turned round', 'pairs in them', 'of those, differ in length', 'elsewhere', 'the longest'], rows))
     return out
@@ -407,12 +411,14 @@ def pairing_section(meta):
     out = [('h', 'How far the pairing holds')]
     loci, check, floors = meta.get('loci') or {}, meta.get('lociCheck') or {}, meta.get('floors') or {}
     label = {g['name']: g['label'] for g in meta['genomes']}
+    if any(f.get('loci_py') for f in floors.values()):
+        out.append(('p', '`loci.py` pairs arrays from their order and their units alone, with no coordinates. For a control cut from T2T-CHM13 the right answer is known from the coordinates.'))
     for name, f in floors.items():
         lp = f.get('loci_py')
         if not lp:
             continue
         out.append(('p',
-                    f'`loci.py` pairs arrays from their order and their units alone, with no coordinates. On {label.get(name, name)} the right answer is known from the coordinates: '
+                    f'**{label.get(name, name)}**: '
                     f'of its {n(lp["pairs"])} pairs, {n(lp["on_the_same_bases"])} ({pc(lp["on_the_same_bases"], lp["pairs"], 2)}) stand on the same bases '
                     f'({pc(lp["by_kind"]["the same unit"]["on_the_same_bases"], lp["by_kind"]["the same unit"]["pairs"], 2)} of the pairs with the same unit, '
                     f'{pc(lp["by_kind"]["a unit alike"]["on_the_same_bases"], lp["by_kind"]["a unit alike"]["pairs"], 1)} of those with a unit alike). '
@@ -442,6 +448,20 @@ def pairing_section(meta):
                     'A piece that lands in two places as well cannot test its pair.'))
         out.append(('table', ['haplotype', 'kind of pair', 'pairs drawn', 'could not be tested', 'stand'], rows))
     return out
+
+
+def flanks_section(meta):
+    """For the arrays spelled: the bases between the same flanking bases as in T2T-CHM13, a length that does not rest on the detector."""
+    f = (meta.get('alleles') or {}).get('flanks')
+    if not f or not f.get('alleles'):
+        return []
+    return [('h', 'A length that does not rest on the detector'),
+            ('p', f'For the {n(meta["alleles"]["arrays"])} arrays whose alleles are spelled, the {n(f["bases_either_side"])} bases before T2T-CHM13\'s array and the '
+                  f'{n(f["bases_either_side"])} after it were looked for around the partner array in each genome, within {n(f["looked_for_within"])} bases of its ends; '
+                  'a flank counts if it is there exactly once. '
+                  f'Both were found for {n(f["both_found"])} of {n(f["alleles"])} alleles ({pc(f["both_found"], f["alleles"])}), and for '
+                  f'{n(f["as_long_as_the_array_to_within_a_unit"])} of those ({pc(f["as_long_as_the_array_to_within_a_unit"], f["both_found"])}) the bases between them are as many '
+                  'as the array has, to within one unit. Where the two numbers differ, the detector set the bounds of the array elsewhere in that genome; the page shows both.')]
 
 
 def placing_section(meta):
@@ -482,8 +502,10 @@ def limits(meta):
         '**T2T-CHM13 is the stage.** A repeat that T2T-CHM13 lacks altogether has no mark of its own: its arrays stand beside the most alike unit, or are counted as having no relative. '
         'Nothing is laid out again, so nothing here can show a family that only other genomes have.',
         '**Length, not sequence.** Two arrays of the same length count as the same. The spelled alleles show what is inside an array, for the arrays chosen for spelling only.',
-        '**The long satellites are compared as a whole.** Where a stretch holds too many arrays of one kind, arrays are not paired one by one; the bases in arrays are still counted, '
-        'family by family and stretch by stretch.',
+        '**The long satellites are compared as a whole.** Two genomes are not cut into arrays alike inside a satellite of megabases, and where a stretch holds too many arrays '
+        'of one kind they are not paired one by one. So on the chromosomes a genome is compared over the whole of such a satellite: megabases in a row that arrays of '
+        f'{n(meta["shown"].get("satellite", 30000))} bases or more fill for the most part. How much a genome has there is right; where within the satellite it lies is not known. '
+        'A genome some of whose arrays could be put nowhere, as the controls here, is not compared in a satellite at all.',
         '**An assembly is a reading too.** Ribosomal DNA is left as gaps in some of these assemblies and written out from a model in others, so its families differ for that reason alone. '
         'What the controls differ by is the least that any difference must exceed.',
         '**Places are T2T-CHM13\'s.** An array of another genome is drawn where its partner lies, or where its paired neighbours put it. A stretch that is turned round or moved in one genome '
@@ -514,6 +536,7 @@ def sections(meta):
     blocks += no_partner_section(meta)
     blocks += turned_section(meta)
     blocks += pairing_section(meta)
+    blocks += flanks_section(meta)
     blocks += placing_section(meta)
     return blocks
 
@@ -582,18 +605,20 @@ def readme(meta, blocks):
            '## The genomes, and where they come from', '', markdown(sources(meta)),
            '## What the page shows', '',
            f'- **The genomes side by side.** One small copy of the map for T2T-CHM13 and for each of the {n(len(people))} other haplotypes and the controls. '
-           'Grey is the same as T2T-CHM13; blue is less of it or shorter, red more or longer. A click puts one genome beside T2T-CHM13 in every view.',
+           'Grey is the same as T2T-CHM13; blue is less of it or shorter, red more or longer; purple says how often or how far apart, with no direction. '
+           'A click puts one genome beside T2T-CHM13 in every view.',
            '- **The map, beside the chromosomes.** The first view of the T2T-CHM13 page, cut into small squares: a square holds the units that lie there. Beside it, '
-           'each chromosome of T2T-CHM13 with one lane for each genome, in T2T-CHM13\'s coordinates. Pointing at a square marks on the chromosomes where the arrays of those '
-           'units lie; pointing at a stretch of a chromosome marks on the map which units its arrays have.',
+           'each chromosome of T2T-CHM13 with one lane for each genome, in T2T-CHM13\'s coordinates. Pointing at a square shows on the chromosomes where the arrays of those '
+           'units lie; pointing at a megabase of a chromosome shows on the map which units its arrays have. Inside a long satellite, where arrays are not paired one by one, '
+           'a lane is one colour: the amount for the whole stretch.',
            '- **Families, genome by genome, beside the list of arrays.** One row for a family and one column for a genome; and the arrays that are not the same in every '
            'haplotype, first those of which the haplotypes have most different lengths.',
-           '- **One array in every genome.** Its length in each genome, and for the arrays chosen for it the alleles spelled unit by unit with one alphabet. '
-           'Repeats inside well-known genes and the two loci of `testdata/` are one click away.',
+           '- **One array in every genome.** Its length in each genome, and for the arrays chosen for it the alleles spelled unit by unit with one alphabet, and the '
+           'bases between the same flanking bases as in T2T-CHM13, which do not rest on the detector. Repeats inside well-known genes and the two loci of `testdata/` are one click away.',
            '- **Places to start.** A few places chosen from the counts: the satellite that differs most, the gene repeat with the widest range of copies, the inversion that turns most sequence over the haplotypes.', '',
            'The colour can show three things: the lengths of a genome\'s arrays, added up, beside T2T-CHM13\'s; the share of T2T-CHM13\'s arrays whose array in the genome has '
-           'another length; and the share of a genome\'s arrays whose repeat T2T-CHM13\'s own sequence hardly holds. A family, squares of the map or a stretch of a chromosome '
-           'chosen in one view is chosen in all.', '',
+           'another length; and the share of a genome\'s arrays that have no array of T2T-CHM13 at their place and whose unit T2T-CHM13\'s own sequence holds there in under a '
+           'quarter as many exact copies in a row. A family, squares of the map or a stretch of a chromosome chosen in one view is chosen in all.', '',
            'Two still pictures of it, drawn by `scripts/samples/figure.R` from the page\'s data with code the page does not use:', '',
            '![The map of T2T-CHM13 once for each genome: grey where a genome has as much as T2T-CHM13, blue where it has less, red where it has more](genomes_map.png)', '',
            '![Families down and genomes across: how often the array at a place has another length than in T2T-CHM13](genomes_families.png)', '',

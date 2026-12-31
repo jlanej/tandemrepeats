@@ -44,6 +44,7 @@ NOT_TIED, NOTHING = -32768, -32767
 SHORT_UNIT = 30                   # units up to this long are spelled out in the page
 SMOOTH = 3                        # a square of the map is coloured by itself and the squares within this many of it
 TURNED_GAP = 2_000_000            # turned pairs further apart than this on a chromosome are two stretches
+SATELLITE = 30_000                # an array of T2T-CHM13 this long counts as a satellite: megabases that such arrays fill are compared as one stretch
 
 
 def box(grid, reach=None):
@@ -141,8 +142,13 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
     if big:
         spread = lambda f: max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]) - min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']])      # noqa: E731
         f = max(big, key=spread)
-        lo, hi = min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]), max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']])
-        out.append({'title': f'A satellite: {f["label"]}', 'text': f'from {mb(lo)} to {mb(hi)} Mb in a haplotype, on chromosomes 1 to 22', 'fam': f['id']})
+        text = f'{mb(min(f["bases_people_1_to_22"]))} to {mb(max(f["bases_people_1_to_22"]))} Mb in the {len(people)} haplotypes against {mb(f["bases_t2t_1_to_22"])} in T2T-CHM13'
+        # beside it the largest other family, so that a reader sees whether the haplotypes are short of every satellite or of this one
+        rest = [x for x in big if x is not f]
+        if rest:
+            o = max(rest, key=lambda x: x['bases_t2t_1_to_22'])
+            text += f', while {o["label"]} is {mb(min(o["bases_people_1_to_22"]))} to {mb(max(o["bases_people_1_to_22"]))} against {mb(o["bases_t2t_1_to_22"])}'
+        out.append({'title': f'A satellite: {f["label"]}', 'text': text + ' (chromosomes 1 to 22)', 'fam': f['id']})
     best = None
     for row, why in (named or {}).items():
         i = int(row)
@@ -151,7 +157,7 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
             best = (max(units) - min(units), i, why, min(units), max(units), int(t_period[i]))
     if best:
         _, i, why, lo, hi, period = best
-        out.append({'title': f'A repeat inside a gene: {why.split(":")[0]}', 'text': f'from {lo:.0f} to {hi:.0f} copies of its {period} bases', 'locus': i})
+        out.append({'title': f'A repeat inside a gene: {why.split(":")[0]}', 'text': f'{lo:.0f} to {hi:.0f} copies of its {period} bases', 'locus': i})
     stretches = {g: (genomes[g].get('turned') or {}).get('stretches', []) for g in people}
     best = None                               # the stretch with most turned sequence in all: its length times the haplotypes that have it turned
     for g in people:
@@ -168,7 +174,7 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
         if why.startswith('COL18A1'):
             i = int(row)
             sizes = [int(t_bp[i])] + [int(t_bp[i] + kept[g]['delta'][i]) for g in people if kept[g]['kind'][i] >= 2]
-            out.append({'title': 'A repeat this repository worked out by hand: COL18A1, intron 32', 'text': f'from {min(sizes):,} to {max(sizes):,} bases', 'locus': i})
+            out.append({'title': 'A repeat worked out by hand: COL18A1, intron 32', 'text': f'{min(sizes):,} to {max(sizes):,} bases', 'locus': i})
     return out
 
 
@@ -465,8 +471,11 @@ def main():
                 loose = float(a['bp'][(z['t2t_pos'] < 0)].sum()) > 0.01 * float(a['bp'].sum())
                 lost = (kind == 0) | ((kind == 1) & loose)
                 untied_t = shared_out(t_rank[lost], t_start[lost], t_bp[lost], t_bp[lost], chroms, n_bins)
+                # what a megabase of the same genome differs by, over the megabases the page compares one by one: not those in which
+                # satellites hold most of T2T's bases in arrays (a run of those is compared as a whole), and not those it leaves empty
+                long_t = shared_out(t_rank[t_bp >= SATELLITE], t_start[t_bp >= SATELLITE], t_bp[t_bp >= SATELLITE], t_bp_g[t_bp >= SATELLITE], chroms, n_bins)
                 extras_c = shared_out(x_rank, x_from, x_bp, x_bp, chroms, n_bins)
-                big = (sum_t >= 10_000) & ~((extras_c == 0) & (untied_t > 0.5 * sum_t))      # the page leaves the others empty
+                big = (sum_t >= 10_000) & ~(long_t > 0.5 * sum_t) & ~((extras_c == 0) & (untied_t > 0.5 * sum_t))
                 off = np.abs(np.log2((sum_c[big] + 1) / (sum_t[big] + 1)))
                 entry['measured_floor'] = {
                     'cell': apart(ucell[root[t_unit]], ucell[root[unit[alone]]], n_cells, 10_000, smooth=True),
@@ -559,9 +568,10 @@ def main():
     setting = [e for e in controls if e.get('floor') == 'yes'] or controls
     amount_floor = {view: round(max(0.01, max(e['measured_floor'][view]['p95'] for e in setting)), 4) if setting else 0.01 for view in ('cell', 'bin', 'fam')}
     names = ' and '.join(e['label'] for e in setting)
-    shown = {'amountFloor': amount_floor, 'smooth': SMOOTH, 'allelesFloor': 0.0,
-             'floorNote': {'amount': f'grey: as near to T2T-CHM13 as {names} {"are" if len(setting) > 1 else "is"} in 95 squares of 100' if setting else 'grey: within 1 in 100',
+    shown = {'amountFloor': amount_floor, 'smooth': SMOOTH, 'allelesFloor': 0.0, 'satellite': SATELLITE,
+             'floorNote': {'amount': 'grey: no further from T2T-CHM13 than its own controls are' if setting else 'grey: within 1 in 100',
                            'alleles': 'grey: none', 'only': 'grey: none'},
+             'floorSetBy': names,
              'controls': [{'label': e['label'], 'differ': e['measured_floor']['pairs_that_differ_in_length'] / max(1, e['measured_floor']['pairs'])} for e in controls]}
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},
                           {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp, fam_bp_auto)

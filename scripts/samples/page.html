@@ -19,12 +19,11 @@
 
 <div class="controls" id="views">
   <span class="seg" id="measure" role="group" aria-label="What the colour shows">
-    <button data-m="amount" aria-pressed="true" title="The lengths of a genome's arrays here, added up, beside the same for T2T-CHM13. Where arrays overlap, a base counts once for each array.">More or less of it</button>
+    <button data-m="amount" aria-pressed="true" title="The lengths of a genome's arrays here, added up, beside the same for T2T-CHM13: blue is less, red is more. Where arrays overlap, a base counts once for each array.">Amount of repeat</button>
     <button data-m="alleles" aria-pressed="false" title="Of T2T-CHM13's arrays here, the share whose array in this genome has another length">Arrays that differ in length</button>
-    <button data-m="only" aria-pressed="false" title="Of this genome's arrays here, the share that has no partner in T2T-CHM13 and whose repeat T2T-CHM13's own sequence hardly holds at that place">Repeats T2T-CHM13 hardly has</button>
+    <button data-m="only" aria-pressed="false" title="Of this genome's arrays here, the share that has no array of T2T-CHM13 at its place and whose unit T2T-CHM13's own sequence holds there in under a quarter as many exact copies in a row. Such a repeat is shorter in T2T-CHM13, or its copies are less alike there, or it is not there.">Few exact copies in T2T-CHM13</button>
   </span>
   <span class="scale" id="scale"></span>
-  <button id="reset" hidden>Show everything again</button>
 </div>
 <div class="chips" id="chips"></div>
 
@@ -35,7 +34,7 @@
     <div class="sub" id="map-sub"></div>
     <div class="stage"><canvas class="view" id="c-map"></canvas></div>
     <div class="lit" id="map-lit" aria-live="polite"></div>
-    <figcaption>The first view of the T2T-CHM13 map, cut into small squares: a square holds the units that lie there, and units that read alike lie together. Its colour goes by that square and the three on every side of it. Point at a square to read every genome there and to see, on the chromosomes beside it, where the arrays of those units lie; click it, or drag over several, to keep to those arrays. A family's name can be pointed at and clicked too.</figcaption>
+    <figcaption>The first view of the T2T-CHM13 map, cut into small squares: a square holds the units that lie there, and units that read alike lie together. Any unit that comes twice or more in a row is on it, so runs of A, Alus that stand side by side and repeats inside an L1 are here beside the satellites. A square's colour goes by itself and its nearest neighbours. Point at a square to read every genome there and to see, on the chromosomes, where the arrays of those units lie; click it, or drag over several, to show only those arrays. A family's name can be pointed at and clicked too.</figcaption>
   </figure>
   <div class="tiles" id="tiles"></div>
   </div>
@@ -44,7 +43,7 @@
     <div class="sub" id="chr-sub"></div>
     <div class="stage"><canvas class="view" id="c-chr"></canvas></div>
     <div class="lit" id="chr-lit" aria-live="polite"></div>
-    <figcaption>Each chromosome of T2T-CHM13 with one lane for each genome, in T2T-CHM13's coordinates: an array of another genome is drawn where its partner in T2T-CHM13 lies, or where its paired neighbours put it. A lane is left empty where nothing ties the genome to that stretch, or the genome has no such chromosome. A thin line along the foot of a person's lane: that stretch runs the other way in that haplotype. Point at a stretch to read it and to see on the map which units its arrays have; click to keep to the arrays there.</figcaption>
+    <figcaption>Each chromosome of T2T-CHM13 in steps of 1 Mb, in T2T-CHM13's coordinates: an array of another genome is drawn where its partner in T2T-CHM13 lies. Inside a long satellite arrays are not paired one by one, so there a lane has one colour for the whole stretch: how much the genome has in it is right, and where within it is not known. A lane is empty where nothing ties the genome to T2T-CHM13, or the genome has no such chromosome. A dark line under a person's lane: that stretch runs the other way in that haplotype. Point at a megabase to read it and to see on the map which units its arrays have; click to show only the arrays there.</figcaption>
   </figure>
 </div>
 

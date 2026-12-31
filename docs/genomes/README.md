@@ -270,49 +270,55 @@ Where a run of ties keeps T2T-CHM13's order backwards, that stretch of the genom
 
 | haplotype | units that one array of each genome has | ties kept | runs of ties | runs on the other strand | short runs out of the main order | stretches too large to pair one by one |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| CHM13 cut in pieces | 319,963 | 319,923 | 1,011 | 0 | 0 | 19 (24,601 arrays) |
-| CHM13 cut and half turned | 278,973 | 277,348 | 1,016 | 513 | 8 | 15 (20,612 arrays) |
-| I002C mat | 264,752 | 264,195 | 40 | 11 | 13 | 16 (38,117 arrays) |
 | HG002 mat | 266,497 | 266,042 | 46 | 16 | 20 | 11 (11,781 arrays) |
-| CHM13 assembled again | 313,473 | 313,442 | 33 | 0 | 0 | 9 (9,718 arrays) |
 | HG002 pat | 260,269 | 259,826 | 41 | 12 | 14 | 11 (13,793 arrays) |
-| I002C pat | 254,707 | 254,008 | 51 | 17 | 22 | 11 (24,268 arrays) |
-| PAN027 pat | 257,698 | 257,166 | 49 | 16 | 22 | 14 (12,023 arrays) |
 | YAO mat | 263,598 | 263,130 | 43 | 13 | 16 | 13 (16,687 arrays) |
 | YAO pat | 254,275 | 253,744 | 36 | 10 | 11 | 13 (16,203 arrays) |
+| I002C mat | 264,752 | 264,195 | 40 | 11 | 13 | 16 (38,117 arrays) |
+| I002C pat | 254,707 | 254,008 | 51 | 17 | 22 | 11 (24,268 arrays) |
 | PAN027 mat | 254,126 | 253,546 | 38 | 8 | 10 | 12 (11,117 arrays) |
+| PAN027 pat | 257,698 | 257,166 | 49 | 16 | 22 | 14 (12,023 arrays) |
+| CHM13 assembled again | 313,473 | 313,442 | 33 | 0 | 0 | 9 (9,718 arrays) |
+| CHM13 cut in pieces | 319,963 | 319,923 | 1,011 | 0 | 0 | 19 (24,601 arrays) |
+| CHM13 cut and half turned | 278,973 | 277,348 | 1,016 | 513 | 8 | 15 (20,612 arrays) |
 
 A check that shares nothing with the pairing: for a sample of pairs the 2,000 bases before and after the array of T2T-CHM13 were laid on the other assembly with minimap2. A pair stands if both pieces land at the two ends of its partner, on the strand the pairing says. A piece that lands in two places as well cannot test its pair.
 
 | haplotype | kind of pair | pairs drawn | could not be tested | stand |
 | --- | ---: | ---: | ---: | ---: |
-| I002C mat | the same unit | 2,788 | 99 | 2,674 of 2,689 (99.4%) |
-| I002C mat | a unit alike | 167 | 9 | 155 of 158 (98.1%) |
-| I002C mat | the same place, read another way | 45 | 2 | 43 of 43 (100.0%) |
 | HG002 mat | the same unit | 2,825 | 109 | 2,713 of 2,716 (99.9%) |
 | HG002 mat | a unit alike | 151 | 15 | 135 of 136 (99.3%) |
 | HG002 mat | the same place, read another way | 23 | 1 | 22 of 22 (100.0%) |
-| CHM13 assembled again | the same unit | 2,993 | 181 | 2,812 of 2,812 (100.0%) |
-| CHM13 assembled again | a unit alike | 7 | 5 | 1 of 2 (50.0%) |
-| CHM13 assembled again | the same place, read another way | 0 | 0 | 0 of 0 (none) |
 | HG002 pat | the same unit | 2,773 | 236 | 2,525 of 2,537 (99.5%) |
 | HG002 pat | a unit alike | 195 | 25 | 165 of 170 (97.1%) |
 | HG002 pat | the same place, read another way | 32 | 3 | 29 of 29 (100.0%) |
-| I002C pat | the same unit | 2,772 | 166 | 2,593 of 2,606 (99.5%) |
-| I002C pat | a unit alike | 179 | 32 | 145 of 147 (98.6%) |
-| I002C pat | the same place, read another way | 49 | 11 | 37 of 38 (97.4%) |
-| PAN027 pat | the same unit | 2,765 | 102 | 2,644 of 2,663 (99.3%) |
-| PAN027 pat | a unit alike | 199 | 15 | 179 of 184 (97.3%) |
-| PAN027 pat | the same place, read another way | 36 | 1 | 34 of 35 (97.1%) |
 | YAO mat | the same unit | 2,774 | 91 | 2,663 of 2,683 (99.3%) |
 | YAO mat | a unit alike | 195 | 13 | 179 of 182 (98.4%) |
 | YAO mat | the same place, read another way | 31 | 0 | 30 of 31 (96.8%) |
 | YAO pat | the same unit | 2,772 | 146 | 2,611 of 2,626 (99.4%) |
 | YAO pat | a unit alike | 191 | 29 | 162 of 162 (100.0%) |
 | YAO pat | the same place, read another way | 37 | 6 | 30 of 31 (96.8%) |
+| I002C mat | the same unit | 2,788 | 99 | 2,674 of 2,689 (99.4%) |
+| I002C mat | a unit alike | 167 | 9 | 155 of 158 (98.1%) |
+| I002C mat | the same place, read another way | 45 | 2 | 43 of 43 (100.0%) |
+| I002C pat | the same unit | 2,772 | 166 | 2,593 of 2,606 (99.5%) |
+| I002C pat | a unit alike | 179 | 32 | 145 of 147 (98.6%) |
+| I002C pat | the same place, read another way | 49 | 11 | 37 of 38 (97.4%) |
 | PAN027 mat | the same unit | 2,731 | 96 | 2,612 of 2,635 (99.1%) |
 | PAN027 mat | a unit alike | 231 | 20 | 203 of 211 (96.2%) |
 | PAN027 mat | the same place, read another way | 38 | 4 | 33 of 34 (97.1%) |
+| PAN027 pat | the same unit | 2,765 | 102 | 2,644 of 2,663 (99.3%) |
+| PAN027 pat | a unit alike | 199 | 15 | 179 of 184 (97.3%) |
+| PAN027 pat | the same place, read another way | 36 | 1 | 34 of 35 (97.1%) |
+| CHM13 assembled again | the same unit | 2,993 | 181 | 2,812 of 2,812 (100.0%) |
+| CHM13 assembled again | a unit alike | 7 | 5 | 1 of 2 (50.0%) |
+| CHM13 assembled again | the same place, read another way | 0 | 0 | 0 of 0 (none) |
+| CHM13 cut in pieces | the same unit | 2,998 | 311 | 2,681 of 2,687 (99.8%) |
+| CHM13 cut in pieces | a unit alike | 2 | 1 | 1 of 1 (100.0%) |
+| CHM13 cut in pieces | the same place, read another way | 0 | 0 | 0 of 0 (none) |
+| CHM13 cut and half turned | the same unit | 2,809 | 266 | 2,540 of 2,543 (99.9%) |
+| CHM13 cut and half turned | a unit alike | 169 | 28 | 138 of 141 (97.9%) |
+| CHM13 cut and half turned | the same place, read another way | 22 | 2 | 20 of 20 (100.0%) |
 
 ### A length that does not rest on the detector
 

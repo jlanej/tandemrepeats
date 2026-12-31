@@ -429,8 +429,10 @@ def pairing_section(meta):
                     f'{n(lp["of_those_paired_with_another"])} with another array and {n(lp["of_those_not_paired"])} with none, most of them in the long satellites that are not paired one by one. '
                     f'{n(lp["place_within_1000_bases"])} of the {n(lp["given_a_place"])} arrays given a place in T2T-CHM13\'s coordinates lie within 1,000 bases of their true place.'))
     rows = []
-    for name, c in loci.items():
-        if name not in label:
+    in_page_order = [g['name'] for g in in_order(meta)]
+    for name in in_page_order:
+        c = loci.get(name)
+        if not c:
             continue
         rows.append([label[name], n(c['single_units_in_both']), n(c['ties_kept']), n(c['runs']), n(c['runs_turned']), n(c['short_runs']),
                      f'{n(c["stretches_too_large_to_pair"])} ({n(c["arrays_in_those"]["this_genome"])} arrays)'])
@@ -438,8 +440,9 @@ def pairing_section(meta):
         out.append(('table', ['haplotype', 'units that one array of each genome has', 'ties kept', 'runs of ties', 'runs on the other strand', 'short runs out of the main order',
                               'stretches too large to pair one by one'], rows))
     rows = []
-    for name, c in check.items():
-        if name not in label:
+    for name in in_page_order:
+        c = check.get(name)
+        if not c:
             continue
         for kind, k in c['by_kind'].items():
             tested = k['stand'] + k['do_not']

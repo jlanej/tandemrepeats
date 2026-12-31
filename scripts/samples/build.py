@@ -576,9 +576,14 @@ def main():
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},
                           {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp, fam_bp_auto)
     def only_shown(name):
-        """A file with one entry for each genome a step was run on: the entries of the genomes on this page."""
-        there = {e['name'] for e in out_genomes}
-        return {k: v for k, v in (load(name) or {}).items() if k in there}
+        """A file with one entry for each genome a step was run on: the entries of the genomes on this page, in the page's order
+        (the file has them in the order the step happened to be run)."""
+        entries = load(name) or {}
+        return {e['name']: entries[e['name']] for e in out_genomes if e['name'] in entries}
+
+    def no_clock(entry, keep=False):
+        """What a step counted, without the seconds it took: those are never the same twice, and the page has them once, added up (runs)."""
+        return entry if keep or not entry else {k: v for k, v in entry.items() if k not in ('took', 'seconds')}
 
     named = (load('alleles.json') or {}).get('named')
     meta = {
@@ -591,9 +596,9 @@ def main():
         'described': described, 'labels': labels,
         'columns': {name: kind for name, (kind, _) in columns.items()}, 'files': files,
         'floors': {e['name']: load(f'floor.{e["name"]}.json') for e in out_genomes if e['role'] == 'control' and load(f'floor.{e["name"]}.json')},
-        'placing': load('placing.json'), 'placingRuns': runs, 'loci': only_shown('loci.json'), 'lociCheck': only_shown('loci_check.json'),
+        'placing': no_clock(load('placing.json'), keep=not runs), 'placingRuns': runs, 'loci': only_shown('loci.json'), 'lociCheck': only_shown('loci_check.json'),
         'loneCheck': only_shown('lone_check.json'),
-        'holdOut': load('hold_out.json'), 'own': load('own.json'), 'alleles': load('alleles.json'),
+        'holdOut': no_clock(load('hold_out.json')), 'own': load('own.json'), 'alleles': load('alleles.json'),
     }
     with open(os.path.join(data, 'meta.json'), 'w') as handle:
         json.dump(meta, handle, separators=(',', ':'))

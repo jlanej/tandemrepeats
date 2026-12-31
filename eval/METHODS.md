@@ -34,6 +34,7 @@ Rscript scripts/eval/figures.R WORK/fig eval && python3 scripts/eval/report.py W
 - **Beside Tandem Repeats Finder**, a base is compared with the base one unit before it, at that length alone, the unit being that of the record with the highest score there. 35% is the line drawn: where neither reading has a repeat, 27.2% of the bases equal the base that far before. With one base either side of the unit tried as well, 191 of the 211 runs stay under the line, not 195.
 - **On the made-up arrays**, a way of reading names the set, the pair or the unit when the length it gives is within 3% of the planted one, 2 bases at the least, and a multiple of the set when it is within 1% of one (figure 4). For the long units of figure 2, a stretch of the strict reading counts when its L is within 1% of the planted unit, and an array of `tandem.py` when its unit is within 2%.
 - **In the table of long units**, pieces that touch and whose units are within 5% of one another are one array, under the unit of the longest piece.
+- **Arrays with a unit of one alpha satellite monomer or several** ([FIELD.md](FIELD.md)) are those whose unit is within 2% of 171 or of the nearest multiple of it: 6,725 arrays, 91.2 Mb. Alpha satellite in the satellite track is its kinds `hor`, `dhor` and `mon`, 85.67 Mb, of which 83.34 Mb are in any array and 83.29 Mb in those. Each base counts once.
 - **On the other strand (figure 6)**, "the same" is the same first base, last base and unit length, to the base. An array that differs is set beside the array of the other run that shares the most bases with it, the first such in that run's table where two share as many.
 
 ## What was counted twice
@@ -42,6 +43,7 @@ Rscript scripts/eval/figures.R WORK/fig eval && python3 scripts/eval/report.py W
 - The fast loop of the scan gives the same records as a plain loop, base by base, on pieces of the genome and on made-up sequence; the shares of `periods.py`, which come from a Fourier transform, equal a plain count, on made-up sequence and in windows of the genome: at the last step, at the unit's own length and at the best of that length and one base either side.
 - The bases equal to the base one unit of Tandem Repeats Finder before, in the runs of 1,000 bases or more that only it has, are counted again from its track by other code, and come out the same in every run. The shares of the beta satellite array and of the hole on chr1 are plain counts, not the Fourier transform.
 - The bases Tandem Repeats Finder has, and those of them in no array, agree with what the map counted by its own code, to the precision it gives.
+- The arrays with a unit of one alpha satellite monomer or several, and the alpha satellite of the track in them and in any array, are counted base by base in `figdata.py` and again from merged intervals in `check.py`. All agree to the base.
 - The made-up arrays are their own check: the answer is planted.
 
 ## What is not in the report

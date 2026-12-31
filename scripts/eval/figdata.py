@@ -80,6 +80,46 @@ def beside_trf_unit(work, fasta, fai, tracks, runs):
     return [out[i] for i in range(len(runs))]
 
 
+# what the centromere satellite track calls alpha satellite, the length of the alpha satellite consensus, and how far
+# from a multiple of that length a unit may be to count as one monomer or several
+ALPHA = ('hor', 'dhor', 'mon')
+MONOMER = 171
+NEAR = 0.02
+
+
+def monomers(unit):
+    """True for a unit within NEAR of MONOMER or of a multiple of it."""
+    k = max(1, round(unit / MONOMER))
+    return abs(unit - MONOMER * k) <= NEAR * unit
+
+
+def alpha_by_unit(arrays, tracks, fai, names):
+    """The arrays whose unit is one alpha satellite monomer or several, beside what the track has as alpha satellite.
+
+    Could the arrays alone say where the alpha satellite of a genome is, with
+    no annotation of it? Every base counts once: the bases in those arrays,
+    the bases the track has as alpha satellite, the bases in both, and the
+    bases the track has as alpha satellite in any array at all.
+    """
+    table = C.read_arrays(arrays)
+    index = C.by_name(table)
+    picked = np.array([monomers(int(p)) for p in table['period']], bool)
+    out = {'monomer': MONOMER, 'near': NEAR, 'arrays': 0, 'bases': 0, 'alpha': 0, 'alpha_in_them': 0, 'alpha_in_arrays': 0}
+    for name in names:
+        n = fai[name][0]
+        rows = index.get(name, np.zeros(0, np.int64))
+        track = [r for r in C.read_track(tracks, 'censat', name) if r['kind'] in ALPHA]
+        alpha = C.mask_of(n, np.array([int(r['start']) for r in track], np.int64), np.array([int(r['end']) for r in track], np.int64))
+        mine = rows[picked[rows]]
+        them = C.mask_of(n, table['start'][mine], table['end'][mine])
+        out['arrays'] += len(mine)
+        out['bases'] += int(them.sum())
+        out['alpha'] += int(alpha.sum())
+        out['alpha_in_them'] += int((alpha & them).sum())
+        out['alpha_in_arrays'] += int((alpha & C.mask_of(n, table['start'][rows], table['end'][rows])).sum())
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('fasta')
@@ -344,6 +384,8 @@ def main():
         numbers['rmsk'] = {k: v for k, v in sorted(sat.items(), key=lambda kv: -(kv[1][0] - kv[1][1]))}
         numbers['beta_bins'] = [[lo, hi, x, y] for (lo, hi), (x, y) in zip(zip(g['diverged'], g['diverged'][1:]), g['rmsk'].get('BSR/Beta', []))]
         numbers['censat'] = g['censat']
+        if args.tracks:
+            numbers['alpha_by_unit'] = alpha_by_unit(args.arrays, args.tracks, fai, g['sequences'])
         numbers['trf'] = {k: g[k] for k in ('trf_records', 'trf_bases', 'trf_only_bases', 'trf_and_arrays', 'arrays_only_bases', 'arrays_only_strict',
                                             'arrays_only_sharp', 'trf_only_strict', 'trf_only_equal', 'trf_both_equal', 'chance_equal', 'trf_apart')}
         numbers['trf']['only_by_length'] = dict(zip(g['lengths'], g['trf_only_by_length']))

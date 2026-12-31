@@ -21,7 +21,10 @@ Stops with an error at the first statement that does not hold.
                      the best of that length and one base either side) by a
                      plain count, and the equal bases gaps.py counted in the
                      long runs that only Tandem Repeats Finder has, from its
-                     track again
+                     track again. The arrays whose unit is one alpha
+                     satellite monomer or several, beside what the
+                     satellite track has as alpha satellite, which
+                     figdata.py counts base by base
 """
 import argparse
 import json
@@ -243,6 +246,32 @@ def genome(args):
             low += same < 0.35 * (b - a)
         need(f'{len(runs)} runs of 1,000 bases or more that only Tandem Repeats Finder has: the bases equal to the base one unit before, counted again from '
              f'its track, are the ones written in {agree}; under 35% of the bases in {low}', agree == len(runs))
+    # the arrays whose unit is one alpha satellite monomer or several, beside what the satellite track has as alpha satellite.
+    # figdata.py marks every base of a chromosome; here the intervals are merged and taken from one another.
+    path = os.path.join(args.work, 'fig', 'numbers.json')
+    written = json.load(open(path)).get('alpha_by_unit') if os.path.exists(path) else None
+    if args.tracks and written:
+        picked = bases = alpha = both = held = 0
+        for name in g['sequences']:
+            rows = index.get(name, np.zeros(0, np.int64))
+            unit = table['period'][rows]
+            several = np.maximum(1, np.rint(unit / written['monomer']))
+            pick = np.abs(unit - written['monomer'] * several) <= written['near'] * unit
+            them = merge(np.c_[table['start'][rows][pick], table['end'][rows][pick]].tolist())
+            every = merge(np.c_[table['start'][rows], table['end'][rows]].tolist())
+            sat = merge([[int(r['start']), int(r['end'])] for r in C.read_track(args.tracks, 'censat', name) if r['kind'] in ('hor', 'dhor', 'mon')])
+            picked += int(pick.sum())
+            bases += total(them)
+            alpha += total(sat)
+            both += total(sat) - total(minus(sat, them))
+            held += total(sat) - total(minus(sat, every))
+        need(f"arrays with a unit within {written['near']:.0%} of {written['monomer']} or a multiple of it: {picked:,} with {bases:,} bases "
+             f"(numbers.json: {written['arrays']:,} and {written['bases']:,})", picked == written['arrays'] and bases == written['bases'])
+        need(f"bases the satellite track has as alpha satellite: {alpha:,}, {both:,} of them in those arrays (numbers.json: {written['alpha']:,} and "
+             f"{written['alpha_in_them']:,})", alpha == written['alpha'] and both == written['alpha_in_them'])
+        track = [sum(g['censat'][k][i] for k in ('hor', 'dhor', 'mon')) for i in (0, 1)]
+        need(f"and {held:,} of them in any array (numbers.json: {written['alpha_in_arrays']:,}; gaps.json: {track[1]:,} of {track[0]:,})",
+             held == written['alpha_in_arrays'] == track[1] and alpha == track[0])
 
 
 def main():

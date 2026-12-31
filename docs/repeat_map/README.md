@@ -227,7 +227,7 @@ Whether any of this is new was looked into on 25 December 2026 in PubMed, Europe
 
 | file | what it is |
 | --- | --- |
-| `map_units.png` | the first view: one mark per distinct unit, shaded by unit length; the families and the 12 units with most arrays named |
+| `map_units.png` | the first view: one mark per distinct unit, coloured by unit length; the families and the 12 units with most arrays named |
 | `map_made.svg` | how the map is made, in six drawings: written by `page.py`, with a real array and two real units |
 | `map_views.png` | three families picked out in all three views |
 | `map_tracks.png` | the first view eight times, with the units of the arrays of one RepeatMasker kind picked out in each |

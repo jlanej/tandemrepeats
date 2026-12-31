@@ -1,12 +1,16 @@
 /* The look of the map of repeats: index.html and families.html both read this file.
    Colours are roles, set once for a light and once for a dark screen. Three hues are for what is highlighted,
-   one hue from light to dark is for a measure, and grey is for everything else. */
+   five stops from blue to crimson are for a measure, and grey is for everything else. The five stops stand at
+   equal steps of a scale, with straight lines between them; for a unit's length they are 1, 10, 100, 1,000 and
+   2,000 bases. A measure is told by hue so that a faint mark means few marks and nothing else; the stops also
+   move away from the surface in lightness as the measure grows, which keeps neighbouring stops apart for a
+   reader who cannot tell red from green or blue from yellow. */
 .viz-root {
   color-scheme: light;
   --surface: #ffffff; --plane: #f9f9f9; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
   --border: rgba(11,11,11,0.10); --track: #f1f1f1; --mute: #b9b9b9;
   --s1: #257de0; --s2: #f47230; --s3: #00b894;
-  --ramp-lo: #9dc8f7; --ramp-hi: #0e3d7e; --wash: rgba(37,125,224,0.08);
+  --ramp-1: #438afb; --ramp-2: #695fd8; --ramp-3: #9646a8; --ramp-4: #b70076; --ramp-5: #93143a; --wash: rgba(37,125,224,0.08);
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) .viz-root {
@@ -14,7 +18,7 @@
     --surface: #191919; --plane: #0b0b0b; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
     --border: rgba(255,255,255,0.10); --track: #242424; --mute: #5c5c5c;
     --s1: #338ced; --s2: #e76624; --s3: #00a888;
-    --ramp-lo: #1757ac; --ramp-hi: #cce3fd; --wash: rgba(51,140,237,0.14);
+    --ramp-1: #395de0; --ramp-2: #7b77f9; --ramp-3: #a58ff2; --ramp-4: #ee75b7; --ramp-5: #ff9fbe; --wash: rgba(51,140,237,0.14);
   }
 }
 :root[data-theme="dark"] .viz-root {
@@ -22,7 +26,7 @@
   --surface: #191919; --plane: #0b0b0b; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
   --border: rgba(255,255,255,0.10); --track: #242424; --mute: #5c5c5c;
   --s1: #338ced; --s2: #e76624; --s3: #00a888;
-  --ramp-lo: #1757ac; --ramp-hi: #cce3fd; --wash: rgba(51,140,237,0.14);
+  --ramp-1: #395de0; --ramp-2: #7b77f9; --ramp-3: #a58ff2; --ramp-4: #ee75b7; --ramp-5: #ff9fbe; --wash: rgba(51,140,237,0.14);
 }
 html, body { margin: 0; }
 [hidden] { display: none !important; }

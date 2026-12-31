@@ -4,13 +4,14 @@
 #   Rscript scripts/map/figure.R WORK OUT_FOLDER hs1.chrom.sizes.txt
 #
 # Reads WORK/map.arrays.tsv and WORK/map.labels.tsv, which page.py writes, WORK/long.tsv (long.py) and
-# WORK/elements.json (elements.py). Writes to OUT_FOLDER:
-#   map_units.png     every distinct unit, one mark each, units that read alike together, shaded by unit length, families named
+# WORK/elements.json (elements.py), and the colours of a unit's length from map.css beside this script. Writes to OUT_FOLDER:
+#   map_units.png     every distinct unit, one mark each, units that read alike together, coloured by unit length, families named
 #   map_tracks.png    the same map eight times, each with the units of the arrays one RepeatMasker kind covers picked out
 #   map_views.png     three families picked out in three views: which units are alike, array build, place in the genome
 #   map_long.png      every array by unit length and copies, with the repeats whose unit is over 2,000 bases as rings
 #   map_elements.png  where arrays lie along the transposable elements that most often hold one
-# The colours are a single-hue ramp for a measure, and at most three hues with grey for what is picked out.
+# The colours: a unit's length runs over five stops from blue to crimson, as on the page; one blue from light to dark
+# is for a count; and at most three hues with grey are for what is picked out.
 # Needs R with data.table, jsonlite and ragg.
 
 suppressPackageStartupMessages(library(data.table))
@@ -24,7 +25,18 @@ d <- fread(file.path(work, "map.arrays.tsv"), sep = "\t", quote = "")
 lab <- fread(file.path(work, "map.labels.tsv"), sep = "\t", quote = "")
 ink <- "#191919"; ink2 <- "#666666"; grid <- "#e7e7e7"; mute <- "#cfcfcf"
 hue <- c("#257de0", "#f47230", "#00b894")
-ramp <- colorRampPalette(c("#9dc8f7", "#0e3d7e"))(100)
+blues <- colorRampPalette(c("#9dc8f7", "#0e3d7e"))(100)   # for a count: the more, the darker
+# a unit's length, as the page colours it on a light screen: the five stops are read from the page's own stylesheet, beside this script
+here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))
+css <- grep("--ramp-1:", readLines(file.path(here, "map.css")), value = TRUE)[1]      # the first such line is the light screen's
+stops <- sub(".*: ", "", regmatches(css, gregexpr("--ramp-[1-5]: #[0-9a-fA-F]{6}", css))[[1]])
+if (length(stops) != 5) stop("map.css does not give five stops of the ramp")
+marks_at <- c(1, 10, 100, 1000, 2000)                      # these five lengths have a stop each, with straight lines between
+ramp <- colorRampPalette(stops, space = "rgb")(101)
+place <- function(v) {                                     # where a length stands on that scale, 0 to 1: between two written lengths it goes by the logarithm
+  v <- pmin(pmax(v, marks_at[1]), marks_at[5]); k <- pmin(4, findInterval(v, marks_at))
+  (k - 1 + (log10(v) - log10(marks_at[k])) / (log10(marks_at[k + 1]) - log10(marks_at[k]))) / 4
+}
 num <- function(v) format(v, big.mark = ",", trim = TRUE)
 
 # the first map has one mark for each distinct unit, a little larger the more arrays have that unit
@@ -58,7 +70,7 @@ frame <- function(main = NULL) {
 ragg::agg_png(file.path(out, "map_units.png"), width = 2400, height = round(2400 / aspect) + 230, res = 200)
 par(mar = c(2.6, 0.4, 2.6, 0.4), bg = "white")
 frame()
-shade <- ramp[pmin(100, pmax(1, 1 + floor(99 * log10(units$period) / log10(2100))))]
+shade <- ramp[1 + round(100 * place(units$period))]
 marks(units$x, units$y, units$n, shade)
 title(main = sprintf("Every distinct unit of the tandem repeat arrays of T2T-CHM13, units that read alike together (%s units of %s arrays)", num(nrow(units)), num(nrow(d))),
       adj = 0, cex.main = 0.95, col.main = ink, line = 1.4)
@@ -106,14 +118,14 @@ for (i in seq_len(nrow(fam))) {                            # in the order of the
 }
 u <- par("usr"); tall <- u[3] - u[4]                      # y runs downwards: u[3] is the bottom edge
 bw <- 0.16 * (u[2] - u[1]); bx <- u[1] + 0.012 * (u[2] - u[1]); by <- u[3] - 0.035 * tall
-rect(bx + bw * (0:99) / 100, by, bx + bw * (1:100) / 100, by - 0.012 * tall, col = ramp, border = NA)
-text(bx, by - 0.032 * tall, "shade: unit length, from 1 base", adj = 0, cex = 0.6, col = ink2)
-text(bx + bw, by - 0.032 * tall, "to 2,000 (each step ×10)", adj = 0, cex = 0.6, col = ink2)
+rect(bx + bw * (0:99) / 100, by, bx + bw * (1:100) / 100, by - 0.012 * tall, col = ramp[1 + round(100 * (0:99 + 0.5) / 100)], border = NA)
+for (k in 1:5) text(bx + bw * (k - 1) / 4, by - 0.032 * tall, num(marks_at[k]), adj = c(0, 0.5, 0.5, 0.5, 1)[k], cex = 0.6, col = ink2)      # the five lengths that have a stop each
+text(bx + bw + 0.012 * (u[2] - u[1]), by - 0.006 * tall, "colour: unit length, bases", adj = 0, cex = 0.6, col = ink2)
 kx <- bx; ky <- by + 0.02 * tall                           # below the ramp: what a mark is, and how its size goes
 text(kx, ky, "one mark, one unit · arrays that have it:", adj = 0, cex = 0.6, col = ink2)
 kx <- kx + abs(strwidth("one mark, one unit · arrays that have it:", cex = 0.6)) + 0.012 * (u[2] - u[1])
 for (n in c(1, 100, 10000)) {
-  if (n == 1) points(kx, ky, pch = 15, cex = 0.12, col = ramp[60]) else points(kx, ky, pch = 16, cex = mark(n), col = ramp[60])
+  if (n == 1) points(kx, ky, pch = 15, cex = 0.12, col = ink) else points(kx, ky, pch = 16, cex = mark(n), col = ink)
   text(kx + 0.008 * (u[2] - u[1]), ky, num(n), adj = 0, cex = 0.6, col = ink2)
   kx <- kx + 0.008 * (u[2] - u[1]) + abs(strwidth(num(n), cex = 0.6)) + 0.016 * (u[2] - u[1])
 }
@@ -216,7 +228,7 @@ at <- 10^(0:6); ay <- c(2, 10, 100, 1000, 10000, 100000)
 abline(v = log10(at), h = log10(ay), col = grid, lwd = 0.6)
 axis(1, at = log10(at), labels = formatC(at, format = "d", big.mark = ","), col = NA, col.ticks = "#c2c2c2", col.axis = ink2, cex.axis = 0.72)
 axis(2, at = log10(ay), labels = formatC(ay, format = "d", big.mark = ","), col = NA, col.ticks = "#c2c2c2", col.axis = ink2, cex.axis = 0.72, las = 1)
-points(px, py, pch = ".", col = adjustcolor(ramp[55], 0.5))
+points(px, py, pch = ".", col = adjustcolor(blues[55], 0.5))
 usr <- par("usr"); pin <- par("pin")
 slant <- atan2(-pin[2] / (usr[4] - usr[3]), pin[1] / (usr[2] - usr[1])) * 180 / pi      # the angle on paper of a line of equal length
 for (len in c(100, 1e4, 1e6)) {
@@ -267,7 +279,7 @@ mtext("(of those with 100 pieces or more) in which the largest share of pieces h
 for (k in seq_len(rows)) {
   r <- el[[shown[k]]]; y <- k + (k > length(most)) * gap
   v <- unlist(r$profile); steps <- length(v)
-  shade <- ramp[pmax(1, ceiling(100 * v / max(v)))]
+  shade <- blues[pmax(1, ceiling(100 * v / max(v)))]
   shade[v == 0] <- "#f1f1f1"
   rect(100 * (seq_len(steps) - 1) / steps, y - 0.36, 100 * seq_len(steps) / steps, y + 0.36, col = shade, border = NA)
   mtext(r$name, side = 2, at = y, las = 1, line = 0.4, cex = 0.62, col = ink)

@@ -2127,7 +2127,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('')
     w('| file | what it is |')
     w('| --- | --- |')
-    w(f'| `map_units.png` | the first view: one mark per distinct unit, shaded by unit length; the families and the {NAMED_UNITS} units with most arrays named |')
+    w(f'| `map_units.png` | the first view: one mark per distinct unit, coloured by unit length; the families and the {NAMED_UNITS} units with most arrays named |')
     w('| `map_made.svg` | how the map is made, in six drawings: written by `page.py`, with a real array and two real units |')
     w('| `map_views.png` | three families picked out in all three views |')
     w('| `map_tracks.png` | the first view eight times, with the units of the arrays of one RepeatMasker kind picked out in each |')

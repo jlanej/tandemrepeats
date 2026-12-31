@@ -142,12 +142,17 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
     if big:
         spread = lambda f: max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]) - min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']])      # noqa: E731
         f = max(big, key=spread)
-        text = f'{mb(min(f["bases_people_1_to_22"]))} to {mb(max(f["bases_people_1_to_22"]))} Mb in the {len(people)} haplotypes against {mb(f["bases_t2t_1_to_22"])} in T2T-CHM13'
-        # beside it the largest other family, so that a reader sees whether the haplotypes are short of every satellite or of this one
+        text = f'{mb(min(f["bases_people_1_to_22"]))} to {mb(max(f["bases_people_1_to_22"]))} Mb in the {len(people)} haplotypes, {mb(f["bases_t2t_1_to_22"])} in T2T-CHM13'
+        # beside it what the controls have, which are T2T-CHM13 read or assembled again: a family's total needs no place, so they
+        # can be set beside it here although their lanes are empty inside a long satellite
+        held = f.get('bases_controls_1_to_22') or []
+        if held:
+            text += f' and {mb(min(held))} to {mb(max(held))} in its controls' if len(held) > 1 else f' and {mb(held[0])} in its control'
+        # and the largest other family, so that a reader sees whether the haplotypes are short of every satellite or of this one
         rest = [x for x in big if x is not f]
         if rest:
             o = max(rest, key=lambda x: x['bases_t2t_1_to_22'])
-            text += f', while {o["label"]} is {mb(min(o["bases_people_1_to_22"]))} to {mb(max(o["bases_people_1_to_22"]))} against {mb(o["bases_t2t_1_to_22"])}'
+            text += f'; {o["label"]} {mb(min(o["bases_people_1_to_22"]))} to {mb(max(o["bases_people_1_to_22"]))} against {mb(o["bases_t2t_1_to_22"])}'
         out.append({'title': f'A satellite: {f["label"]}', 'text': text + ' (chromosomes 1 to 22)', 'fam': f['id']})
     best = None
     for row, why in (named or {}).items():
@@ -157,7 +162,9 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
             best = (max(units) - min(units), i, why, min(units), max(units), int(t_period[i]))
     if best:
         _, i, why, lo, hi, period = best
-        out.append({'title': f'A repeat inside a gene: {why.split(":")[0]}', 'text': f'{lo:.0f} to {hi:.0f} copies of its {period} bases', 'locus': i})
+        # in bases, as the panel of that array gives each genome's length: a haplotype's unit there may be one alike and of another
+        # length, and the alleles spelled unit by unit do not come to length over unit length either
+        out.append({'title': f'A repeat inside a gene: {why.split(":")[0]}', 'text': f'{round(lo * period):,} to {round(hi * period):,} bases of a {period}-base unit', 'locus': i})
     stretches = {g: (genomes[g].get('turned') or {}).get('stretches', []) for g in people}
     best = None                               # the stretch with most turned sequence in all: its length times the haplotypes that have it turned
     for g in people:

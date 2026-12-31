@@ -542,7 +542,8 @@ function sayLit() {
   if (!LIT) return;
   const where = s(new Set(LIT.binList.map((b) => META.chroms.findIndex((e) => b >= e.binFirst && b < e.binFirst + e.bins))).size, 'chromosome');
   if (LIT.from === 'map') c.textContent = `The squares under the pointer hold ${s(LIT.units, 'unit')} of T2T-CHM13: their ${s(LIT.n, 'array')}, on ${where}, are picked out here.`;
-  else if (LIT.from === 'chr') m.textContent = `${LIT.name} holds ${s(LIT.n, 'array')} of ${s(LIT.units, 'unit')}: the squares of those units are picked out here.`;
+  else if (LIT.from === 'chr') m.textContent = LIT.units === 1 ? `${LIT.name} holds ${s(LIT.n, 'array')}${LIT.n > 1 ? ', all' : ''} of one unit: its square is picked out here.`
+    : `${LIT.name} holds ${s(LIT.n, 'array')} of ${fmt(LIT.units)} different units: their squares are picked out here.`;
   else { m.textContent = `${LIT.name}: the squares of its units are picked out here.`; c.textContent = `${LIT.name}: its ${s(LIT.n, 'array')} in T2T-CHM13, on ${where}, are picked out here.`; }
 }
 function overlayChr() {
@@ -579,17 +580,20 @@ function drawGenomes() {
     // with nothing chosen, a genome's total is its bases in arrays, each base once (arrays overlap), as the page of T2T-CHM13 gives it;
     // among chosen arrays only their lengths can be added up, and the card says so
     const chosen = S.fam >= 0 || S.cells || S.bin, whole = bases(META.genomes[g].bases_each_once);
+    // which sex chromosomes a genome has says why totals are not like for like: T2T-CHM13 has both, a haplotype one
+    const lacks = META.genomes[g].lacks || [], has = ['chrX', 'chrY'].filter((c) => !lacks.includes(c));
+    const daughter = META.genomes[g].haplotype === 'paternal' && lacks.includes('chrY') && has.length === 1;
+    const sex = has.length ? ` \u00b7 ${has.join(', ')}${daughter ? ' (a woman)' : ''}` : '';
+    const sexTitle = !has.length ? '' : lacks.length ? `; and the sex chromosome this haplotype has (it has no ${lacks.join(' and no ')}${daughter ? ': the paternal haplotype of a woman' : ''})` : '; and that it has both sex chromosomes';
     if (g === 0) {
-      facts.append(el('b', null, chosen ? bases(a.sumT[0]) : whole), chosen ? ` added up, ${fmt(a.nT[0])} arrays chosen` : ` in ${fmt(a.nT[0])} arrays`);
-      facts.title = chosen ? 'The lengths of the chosen arrays of T2T-CHM13, added up' : 'Bases that lie in one array or more';
+      facts.append(el('b', null, chosen ? bases(a.sumT[0]) : whole), (chosen ? ` added up, ${fmt(a.nT[0])} arrays chosen` : ` in ${fmt(a.nT[0])} arrays`) + sex);
+      facts.title = (chosen ? 'The lengths of the chosen arrays of T2T-CHM13, added up' : 'Bases that lie in one array or more') + sexTitle;
     } else {
       const p = a.per[g];
-      const lacks = META.genomes[g].lacks || [], has = ['chrX', 'chrY'].filter((c) => !lacks.includes(c));
       const share = p.paired[0] ? p.differ[0] / p.paired[0] : 0;
-      facts.append(el('b', null, chosen ? bases(p.sum[0] + p.xsum[0]) : whole), ` ${chosen ? 'added up ' : ''}\u00b7 ${pct(p.differ[0], p.paired[0], share < 0.095 ? 1 : 0)} of pairs differ${lacks.length && has.length ? ' \u00b7 ' + has.join(', ') : ''}`);
+      facts.append(el('b', null, chosen ? bases(p.sum[0] + p.xsum[0]) : whole), ` ${chosen ? 'added up ' : ''}\u00b7 ${pct(p.differ[0], p.paired[0], share < 0.095 ? 1 : 0)} of pairs differ${sex}`);
       facts.title = (chosen ? 'The lengths of this genome\u2019s arrays among those chosen, added up' : 'Bases that lie in one array or more')
-        + '; the share of its pairs, an array of T2T-CHM13 and the array at its place here, that differ in length'
-        + (lacks.length && has.length ? `; and the sex chromosome this haplotype has (it has no ${lacks.join(' and no ')})` : '');
+        + '; the share of its pairs, an array of T2T-CHM13 and the array at its place here, that differ in length' + sexTitle;
     }
   }
 }
@@ -639,7 +643,7 @@ function drawChr() {
         ctx.fillRect(x0 + b * perBin, y, Math.max(1, perBin + 0.3), CHR.lane);
       }
     }
-    for (let lane = 1; lane < lanes.length; lane++) {    // a stretch that runs the other way in a genome: a dark line under its lane
+    for (let lane = 1; lane < lanes.length; lane++) {    // a stretch that runs the other way in a genome: a line under its lane
       const t = META.genomes[lanes[lane]].turned;
       if (!t || !PEOPLE.includes(lanes[lane])) continue;      // not for a control: half the pieces of the turned one are turned by design
       ctx.fillStyle = COL.ink;
@@ -736,7 +740,9 @@ function buildGenomes() {
     const who = el('div', 'who');
     if (g.role === 'control') who.append(el('span', 'tag', 'control'));           // said first, so that a narrow card still says it
     // a control is T2T-CHM13 again, and its tag says so: what is left of its name is what was done to it, which a narrow card still shows
-    who.append(el('b', null, g.role === 'control' ? g.label.replace(/^CHM13,? /, '') : g.label), el('span', null, g.role === 'control' ? '' : ` \u00b7 ${g.role === 'stage' ? 'the map\u2019s own genome' : g.population}`));
+    // on a narrow card what a genome is goes onto a second line, so that none is cut short
+    who.append(el('b', null, g.role === 'control' ? g.label.replace(/^CHM13,? /, '') : g.label));
+    if (g.role !== 'control') who.append(el('span', 'sep', ' \u00b7 '), el('span', 'what', g.role === 'stage' ? 'the map\u2019s genome' : g.population));
     card.append(who, el('canvas'), el('div', 'facts'));
     who.title = `${g.label}: ${g.population}. ${g.assembly}.`;
     card.title = i === 0 ? 'T2T-CHM13 itself. Click to see all genomes together.' : `Click to see ${g.label} beside T2T-CHM13 in every view.`;
@@ -810,12 +816,12 @@ function drawTiles() {
   const chosen = S.fam >= 0 || S.cells || S.bin, among = chosen ? ' among those chosen' : '';
   const range = (values, digits = 1) => { const lo = Math.min(...values), hi = Math.max(...values); return hi - lo < 0.05 ? `${lo.toFixed(digits)}%` : `${lo.toFixed(digits)} to ${hi.toFixed(digits)}%`; };
   const others = CONTROLS.filter((g) => g !== S.focus && a.per[g].paired[0]);
-  const few = (p) => (p.looked[0] ? `; for ${pct(p.hardly[0], p.looked[0], 0)} of those read, T2T-CHM13 has there under a quarter as many exact copies of the unit` : '');
+  const few = (p) => (p.looked[0] ? `; of the places read in T2T-CHM13\u2019s sequence, ${pct(p.hardly[0], p.looked[0], 0)} hold under a quarter as many exact copies of the unit` : '');
   tile(fmt(a.nT[0]), chosen ? `arrays of T2T-CHM13 among those chosen; their lengths add up to ${bases(a.sumT[0])}` : `arrays of T2T-CHM13, ${bases(META.genomes[0].bases_each_once)} in arrays`);
   if (S.focus === 0) {
     const all = `of the ${fmt(A.autosomal)} on chromosomes 1 to 22${among}`;
     tile(pct(A.everyPaired, A.autosomal), `${all} have an array at the same place in all ${PEOPLE.length} haplotypes`);
-    tile(pct(A.everySame, A.autosomal), `${all} have one of the very same length in all ${PEOPLE.length}`);
+    tile(pct(A.everySame, A.autosomal), `${all} have one exactly as long in all ${PEOPLE.length}`);
     let x = 0, d = 0, p = 0;
     const read = { hardly: [0], looked: [0] };
     for (const g of PEOPLE) { x += a.per[g].lone[0]; d += a.per[g].differ[0]; p += a.per[g].paired[0]; read.hardly[0] += a.per[g].hardly[0]; read.looked[0] += a.per[g].looked[0]; }
@@ -826,10 +832,13 @@ function drawTiles() {
     const p = a.per[S.focus], name = META.genomes[S.focus].label, tied = a.nT[0] - p.untied[0];
     const of = `of the ${fmt(tied)} tied to ${name}`;
     tile(pct(p.paired[0], tied), `${of} have an array at the same place there`, tied < a.nT[0] ? `of all ${fmt(a.nT[0])}: ${pct(p.paired[0], a.nT[0])}` : '');
-    tile(pct(p.same[0], tied), `${of} have one with the very same unit`);
+    tile(pct(p.paired[0] - p.differ[0], tied), `${of} have one exactly as long there`);
     tile(pct(p.differ[0], p.paired[0]), `of the ${fmt(p.paired[0])} pairs${among} differ in length`,
       others.length ? `in the ${others.length === 1 ? 'other control' : 'controls'}: ${range(others.map((g) => 100 * a.per[g].differ[0] / a.per[g].paired[0]))}` : '');
     tile(fmt(p.lone[0]), `arrays of ${name} have no array of T2T-CHM13 at their place${few(p)}`);
+    const note = el('div', 'note', `Tied: between two places where the repeats of ${name} follow T2T-CHM13\u2019s order, so that arrays can be paired one by one.`
+      + (tied < a.nT[0] ? ` The other ${fmt(a.nT[0] - tied)} lie in stretches too large or too repetitive for that, or on a chromosome it does not have.` : ''));
+    box.append(note);
   }
 }
 
@@ -953,7 +962,7 @@ function drawLoci() {
   keep.title = 'Click to put them in or leave them out.';
   keep.style.cssText = 'font-size:12px;padding:1px 8px;border-radius:10px';
   keep.addEventListener('click', () => { S.unclear = !S.unclear; drawLoci(); });
-  sub.append(`${S.unclear ? 'Among them' : 'Left out'}: ${fmt(unclear)} arrays that ${CONTROLS.length ? 'a control shows differently, that ' : ''}lie in a stretch turned round in some haplotype, that are over ${fmt(LONG)} bases in one, or of which one haplotype has over four times another\u2019s: there the difference is often the detector\u2019s doing, and the bases beside the array have to settle it. `, keep, ' ');
+  sub.append(`${S.unclear ? 'Among them' : 'Left out'}: ${fmt(unclear)} arrays that ${CONTROLS.length ? 'a control shows differently, that ' : ''}lie in a stretch turned round in some haplotype, that are over ${fmt(LONG)} bases in one, or of which one haplotype has over four times another\u2019s: there the difference is often in how the repeat was read, and the bases beside the array have to settle it. `, keep, ' ');
   sub.append('A filled square: an array at this place, blue if shorter than T2T-CHM13\u2019s, red if longer, grey if the same. A ring: no array there. Empty: nothing ties the place to T2T-CHM13. ',
     Object.keys(spelled).length ? '\u25c6 its alleles are spelled out, and measured by the bases beside them.' : '');
 }
@@ -1016,7 +1025,7 @@ function showFlanks(data) {
   const cells = [...document.querySelectorAll('#locus .lengths .flank')], f = (META.alleles && META.alleles.flanks) || {};
   if (!cells.length || !data.alleles.some((a) => a.between !== undefined)) return;
   cells[0].textContent = 'between its flanks';
-  cells[0].title = `The ${f.bases_either_side} bases before T2T-CHM13\u2019s array and the ${f.bases_either_side} after it, found around this genome\u2019s array: the bases between them. This length does not rest on the detector.`;
+  cells[0].title = `The ${f.bases_either_side} bases before T2T-CHM13\u2019s array and the ${f.bases_either_side} after it, found around this genome\u2019s array: the bases between them. This length does not rest on how the repeat was read.`;
   let found = 0, asked = 0, agree = 0;
   const unit = D.t_period[S.locus];
   for (const cell of cells.slice(1)) {
@@ -1031,14 +1040,22 @@ function showFlanks(data) {
   const say = el('div', 'dim');
   say.style.cssText = 'font-size:12px;margin-top:4px';
   say.textContent = `Between its flanks: the ${f.bases_either_side} bases before and after T2T-CHM13\u2019s array were found beside the array in ${found} of the ${asked} other genomes, and that many bases lie between them, `
-    + `whatever the detector made of them. \u2713 as long as the array, to within one unit: ${agree} of ${found}.`;
+    + `however the repeat between them was read. \u2713 as long as the array, to within one unit: ${agree} of ${found}.`;
   $('#locus .keys').after(say);
 }
 function drawAlleles(box, data) {
   box.textContent = '';
   showFlanks(data);
   const title = el('div', 'title', 'Spelled unit by unit'); title.style.cssText = 'font-weight:650;margin-top:12px';
-  const sub = el('div', 'dim', `Every allele is cut into units at the same place of the unit, and each kind of unit has one letter and one shade in all genomes: A is the commonest. ${data.alphabet.length} kinds of unit in all.`);
+  // the units are written as they lie on T2T-CHM13's strand; the unit's name above the panel has no strand, and is often the other one
+  const named = unitText(D.t_unit[S.locus], 1e9), lies = data.unit || '', turn = (u) => [...u].reverse().map((c) => OTHER[c] || c).join('');
+  const circle = (u, v) => u.length === v.length && (u + u).includes(v);
+  const reads = lies.length <= 60 ? ` There the unit reads ${lies}` : '';             // a long unit is not written out a second time
+  const strand = !lies || !/^[ACGT]+$/.test(named) || lies === named ? '' : circle(named, lies) ? (reads ? `${reads}: its name above, begun at another base.` : '')
+    : circle(named, turn(lies)) ? (reads ? `${reads}: its name above, on the other strand.` : ' There the unit is its name above on the other strand.') : (reads ? `${reads}.` : '');
+  const lengths = data.alphabet.map((x) => x[1].length), apart = Math.max(...lengths) - Math.min(...lengths);
+  const sub = el('div', 'dim', `Every allele is cut into units at the same place of the unit, as it lies on T2T-CHM13\u2019s strand.${strand} Each kind of unit has one letter and one shade in all genomes: A is the commonest. `
+    + `${data.alphabet.length} kinds of unit in all${apart ? `, of ${Math.min(...lengths)} to ${Math.max(...lengths)} bases` : ''}.`);
   sub.style.fontSize = '12.5px';
   box.append(title, sub);
   const kinds = data.alphabet.length, most = Math.max(1, ...data.alleles.map((a) => (a.units ? a.units.length : 0)));
@@ -1057,8 +1074,10 @@ function drawAlleles(box, data) {
       const step = Math.min(14, w / most);
       for (let j = 0; j < a.units.length; j++) {
         const k = a.units[j];
-        ctx.fillStyle = paint(k < 12 ? shade(k) : rgb(COL.mute));
-        ctx.fillRect(j * step, 1, Math.max(1, step - (step > 4 ? 1 : 0)), h - 2);
+        // a rarer kind is a short bar: the commonest kind is grey too, and the two must not look alike
+        ctx.fillStyle = paint(k < 12 ? shade(k) : rgb(COL.ink2));
+        if (k < 12) ctx.fillRect(j * step, 1, Math.max(1, step - (step > 4 ? 1 : 0)), h - 2);
+        else ctx.fillRect(j * step, Math.round(h * 0.34), Math.max(1, step - (step > 4 ? 1 : 0)), Math.max(2, Math.round(h * 0.32)));
         if (step >= 10 && k < 62) { ctx.fillStyle = k > 5 ? '#ffffff' : COL.ink; ctx.font = '9px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(data.alphabet[k][0], j * step + (step - 1) / 2, h / 2 + 0.5); }
       }
     });
@@ -1067,10 +1086,10 @@ function drawAlleles(box, data) {
   const key = el('div', 'alphabet');
   data.alphabet.slice(0, 12).forEach(([letter, seq, n], k) => {
     const s = el('span'), dot = el('i'); dot.style.background = paint(shade(k));
-    s.append(dot, `${letter}  `, el('span', 'mono', seq.length > 44 ? seq.slice(0, 43) + '…' : seq), ` \u00d7${fmt(n)}`);
+    s.append(dot, `${letter}  `, el('span', 'mono', seq.length > 44 ? seq.slice(0, 43) + '…' : seq), ` ${seq.length} bases \u00d7${fmt(n)}`);
     key.append(s);
   });
-  if (kinds > 12) key.append(el('span', 'dim', `and ${kinds - 12} rarer kinds, drawn grey`));
+  if (kinds > 12) { const rare = el('span', 'dim'), bar = el('i', 'short'); bar.style.background = COL.ink2; rare.append(bar, `and ${kinds - 12} rarer kinds, drawn as short bars`); key.append(rare); }
   box.append(key);
 }
 
@@ -1116,7 +1135,7 @@ function genomeRows(view, q) {     // one line for each genome at one place of o
 function spanRows(k) {
   const span = A.spans[k], table = el('table'), chrom = META.chroms.findIndex((e) => e.name === span.chr), sc = scale('bin');
   const head = el('tr');
-  head.append(el('td'), el('td', 'n dim', `in arrays, ${fmt(span.from)} to ${fmt(span.to)} Mb`));
+  head.append(el('td'), el('td', 'n dim', 'bases in arrays, the whole satellite'));
   table.append(head);
   let all = 0;
   for (let q = span.first; q <= span.last; q++) all += A.bin.sumT[q];
@@ -1133,7 +1152,12 @@ function spanRows(k) {
       : META.genomes[g].loose ? `not compared: ${bases(META.genomes[g].bases_not_placed_on_t2t)} of its arrays in the whole genome could not be placed` : 'not tied to T2T-CHM13 here'));
     table.append(tr);
   }
-  return table;
+  if (!ORDER.some((g) => g > 0 && !A.runs[g][k].ok && !D.lack[g][chrom] && META.genomes[g].loose)) return table;
+  // why a genome is not compared here, and where it is: a family's total needs no place
+  const box = el('div'), why = el('div', 'dim', 'Not placed: arrays on a piece of an assembly where nothing pairs with T2T-CHM13. Every genome\u2019s total, for each family, is in the table of families.');
+  why.style.cssText = 'margin-top:4px;max-width:620px';
+  box.append(table, why);
+  return box;
 }
 
 const drag = { on: false, view: '', x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -1209,7 +1233,8 @@ function chrEvents() {
     const from = hit.b * META.bin, to = from + META.bin, turned = PEOPLE.filter((g) => ((META.genomes[g].turned || {}).stretches || []).some(([c, a, b]) => c === hit.row.c.name && a < to && b >= from));
     const more = turned.length ? [el('div', 'dim', `Runs the other way here in ${turned.map((g) => META.genomes[g].label).join(', ')}.`)] : [];
     if (S.measure === 'amount' && A.whole[q] >= 0) {
-      more.push(el('div', 'dim', 'Inside a long satellite. Its arrays are not paired one by one, so each genome is compared over the whole of it.'));
+      const span = A.spans[A.whole[q]];
+      more.push(el('div', 'dim', `Inside a long satellite, which runs from ${fmt(span.from)} to ${fmt(span.to)} Mb. Its arrays are not paired one by one, so each genome is compared over the whole of it.`));
       tip([head, ...more, spanRows(A.whole[q])], ev.clientX, ev.clientY);
     } else tip([head, ...more, genomeRows(A.bin, q)], ev.clientX, ev.clientY);
     if (!LIT || LIT.at !== q || LIT.from !== 'chr') light('chr', rowsOf(D.byBin, [q]), { at: q, name });     // the map lights up with the units of the arrays there

@@ -510,7 +510,7 @@ def limits(meta):
         '**The long satellites are compared as a whole.** Two genomes are not cut into arrays alike inside a satellite of megabases, and where a stretch holds too many arrays '
         'of one kind they are not paired one by one. So on the chromosomes a genome is compared over the whole of such a satellite: megabases in a row that arrays of '
         f'{n(meta["shown"].get("satellite", 30000))} bases or more fill for the most part. How much a genome has there is right; where within the satellite it lies is not known. '
-        'A genome some of whose arrays could be put nowhere, as the controls here, is not compared in a satellite at all.',
+        'A genome some of whose arrays could not be placed, as the controls here, is not compared in a satellite at all.',
         '**An assembly is a reading too.** Ribosomal DNA is left as gaps in some of these assemblies and written out from a model in others, so its families differ for that reason alone. '
         'What the controls differ by is the least that any difference must exceed.',
         '**Places are T2T-CHM13\'s.** An array of another genome is drawn where its partner lies, or where its paired neighbours put it. A stretch that is turned round or moved in one genome '

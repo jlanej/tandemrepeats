@@ -66,7 +66,7 @@ txt1 <- paste0("A stretch counts when the sequence is the same L bases further o
 open_png("fig1_strict.png", 900, 500)
 par(mar = c(3.2, 9.5, 1.2, 1.5), oma = c(0, 0, top_lines(txt1), 0))
 rows <- nrow(strict)
-plot(NA, xlim = c(0, 54), ylim = c(rows + 0.6, 0.4), axes = FALSE, xlab = "million bases", ylab = "")
+plot(NA, xlim = c(0, 58), ylim = c(rows + 0.6, 0.4), axes = FALSE, xlab = "million bases", ylab = "")
 for (v in seq(0, 50, 10)) segments(v, 0.4, v, rows + 0.6, col = grid, lwd = 1)
 axis(1, at = seq(0, 50, 10), col = NA, col.ticks = NA)
 h <- uy(20)
@@ -76,13 +76,12 @@ for (i in seq_len(rows)) {
   hbar(0, inside - (if (shown) ux(1) else 0), i, h, blue, round = !shown)
   if (shown) hbar(inside + ux(1), total, i, h, orange)
   outside <- strict$bases[i] - strict$in_arrays[i]
-  text(total + ux(8), i, if (outside >= 1e5) mb(outside) else paste(num(outside), "bases"), adj = c(0, 0.5), cex = 0.8, col = ink)
+  text(total + ux(8), i, paste(if (outside >= 1e5) mb(outside) else paste(num(outside), "bases"), "in no array"), adj = c(0, 0.5), cex = 0.8, col = ink)
   mtext(strict$lag[i], side = 2, at = i, las = 1, line = 0.6, cex = 0.8, col = ink)
 }
 mtext("L, bases", side = 2, at = 0.3, las = 1, line = 0.6, cex = 0.75, col = ink2)
-text(30, 2.6, "at each bar's end: the bases of it that are in no array", adj = c(0, 0.5), cex = 0.76, col = ink2)
-segments(0, 6.5, 54, 6.5, col = ink2, lwd = 1.5, lty = "24")
-text(53.6, 6.5 - uy(9), "the longest unit tandem.py looks for: 2,000", adj = c(1, 0.5), cex = 0.75, col = ink2)
+segments(0, 6.5, 58, 6.5, col = ink2, lwd = 1.5, lty = "24")
+text(57.6, 6.5 - uy(9), "tandem.py's longest unit: 2,000", adj = c(1, 0.5), cex = 0.75, col = ink2)
 key(30, 1.1, c("inside an array of tandem.py, whatever its unit", "in no array"), c(blue, orange))
 heading("What the strict reading of the sequence finds, and how much of it the arrays hold", txt1)
 invisible(dev.off())
@@ -263,7 +262,8 @@ dr <- read.delim(file.path(src, "drift.tsv"), check.names = FALSE)
 beta <- read.delim(file.path(src, "beta.tsv"), check.names = FALSE)
 txt5 <- paste0("Made-up arrays of 60 copies of a 68-base unit or 30 of a 171-base unit, each copy changed independently, so two copies differ in about twice as much. ",
                "tandem.py lays the sequence against itself; a search that is given the unit lays it against the unit. The squares are the real genome as another ",
-               "program reads it, and are not a measure of the same thing: they show that the real satellite falls off where the made-up arrays do. ",
+               "program reads it, and are not a measure of the same thing: the real satellite falls off over the same range, and sooner than made-up ",
+               "arrays of its own unit length, 68 bases. ",
                "Each square stands for the pieces between the two ends of its line. Where lines run together, their dots are set side by side.")
 open_png("fig5_drift.png", 900, 470)
 par(mar = c(3.6, 4.4, 1.2, 15), oma = c(0, 0, top_lines(txt5), 0))

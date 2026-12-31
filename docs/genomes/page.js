@@ -1127,8 +1127,10 @@ function spanRows(k) {
     if (g === S.focus) name.style.fontWeight = '650';
     const run = A.runs[g][k];
     dot.style.background = run.ok ? paint(colour(Math.log2((run.s + 1) / (run.t + 1)), S.focus === 0 ? scaleFor(g, 'bin') : sc)) : 'transparent';
+    // a genome that is not compared says why. Arrays that could not be placed cannot be counted for one stretch, since they are
+    // in none: the number is that of the whole genome, and the line says so, as it stands in a column headed with the stretch
     tr.append(name, run.ok ? el('td', 'n', bases(run.s)) : el('td', 'dim', D.lack[g][chrom] ? 'has no such chromosome'
-      : META.genomes[g].loose ? `not compared: ${bases(META.genomes[g].bases_not_placed_on_t2t)} of its arrays have no place` : 'not tied to T2T-CHM13 here'));
+      : META.genomes[g].loose ? `not compared: ${bases(META.genomes[g].bases_not_placed_on_t2t)} of its arrays in the whole genome could not be placed` : 'not tied to T2T-CHM13 here'));
     table.append(tr);
   }
   return table;

@@ -163,7 +163,7 @@ def main():
       'compared by the bases and units they share, never by their ends. |')
     if 'pairs' in n:
         w(f"| Two neighbouring elements read as a repeat | {n['pairs'][0]:,} arrays of under three copies over two pieces of one kind of element, "
-          f"{mb(n['pairs'][1], 1)}. | **Leave.** What belongs in a catalogue is a matter of taste, and the map labels them. |")
+          f"{mb(two[0] if two else n['pairs'][1], 1)}. | **Leave.** What belongs in a catalogue is a matter of taste, and the map labels them. |")
     w(f"| Hidden-state models, exact repetitions, Fourier spectra | Stretches with no unequal base hold {pct(s['exact_in_arrays'], arr)} of the bases in "
       'arrays; the others are in [FIELD.md](FIELD.md). | **Leave.** |')
     w('| Tools that read the order of the kinds of unit in a set (a higher-order repeat) | Nothing read suggests they find more arrays. For alpha satellite '
@@ -194,8 +194,9 @@ def main():
       f"with an array; {under:,} of those fall short of `tandem.py`'s own floor, 1.9 copies and a score of 30 beyond the first copy. Of "
       f"the other {within_floor[0]:,}, only the {strongest[0]} strongest were given to `tandem.py` alone: {none}. In the {t['runs_1000'][0]} runs of 1,000 "
       f"bases or more that only Tandem Repeats Finder has, each base was set beside the base one of its units before: in {t['runs_1000'][2]} runs fewer than "
-      f"{again['low is under']:.0%} are equal, and {chance:.0%} are where neither reads a repeat. `tandem.py` in turn has {mb(t['arrays_only_bases'], 1)} "
-      f"that Tandem Repeats Finder has not{loose}.")
+      f"{again['low is under']:.0%} are equal. Where neither reads a repeat, {chance:.0%} of the bases equal the base that far before, so "
+      f"{again['low is under']:.0%} is little above chance. `tandem.py` in turn has {mb(t['arrays_only_bases'], 1)} that Tandem Repeats Finder has "
+      f"not{loose}.")
     w('')
 
     w('## Three things tried')
@@ -211,8 +212,8 @@ def main():
     if lu:
         w(f"- **Found.** `long_units.py` gives each place that either reading names to `tandem.py`, its longest unit set just above the unit named. "
           f"{lu['left_out']} places with a unit over {lu['longest']:,} are left out: the alignment table grows with the square of the unit, to 24 GB at "
-          f"45,000. The other {lu['places']:,} give {lu['arrays']:,} arrays with a unit over 2,000, {mb(lu['bases'], 1)}, {mb(lu['bases_in_no_array'], 1)} "
-          f"of it in no array of the table, in {lu['seconds'] / 60:.0f} minutes on {lu['processes']} cores.")
+          f"45,000. The other {lu['places']:,} give {lu['arrays']:,} arrays with a unit over 2,000, {mb(lu['bases'], 1)}, in "
+          f"{lu['seconds'] / 60:.0f} minutes on {lu['processes']} cores.")
     everyone = 'all' if plr['half_or_more'] == plr['arrays'] else str(plr['half_or_more'])
     w(f"- **On made-up arrays.** Of {plr['arrays']} with units of 2,500 and 5,000, each copy up to 5% from the unit, it finds {everyone} at the planted "
       f"unit, within 2%, with {int(plr['least'] * 1000) / 10:.1f}% of the planted bases or more.")
@@ -303,7 +304,7 @@ def main():
         units = ' and '.join(f'{unit:,}' for _, _, unit, *_ in se['arrays'])
         count = {2: 'two', 3: 'three', 4: 'four'}.get(len(se['arrays']), str(len(se['arrays'])))
         w('')
-        w(f"The beta satellite array above comes out there as {count} arrays, with units of {units}; all but "
+        w(f"There the beta satellite array above is {count} arrays, with units of {units}; all but "
           f"{se['bases'] - se['in_arrays_of_the_other_run']:,} of its {se['bases']:,} bases are in arrays either way.")
     w('')
     with open(os.path.join(folder, 'README.md'), 'w') as handle:
@@ -553,7 +554,8 @@ def main():
       'merged intervals.')
     w('- How the table of long units stands to the strict reading (the bases beyond reach in no array that lie in its arrays), and how much of the '
       'arrays over two pieces of one kind of element Tandem Repeats Finder has not, are counted base by base in `figdata.py` and again from merged '
-      'intervals in `check.py`.')
+      'intervals in `check.py`.'
+      + (f" The bases of those {n['pairs'][0]:,} arrays are counted once, {two[0]:,}; their lengths add up to {n['pairs'][1]:,}." if two else ''))
     w('- The made-up arrays are their own check: the answer is planted.')
     w('')
     w('## What is not in the report')

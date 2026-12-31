@@ -64,7 +64,7 @@ The table of arrays is the released one, which the detector wrote before that me
 - The bases Tandem Repeats Finder has, and those of them in no array, agree with what the map counted by its own code, to the precision it gives.
 - The arrays with a unit of one alpha satellite monomer or several, and the alpha satellite of the track in them and in any array, are counted base by base in `figdata.py` and again from merged intervals in `check.py`. All agree to the base.
 - The table of long units is looked at again from its pieces by `check.py`: every piece lies in an array whose unit is within 5% of its own, no two arrays are left that touch and have such units, and the bases of the arrays, and those of them in no array of the table, are counted from merged intervals.
-- How the table of long units stands to the strict reading (the bases beyond reach in no array that lie in its arrays), and how much of the arrays over two pieces of one kind of element Tandem Repeats Finder has not, are counted base by base in `figdata.py` and again from merged intervals in `check.py`.
+- How the table of long units stands to the strict reading (the bases beyond reach in no array that lie in its arrays), and how much of the arrays over two pieces of one kind of element Tandem Repeats Finder has not, are counted base by base in `figdata.py` and again from merged intervals in `check.py`. The bases of those 58,966 arrays are counted once, 26,965,924; their lengths add up to 27,209,358.
 - The made-up arrays are their own check: the answer is planted.
 
 ## What is not in the report

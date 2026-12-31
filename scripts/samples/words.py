@@ -94,7 +94,7 @@ def in_short(meta):
         f = max(big, key=spread)
         lo, hi = min(f['bases_people_1_to_22']), max(f['bases_people_1_to_22'])
         cs = [f'{mb(b)} in {c}' for b, c in zip(f['bases_controls_1_to_22'], m['controls']) if controls and any(g['label'] == c and g.get('floor') == 'yes' for g in controls.values())]
-        items.append(f'**In bases, the satellites.** {f["label"]} holds from {mb(lo)} to {mb(hi)} in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has {mb(f["bases_t2t_1_to_22"])}'
+        items.append(f'**In bases, the satellites.** The family "{f["label"]}" holds from {mb(lo)} to {mb(hi)} in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has {mb(f["bases_t2t_1_to_22"])}'
                      + (f', and its controls {a_list(cs)}.' if cs else '.'))
     if 'new_units' in m:
         u = m['new_units']

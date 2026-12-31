@@ -55,7 +55,7 @@ Two still pictures of it, drawn by `scripts/samples/figure.R` from the page's da
 
 - **Shared.** Of the 810,320 arrays of T2T-CHM13 on chromosomes 1 to 22, 76.1% have an array at the same place in all 8 other haplotypes, and 40.1% have one of the same length to the base in all of them.
 - **Differing.** Of all pairs of an array of T2T-CHM13 and the array at its place in a haplotype, 29.0% differ in length (1.3% in CHM13 by Verkko and 0.5% in CHM13 cut, which are the same genome as T2T-CHM13); with units of 1 to 6 bases it is 46.9%.
-- **In bases, the satellites.** HSat2 and HSat3 holds from 39.4 Mb to 57.7 Mb in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has 73.7 Mb, and its controls 75.7 Mb in CHM13 by Verkko and 73.8 Mb in CHM13 cut.
+- **In bases, the satellites.** The family "HSat2 and HSat3" holds from 39.4 Mb to 57.7 Mb in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has 73.7 Mb, and its controls 75.7 Mb in CHM13 by Verkko and 73.8 Mb in CHM13 cut.
 - **Units the map lacks.** A haplotype has 46,053 to 59,779 units that are not on the map, 200,396 between them; 94.2% are 0.8 alike or more to a unit of the map and stand beside it, and 11,593 have no relative.
 - **Repeats T2T-CHM13 lacks.** About 65,885 arrays of a haplotype have no array of T2T-CHM13 at their place, but the sequence of T2T-CHM13, read with no detector, holds the repeat in 83.3% of those that could be read; in 16.7%, 6,583 arrays a haplotype, it hardly does.
 

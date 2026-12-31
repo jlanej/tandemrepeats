@@ -144,13 +144,42 @@ panel <- function(colour, alpha, title, sub) {
 short <- function(text, most) ifelse(nchar(text) > most, paste0(substr(text, 1, most - 1), "\u2026"), text)
 
 # ---------------------------------------------------------------- the map, once for each genome
-# two rows, filled a column at a time as on the page: a person's two haplotypes stand one above the other
-cols <- ceiling(G / 2)
+# two rows as on the page: T2T-CHM13 with the control that sets the grey under it, then a column for each person with the
+# maternal haplotype above the paternal one, then the other controls. A genome of the table that is not on the page keeps its place.
+entries <- lapply(seq_len(G), function(g) list(g = g, role = role[g], person = genomes[[g]]$person, hap = genomes[[g]]$haplotype,
+                                              floor = identical(genomes[[g]]$floor, "yes"), row = genomes[[g]]$row, label = label[g]))
+for (x in meta$notThere) entries[[length(entries) + 1]] <- list(g = NA, role = x$role, person = x$person, hap = x$haplotype, floor = identical(x$floor, "yes"), row = x$row, label = x$label)
+entries <- entries[order(vapply(entries, function(e) e$row, 0))]
+slot <- matrix(0L, nrow = 2, ncol = length(entries) + 1)
+columns <- character(0)
+column_of <- function(key) { if (!(key %in% columns)) columns <<- c(columns, key); match(key, columns) }
+placed <- rep(FALSE, length(entries))
+for (k in seq_along(entries)) if (entries[[k]]$role == "stage") { slot[1, column_of("stage")] <- k; placed[k] <- TRUE }
+for (k in seq_along(entries)) if (entries[[k]]$role == "control" && entries[[k]]$floor && slot[2, 1] == 0) { slot[2, 1] <- k; placed[k] <- TRUE }
+for (k in seq_along(entries)) if (entries[[k]]$role == "genome") {
+  cc <- column_of(paste("person", entries[[k]]$person)); want <- if (grepl("^pat", entries[[k]]$hap)) 2 else 1
+  if (slot[want, cc] != 0) want <- 3 - want
+  slot[want, cc] <- k; placed[k] <- TRUE
+}
+cc <- length(columns) + 1; rr <- 1
+for (k in seq_along(entries)) if (!placed[k]) { slot[rr, cc] <- k; if (rr == 2) { cc <- cc + 1; rr <- 1 } else rr <- 2 }
+slot <- slot[, colSums(slot) > 0, drop = FALSE]
+cols <- ncol(slot)
+shown_order <- slot[slot > 0]                       # the order the panels are drawn in: down each column
+panel_no <- slot; panel_no[slot > 0] <- seq_along(shown_order)
 wide <- 400 * cols + 60
 agg_png(file.path(folder, "genomes_map.png"), width = wide, height = 2 * 300 + 250, res = 150, background = "white")
-layout(rbind(matrix(c(seq_len(G), rep(0, 2 * cols - G)), nrow = 2), rep(G + 1, cols)), heights = c(300, 300, 170))
+layout(rbind(panel_no, rep(length(shown_order) + 1, cols)), heights = c(300, 300, 170))
 par(mar = c(0.3, 0.4, 2.4, 0.4), oma = c(0, 0.3, 2.4, 0.3), family = "sans")
-for (g in seq_len(G)) {
+for (k in shown_order) {
+  g <- entries[[k]]$g
+  if (is.na(g)) {                                   # in the table, not on the page: its place is kept and says so
+    plot.new(); plot.window(c(0, cx), c(0, cy), asp = 1, xaxs = "i", yaxs = "i")
+    box(col = "#e7e7e7", lty = 2)
+    mtext(entries[[k]]$label, side = 3, line = 1.0, adj = 0, cex = 0.74, font = 2, col = ink)
+    text(cx / 2, cy / 2, "not on the page:\nits arrays could not be read to the end", cex = 0.9, col = ink2)
+    next
+  }
   if (g == 1) {
     show0 <- cell_t > 0
     colour <- rep(NA_character_, ncell); colour[show0] <- c_stage(log10(cell_t[show0] + 1) / 6.5)
@@ -184,7 +213,8 @@ invisible(dev.off())
 
 # ---------------------------------------------------------------- families down, genomes across
 # the people first, then the controls, a little apart
-people <- c(which(role == "genome"), which(role == "control"))
+made_here <- vapply(genomes, function(g) identical(g$terms, "made here"), TRUE)
+people <- c(which(role == "genome"), which(role == "control" & !made_here), which(role == "control" & made_here))      # the controls as on the page: another assembly first
 is_person <- role[people] == "genome"
 pairs <- sapply(people, function(g) per[[g]]$pairs)
 differ <- sapply(people, function(g) per[[g]]$differ)

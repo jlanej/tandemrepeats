@@ -503,6 +503,9 @@ def main():
     w('- The bases Tandem Repeats Finder has, and those of them in no array, agree with what the map counted by its own code, to the precision it gives.')
     w('- The arrays with a unit of one alpha satellite monomer or several, and the alpha satellite of the track in them and in any array, are counted base by base '
       'in `figdata.py` and again from merged intervals in `check.py`. All agree to the base.')
+    w('- The table of long units is looked at again from its pieces by `check.py`: every piece lies in an array whose unit is within 5% of its own, '
+      'no two arrays are left that touch and have such units, and the bases of the arrays, and those of them in no array of the table, are counted from '
+      'merged intervals.')
     w('- The made-up arrays are their own check: the answer is planted.')
     w('')
     w('## What is not in the report')

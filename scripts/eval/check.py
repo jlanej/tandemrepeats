@@ -25,7 +25,10 @@ Stops with an error at the first statement that does not hold.
                      satellite monomer or several, beside what the
                      satellite track has as alpha satellite, which
                      figdata.py counts base by base: this last one once
-                     figdata.py has written WORK/fig/numbers.json
+                     figdata.py has written WORK/fig/numbers.json. The
+                     table of long units, from its pieces: every piece in
+                     an array of like unit, no two arrays left to join,
+                     and the bases of the arrays those of the pieces
 """
 import argparse
 import json
@@ -273,6 +276,41 @@ def genome(args):
         track = [sum(g['censat'][k][i] for k in ('hor', 'dhor', 'mon')) for i in (0, 1)]
         need(f"and {held:,} of them in any array (numbers.json: {written['alpha_in_arrays']:,}; gaps.json: {track[1]:,} of {track[0]:,})",
              held == written['alpha_in_arrays'] == track[1] and alpha == track[0])
+    long_units(args, table, index)
+
+
+def long_units(args, table, index):
+    """The table long_units.py makes of its pieces, looked at again without joining anything."""
+    paths = [os.path.join(args.work, 'long_units' + end) for end in ('.pieces.tsv', '.tsv', '.json')]
+    if not all(os.path.exists(p) for p in paths):
+        return
+
+    def rows(path):
+        with open(path) as handle:
+            head = handle.readline().rstrip('\n').split('\t')
+            return [dict(zip(head, line.rstrip('\n').split('\t'))) for line in handle]
+    pieces = [(r['name'], int(r['start']) - 1, int(r['end']), int(r['period'])) for r in rows(paths[0])]
+    arrays = [(r['name'], int(r['start']) - 1, int(r['end']), int(r['period']), int(r['pieces']), int(r['bases_in_no_array'])) for r in rows(paths[1])]
+    written = json.load(open(paths[2]))
+
+    def like(a, b):
+        return abs(a - b) <= 0.05 * a or abs(a - b) <= 0.05 * b
+    held = sum(any(q[0] == p[0] and q[1] <= p[1] and p[2] <= q[2] and like(q[3], p[3]) for q in arrays) for p in pieces)
+    need(f'{len(pieces)} pieces of long_units.py: each lies in an array whose unit is within 5% of its own ({held}), and the {len(arrays)} arrays '
+         f"count {sum(q[4] for q in arrays)} pieces (long_units.json: {written['arrays']} arrays)",
+         held == len(pieces) == sum(q[4] for q in arrays) and len(arrays) == written['arrays'])
+    left = sum(x[0] == y[0] and x[1] <= y[2] and y[1] <= x[2] and like(x[3], y[3]) for i, x in enumerate(arrays) for y in arrays[i + 1:])
+    need(f'no two of the arrays touch or overlap with units within 5% of one another ({left} such pairs)', left == 0)
+    of_pieces = of_arrays = free = 0
+    for name in sorted({p[0] for p in pieces}):
+        mine = merge([[q[1], q[2]] for q in arrays if q[0] == name])
+        of_arrays += total(mine)
+        of_pieces += total(merge([[p[1], p[2]] for p in pieces if p[0] == name]))
+        own = index.get(name, np.zeros(0, np.int64))
+        free += total(minus(mine, merge(np.c_[table['start'][own], table['end'][own]].tolist())))
+    need(f"bases in the pieces {of_pieces:,} and in the arrays {of_arrays:,} (long_units.json: {written['bases']:,})",
+         of_pieces == of_arrays == written['bases'])
+    need(f"of them in no array of the table: {free:,} (long_units.json: {written['bases_in_no_array']:,})", free == written['bases_in_no_array'])
 
 
 def main():

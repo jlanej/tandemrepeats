@@ -235,10 +235,10 @@ def main():
                 continue
             want.append((records[a['rec'][p]], int(a['start'][p]), int(a['end'][p])))
             owner.append((i, int(z['turn'][p]) or 1, kind))
-        for (i, turn, kind), s, (record, first, last) in zip(owner, cut(fasta[g['name']], want), want):
+        for (i, turn, kind), s, (record, begins, ends) in zip(owner, cut(fasta[g['name']], want), want):
             texts[i][k] = s if turn > 0 else s.translate(COMPLEMENT)[::-1]
             notes[i][k] = {2: '', 3: 'a unit alike', 4: 'read another way'}[kind]
-            places[i][k] = f'{chromosome.get(record, "")}{record}:{first:,}-{last:,}' + ('' if turn > 0 else ', turned round')
+            places[i][k] = f'{chromosome.get(record, "")}{record}:{begins:,}-{ends:,}' + ('' if turn > 0 else ', turned round')
         say(f'{g["name"]}: {len(want):,} alleles cut')
 
     # ---- spelled together

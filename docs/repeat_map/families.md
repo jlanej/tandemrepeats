@@ -2,9 +2,9 @@
 
 Written by `scripts/map/page.py`. 897,888 arrays, 339,661 distinct units, 4,868 families. The 61 families listed are the 50 with most arrays, the 30 with most bases and those named by hand; the arrays whose unit is in no family are the last line.
 
-Mb counts each base once, however many of the family's arrays hold it. "Two of its units alike" is the middle value over 150 pairs of the family's units picked at random and laid base against base, beside the same for a unit of the family and one from another family. A value near 1 is a tight family; a low one is a chain of units in which each is like the next.
+Mb counts each base once, however many of the family's arrays hold it. "Two of its units alike" is the median over 150 pairs of the family's units picked at random and laid base against base, beside the same for a unit of the family and one from another family. A value near 1 is a tight family; a low one is a chain of units in which each is like the next.
 
-| family | arrays | Mb | distinct units | unit length: tenth, middle, nine tenths | copies, middle | copies alike, middle | sharp bounds | two of its units alike | one of its units and another family's | RepeatMasker has most of its arrays as | inside one piece of an element | in a segmental duplication | most arrays on |
+| family | arrays | Mb | distinct units | unit length: tenth, median, nine tenths | copies, median | copies alike, median | sharp bounds | two of its units alike | one of its units and another family's | RepeatMasker has most of its arrays as | inside one piece of an element | in a segmental duplication | most arrays on |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
 | poly-A and A-rich | 145,737 | 5.22 | 4,973 | 1, 1, 7 | 27.0 | 97.9% | 70% | 0.62 | 0.47 | Alu 62% | 45% | 7% | chr1 8%, chr2 8% |
 | AAAT, AAT and other A-and-T units | 107,361 | 5.23 | 45,361 | 4, 10, 20 | 4.7 | 95.5% | 63% | 0.54 | 0.44 | simple repeat 42% | 21% | 8% | chr2 8%, chr1 8% |

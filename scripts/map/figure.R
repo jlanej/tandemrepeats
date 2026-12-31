@@ -5,9 +5,9 @@
 #
 # Reads WORK/map.arrays.tsv and WORK/map.labels.tsv, which page.py writes, WORK/long.tsv (long.py) and
 # WORK/elements.json (elements.py). Writes to OUT_FOLDER:
-#   map_units.png     every distinct unit placed by what it is made of, one mark each, shaded by unit length, families named
+#   map_units.png     every distinct unit, one mark each, units that read alike together, shaded by unit length, families named
 #   map_tracks.png    the same map eight times, each with the units of the arrays one RepeatMasker kind covers picked out
-#   map_views.png     three families picked out in three views: unit make-up, array build, place in the genome
+#   map_views.png     three families picked out in three views: which units are alike, array build, place in the genome
 #   map_long.png      every array by unit length and copies, with the repeats whose unit is over 2,000 bases as rings
 #   map_elements.png  where arrays lie along the transposable elements that most often hold one
 # The colours are a single-hue ramp for a measure, and at most three hues with grey for what is picked out.
@@ -60,11 +60,9 @@ par(mar = c(2.6, 0.4, 2.6, 0.4), bg = "white")
 frame()
 shade <- ramp[pmin(100, pmax(1, 1 + floor(99 * log10(units$period) / log10(2100))))]
 marks(units$x, units$y, units$n, shade)
-big <- which(units$n >= 1000)                              # an outline round the mark of a unit that a thousand arrays or more have
-points(units$x[big], units$y[big], pch = 1, cex = mark(units$n[big]) + 0.14, lwd = 0.6, col = ink)
-title(main = sprintf("Every distinct unit of the tandem repeat arrays of T2T-CHM13, placed by what it is made of (%s units of %s arrays)", num(nrow(units)), num(nrow(d))),
+title(main = sprintf("Every distinct unit of the tandem repeat arrays of T2T-CHM13, units that read alike together (%s units of %s arrays)", num(nrow(units)), num(nrow(d))),
       adj = 0, cex.main = 0.95, col.main = ink, line = 1.4)
-mtext("One mark per distinct unit, a little larger the more arrays have that unit. The twelve units with most arrays are named with their count; a name without a count is a family. Units that read alike, base against base, lie together; distances between islands mean nothing.",
+mtext("One mark per distinct unit, a little larger the more arrays have that unit. The twelve units with most arrays are outlined and named with their count; a name without a count is a family, tied to its place by a short line. Units that read alike lie together; distances between islands mean nothing.",
       side = 3, adj = 0, line = 0.35, cex = 0.53, col = ink2)
 placed <- list()
 fits <- function(b) !any(vapply(placed, function(p) b[1] < p[3] && b[3] > p[1] && b[2] < p[4] && b[4] > p[2], TRUE))
@@ -88,13 +86,14 @@ for (i in seq_len(nrow(named))) {                          # the units with most
     break
   }
 }
-fam <- lab[kind == "family"]
+fam <- lab[kind == "family" & !(label %in% named$label)]    # a family called after a unit that is named here is not named a second time
 for (i in order(-fam$arrays)) {
   w <- abs(strwidth(fam$label[i], cex = 0.66, font = 1)) * 1.1
-  x <- min(max(fam$map_x[i], xlim[1] + w / 2), xlim[2] - w / 2); y <- fam$map_y[i] - 0.016 * (ylim[1] - ylim[2])
+  x <- min(max(fam$map_x[i], xlim[1] + w / 2), xlim[2] - w / 2); y <- fam$map_y[i] - 0.022 * (ylim[1] - ylim[2])
   b <- c(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
   if (!fits(b)) next
   placed[[length(placed) + 1]] <- b
+  segments(fam$map_x[i], fam$map_y[i], min(max(fam$map_x[i], x - w / 2.4), x + w / 2.4), y + h / 2.8, lwd = 0.7, col = ink)      # from its place to its name
   halo(x, y, fam$label[i])
 }
 u <- par("usr"); tall <- u[3] - u[4]                      # y runs downwards: u[3] is the bottom edge
@@ -107,11 +106,10 @@ text(kx, ky, "one mark, one unit · arrays that have it:", adj = 0, cex = 0.6, c
 kx <- kx + abs(strwidth("one mark, one unit · arrays that have it:", cex = 0.6)) + 0.012 * (u[2] - u[1])
 for (n in c(1, 100, 10000)) {
   if (n == 1) points(kx, ky, pch = 15, cex = 0.12, col = ramp[60]) else points(kx, ky, pch = 16, cex = mark(n), col = ramp[60])
-  if (n >= 1000) points(kx, ky, pch = 1, cex = mark(n) + 0.14, lwd = 0.6, col = ink)
   text(kx + 0.008 * (u[2] - u[1]), ky, num(n), adj = 0, cex = 0.6, col = ink2)
   kx <- kx + 0.008 * (u[2] - u[1]) + abs(strwidth(num(n), cex = 0.6)) + 0.016 * (u[2] - u[1])
 }
-text(kx, ky, "· ringed from 1,000 arrays", adj = 0, cex = 0.6, col = ink2)
+text(kx, ky, "· outlined: the twelve units that are named", adj = 0, cex = 0.6, col = ink2)
 invisible(dev.off())
 
 # ---------------------------------------------------------------- 2: the same map, one kind of RepeatMasker annotation at a time
@@ -119,6 +117,7 @@ kinds <- d[, .N, by = repeatmasker_kind][order(-N)]
 show <- head(kinds$repeatmasker_kind, 8)
 ragg::agg_png(file.path(out, "map_tracks.png"), width = 2400, height = round(2 * (600 / aspect + 95)) + 150, res = 200)
 par(mfrow = c(2, 4), mar = c(0.3, 0.3, 1.5, 0.3), oma = c(0, 0, 3.2, 0), bg = "white")
+set.seed(7)                                                   # the same arrays in grey on every run
 rest <- sample(nrow(d), 250000)
 for (k in show) {
   frame()
@@ -148,7 +147,7 @@ ragg::agg_png(file.path(out, "map_views.png"), width = 2400, height = 1900, res 
 layout(matrix(c(1, 1, 2, 4, 3, 4), 3, 2, byrow = TRUE), heights = c(0.155, 0.5, 0.5), widths = c(1, 1))
 par(bg = "white", mar = c(0, 0.5, 0, 0.5))
 plot.new(); plot.window(c(0, 1), c(0, 1), xaxs = "i", yaxs = "i")
-text(0, 0.86, "Three families in three views: what the unit is made of, how the array is built, where it is", adj = 0, cex = 1.05, font = 2, col = ink)
+text(0, 0.86, "Three families in three views: which units are alike, how the array is built, where it is", adj = 0, cex = 1.05, font = 2, col = ink)
 for (i in seq_along(pick)) {
   m <- slot %in% i
   points(0.008 + (i - 1) * 0.335, 0.47, pch = 16, cex = 1.3, col = hue[i])
@@ -159,7 +158,7 @@ heading <- function(text) title(main = text, adj = 0, cex.main = 0.9, font.main 
 
 par(mar = c(0.4, 0.5, 1.6, 0.8))
 plot(NA, xlim = xlim, ylim = ylim, xaxs = "i", yaxs = "i", axes = FALSE, xlab = "", ylab = "")
-heading("What the unit is made of: one mark per unit, like units together")
+heading("Which units are alike: one mark per unit, like units together")
 marks(units$x, units$y, units$n, mute, 1)
 for (i in seq_along(pick)) { mine <- in_units(which(slot == i)); points(mine$x, mine$y, pch = 16, cex = pmax(0.28, mark(mine$n)), col = adjustcolor(hue[i], 0.7)) }
 

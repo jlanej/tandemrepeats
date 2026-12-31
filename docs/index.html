@@ -8,72 +8,217 @@
 </head>
 <body class="viz-root">
 <main>
-<h1>A map of the tandem repeats of a complete human genome</h1>
-<p class="lede">A tandem repeat is a stretch of DNA in which one unit of bases comes again and again, copy after copy. <code>tandem.py</code> found 897,888 such arrays, with units of 1 to 2,000 bases, in the complete human genome T2T-CHM13v2.0; together they cover 312.3 Mb, 10.0% of it. Here is every one of them, three times over: placed by what its unit is made of, by how the array is built, and by where it is. Highlight a group in one view and it lights up in the other two. A second layer says what each array is to the transposable elements, the segmental duplications, the genes and the annotated satellites of the same genome, and adds the repeats whose unit is too long for <code>tandem.py</code>. Sequence the map has never seen can be <a href="#place">placed on it</a>.</p>
-<nav class="jump"><a href="#shows">What it shows</a><a href="#elements">Arrays inside elements</a><a href="#long">Longer units</a><a href="#satellites">Beside the satellite annotation</a><a href="#place">Placing a new sequence</a><a href="#known">What was known</a><a href="#limits">What it cannot show</a><a href="#made">How it was made</a><a href="families.html">The families, with sequence</a><a href="https://github.com/jlanej/tandemrepeats">The source</a></nav>
-
-<div class="controls">
-  <label>Shade every array by
-    <select id="shade"></select>
-  </label>
-  <label>List to pick highlights from
-    <select id="by"></select>
-  </label>
-  <label>Find or place a unit, or find a place
-    <input type="text" id="find" placeholder="AATGG,  CAGCAGCAG  or  chr9:44,000,000-48,000,000" spellcheck="false">
-  </label>
-  <button id="go">Go</button>
-  <button id="reset">Reset the views</button>
-  <span class="scale" id="scale"></span>
-</div>
-<div class="dim" id="find-status" hidden></div>
-<div class="chips" id="chips"></div>
-
-<div id="loading">Fetching 897,888 arrays…</div>
-<div id="app" hidden>
-<div class="top">
-  <figure class="card">
-    <div class="title">What the unit is made of</div>
-    <div class="sub">One mark is one distinct unit of the arrays that <code>tandem.py</code> found. A unit that many arrays have gets a slightly larger mark; the scale is in the corner. Units that read alike, base against base, lie together.</div>
-    <div class="stage"><canvas id="c-unit"></canvas><div class="zoom" data-for="unit"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
-    <figcaption>Point at a mark to read its unit and how many arrays have it; click to keep it, and to go on to those arrays. Drag to move. To zoom, pinch, or hold Ctrl (⌘ on a Mac) and scroll, or use + and −; double-click to reset. Hold Shift and draw a loop to highlight what is inside. How far apart two islands are means nothing; only who is next to whom does.</figcaption>
-  </figure>
-  <div class="side">
-    <div class="card detail" id="detail"><h3>One unit, or one array</h3><div class="dim">Point at a mark or a dot to read it. Click to keep it here.</div></div>
-    <div class="card">
-      <h3 id="tabletitle">Groups</h3>
-      <div class="dim" style="font-size:12.5px;margin-bottom:6px">Click a row to highlight it in all three views, up to three at a time. Click a column head to sort by it. Mb counts each base once.</div>
-      <input type="text" id="filter" placeholder="filter this list" style="width:100%;box-sizing:border-box;margin-bottom:6px">
-      <div class="tablewrap"><table id="classes"></table></div>
+<div class="first">
+<header class="head">
+  <div class="headrow">
+    <h1>A map of the tandem repeats of a complete human genome</h1>
+    <div class="finder">
+      <input type="text" id="find" placeholder="find  AATGG  or  chr9:44,000,000-48,000,000" spellcheck="false" aria-label="Find or place a unit, or find a place">
+      <button id="go">Find</button>
+      <div class="card" id="find-status" hidden></div>
     </div>
   </div>
+  <p class="lede">A tandem repeat is a unit of DNA that comes twice or more in a row: two Alu elements side by side are one. The detector <a href="https://github.com/jlanej/tandemrepeats/blob/main/scripts/tandem.py"><code>tandem.py</code></a> found 897,888 such arrays in the complete human genome T2T-CHM13v2.0: 312.3 Mb, 10.0% of it. Each distinct unit is one mark, near the units whose bases mostly match its own; the chromosomes below show its arrays. The same map shows where <a href="genomes.html">8 more haplotypes of 4 people</a> differ.</p>
+  <nav class="jump"><a class="also" href="genomes.html">8 more haplotypes</a><a href="#how">How it is made</a><a href="#connections">Connections</a><a href="#built">Array view</a><a href="#shows">Findings</a><a href="#elements">In elements</a><a href="#long">Longer units</a><a href="#satellites">Satellites</a><a href="#finder">Beside Tandem Repeats Finder</a><a href="#place">Place a sequence</a><a href="#known">Already known</a><a href="#limits">Limits</a><a href="families.html">Families</a></nav>
+</header>
+<div id="loading">Fetching 897,888 arrays…</div>
+<div class="workspace" id="app" hidden>
+  <figure class="card view" id="f-unit">
+    <div class="vhead">
+      <span class="title">Which units are alike</span>
+      <span class="sub" id="unit-said" data-said="Near marks are alike units. Across the mass or between islands, distance means nothing.">Near marks are alike units. Across the mass or between islands, distance means nothing.</span>
+      <span class="tools"><label class="inline">colour by <select id="shade"></select></label></span>
+    </div>
+    <div class="hold"><canvas id="c-unit"></canvas><div class="zoom" data-for="unit"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
+  </figure>
+  <figure class="card view" id="f-gen">
+    <div class="vhead">
+      <span class="title">Where the arrays are</span>
+      <span class="sub" id="gen-said" data-said="Stronger colour: more bases in arrays. Line above: centromere (largest alpha satellite). One scale.">Stronger colour: more bases in arrays. Line above: centromere (largest alpha satellite). One scale.</span>
+      <span class="tools"><select id="strip" aria-label="A track to draw under each chromosome"></select></span>
+    </div>
+    <div class="hold"><canvas id="c-gen"></canvas><div class="zoom" data-for="gen"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
+  </figure>
+  <div class="side">
+    <div class="card detail" id="detail"><div class="word"><b>Family</b>: a group of alike units. The map has 4,868, several to an island and many in the large mass.</div><div class="word"><b>Track</b>: one of four published annotations of this genome: RepeatMasker, centromere satellites, segmental duplications, RefSeq genes.</div></div>
+    <div class="card lists">
+      <div class="tabs"><button id="tab-conn" data-tab="conn">Connections</button><button id="tab-groups" data-tab="groups">Colour a group</button></div>
+      <div class="pane" id="pane-conn">
+        <p class="what">A <b>connection</b>: the map joins what a track keeps apart, or parts what a track joins. Click one to colour it.</p>
+        <div id="conn-list"></div>
+        <a class="more dim small" href="#connections" id="conn-more"></a>
+      </div>
+      <div class="pane" id="pane-groups" hidden>
+        <div class="row"><select id="by" aria-label="The list to pick highlights from"></select><input type="text" id="filter" placeholder="filter"></div>
+        <div class="tablewrap"><table id="classes"></table></div>
+        <div class="dim small">Click a row to colour it in every view, three at most. Click a column head to sort. Mb counts each base once.</div>
+      </div>
+    </div>
+  </div>
+  <div class="statusbar"><div class="chips" id="chips"></div>
+    <span class="imprint" id="imprint"><span><a href="https://github.com/jlanej/tandemrepeats">jlanej</a>, December 2026</span><a href="https://github.com/jlanej/tandemrepeats/releases">Download the arrays</a></span>
+    <details class="help"><summary>Using the views</summary><div class="card">
+      <div><b>Point</b> at the map: the chromosomes light up where the arrays of the marks in the circle lie. Point at a chromosome: the map lights up with the units of the arrays in that stretch.</div>
+      <div><b>Click</b> a mark or an array to keep it beside the map; a mark's arrays then stay marked on the chromosomes.</div>
+      <div><b>Colour a group</b> by a line under Connections or a row under Colour a group, by Shift-drawing a loop on the map, or by Shift-dragging along a chromosome: three groups at most, in every view.</div>
+      <div><b>Move</b> by dragging. <b>Zoom</b> by pinching, by holding Ctrl (⌘ on a Mac) and scrolling, or with + and −; a double-click, or Reset, undoes it. From four times closer the chromosomes also show the repeats with longer units, as boxes.</div>
+    </div></details>
+    <button id="reset">Reset the views</button></div>
 </div>
-<div class="bottom">
+</div>
+
+<h2 id="how">How the map is made, in six steps</h2>
+<p class="dim">The sequence alone makes the map. The drawings show a real array and two real units.</p>
+<ol class="steps">
+<li class="card"><svg viewBox="0 0 240 104" role="img" aria-label="Find the arrays"><text x="8.0" y="16.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">chr10:8,469,781</text><rect x="10.5" y="26" width="37.8" height="15" rx="2" fill="var(--wash)" stroke="var(--s1)" stroke-width="0.7"/><rect x="49.7" y="26" width="37.8" height="15" rx="2" fill="none" stroke="var(--s1)" stroke-width="0.7"/><rect x="88.9" y="26" width="37.8" height="15" rx="2" fill="var(--wash)" stroke="var(--s1)" stroke-width="0.7"/><rect x="128.1" y="26" width="37.8" height="15" rx="2" fill="none" stroke="var(--s1)" stroke-width="0.7"/><rect x="167.3" y="26" width="37.8" height="15" rx="2" fill="var(--wash)" stroke="var(--s1)" stroke-width="0.7"/><text x="14.9" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="20.7" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="26.5" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="32.3" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="38.1" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="43.9" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="54.1" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="59.9" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><rect x="63.0" y="27.6" width="5.4" height="11.8" rx="1.5" fill="var(--ink)"/><text x="65.7" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="71.5" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><rect x="74.6" y="27.6" width="5.4" height="11.8" rx="1.5" fill="var(--ink)"/><text x="77.3" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="83.1" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="93.3" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="99.1" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="104.9" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="110.7" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="116.5" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="122.3" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="132.5" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="138.3" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="144.1" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="149.9" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="155.7" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="161.5" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="171.7" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="177.5" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><rect x="180.6" y="27.6" width="5.4" height="11.8" rx="1.5" fill="var(--ink)"/><text x="183.3" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="189.1" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><rect x="192.2" y="27.6" width="5.4" height="11.8" rx="1.5" fill="var(--ink)"/><text x="194.9" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="200.7" y="37.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="208.6" y="37.0" font-size="9.2" font-weight="400" text-anchor="start" fill="var(--ink2)">…</text><text x="12.0" y="60.0" font-size="9" font-weight="400" text-anchor="start" fill="var(--ink)">one unit of 6 bases, 19.3 times over</text><text x="12.0" y="74.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">the copies are 91% alike: changed bases in black</text></svg><div><b>1. Find the arrays.</b> <code>tandem.py</code> reads the genome and reports every stretch in which a unit of 1 to about 2,000 bases stands side by side at least 1.9 times: 897,888 arrays.</div></li>
+<li class="card"><svg viewBox="0 0 240 104" role="img" aria-label="Read each unit as a circle"><circle cx="52" cy="54" r="27" fill="none" stroke="var(--axis)" stroke-width="1"/><circle cx="52.0" cy="27.0" r="7.5" fill="var(--surface)"/><text x="52.0" y="30.6" font-size="11" font-weight="650" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><circle cx="75.4" cy="40.5" r="7.5" fill="var(--surface)"/><text x="75.4" y="44.1" font-size="11" font-weight="650" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><circle cx="75.4" cy="67.5" r="7.5" fill="var(--surface)"/><text x="75.4" y="71.1" font-size="11" font-weight="650" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><circle cx="52.0" cy="81.0" r="7.5" fill="var(--surface)"/><text x="52.0" y="84.6" font-size="11" font-weight="650" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><circle cx="28.6" cy="67.5" r="7.5" fill="var(--surface)"/><text x="28.6" y="71.1" font-size="11" font-weight="650" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><circle cx="28.6" cy="40.5" r="7.5" fill="var(--surface)"/><text x="28.6" y="44.1" font-size="11" font-weight="650" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="106.9" y="30.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="112.7" y="30.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="118.5" y="30.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="124.3" y="30.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="130.1" y="30.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="135.9" y="30.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="144.8" y="30.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">as read here</text><text x="106.9" y="45.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="112.7" y="45.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="118.5" y="45.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="124.3" y="45.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="130.1" y="45.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="135.9" y="45.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="144.8" y="45.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">from another base</text><text x="106.9" y="60.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="112.7" y="60.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="118.5" y="60.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="124.3" y="60.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="130.1" y="60.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="135.9" y="60.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="144.8" y="60.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">on the other strand</text><text x="104.0" y="82.0" font-size="9.2" font-weight="650" text-anchor="start" fill="var(--ink)">all one unit: AACCCT</text></svg><div><b>2. Read each unit as a circle.</b> A repeat can be written from any of its bases and on either strand, so each array's unit is closed into a circle with no strand: TAACCC, ACCCTA and GGGTTA are one unit, AACCCT. That leaves 339,661 distinct units.</div></li>
+<li class="card"><svg viewBox="0 0 240 104" role="img" aria-label="Count each unit&#x27;s words"><rect x="7.5" y="6" width="18.4" height="14" rx="2" fill="var(--wash)" stroke="var(--s1)" stroke-width="1"/><text x="10.9" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="16.7" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="22.5" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="28.3" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="34.1" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="39.9" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="45.7" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="51.5" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="57.3" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="63.1" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="68.9" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="74.7" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="80.5" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="86.3" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="92.1" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="97.9" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="103.7" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="109.5" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="115.3" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="121.1" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="126.9" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="132.7" y="16.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><path d="M132.7,7 C132.7,-1.5 16.9,-1.5 11.3,3.2" fill="none" stroke="var(--ink2)" stroke-width="0.8"/><path d="M8.7,1.6 L10.9,5.6 L14.3,2.6 Z" fill="var(--ink2)"/><text x="141.6" y="16.0" font-size="8" font-weight="400" text-anchor="start" fill="var(--ink2)">words of 3, then 4, 5, 6</text><rect x="8.0" y="30" width="11.9" height="32" rx="2" fill="var(--s1)"/><text x="13.9" y="27.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">4</text><text x="13.9" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">CCA</text><rect x="23.1" y="38" width="11.9" height="24" rx="2" fill="var(--s1)"/><text x="29.0" y="35.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">3</text><text x="29.0" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">CAC</text><rect x="38.1" y="46" width="11.9" height="16" rx="2" fill="var(--s1)"/><text x="44.1" y="43.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">2</text><text x="44.1" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">AAG</text><rect x="53.2" y="46" width="11.9" height="16" rx="2" fill="var(--s1)"/><text x="59.1" y="43.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">2</text><text x="59.1" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">GCC</text><rect x="68.3" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="74.2" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="74.2" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ACC</text><rect x="83.3" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="89.3" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="89.3" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ACG</text><rect x="98.4" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="104.3" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="104.3" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ACT</text><rect x="113.5" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="119.4" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="119.4" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">AGA</text><rect x="128.5" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="134.5" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="134.5" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ATC</text><rect x="143.6" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="149.5" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="149.5" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ATG</text><rect x="158.7" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="164.6" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="164.6" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">CAA</text><rect x="173.7" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="179.7" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="179.7" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">CGC</text><rect x="188.8" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="194.7" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="194.7" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">GAA</text><rect x="203.9" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="209.8" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="209.8" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">GCA</text><rect x="218.9" y="54" width="11.9" height="8" rx="2" fill="var(--s1)"/><text x="224.9" y="51.5" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)">1</text><text x="224.9" y="71.0" font-size="6.6" font-weight="400" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">GGA</text><text x="8.0" y="84.0" font-size="8" font-weight="400" text-anchor="start" fill="var(--ink2)">round the circle that is 22 words of 3, of 15 kinds:</text><text x="8.0" y="96.0" font-size="8" font-weight="400" text-anchor="start" fill="var(--ink2)">a word and its other strand are one (TGG counts as CCA)</text></svg><div><b>3. Count each unit&#x27;s words.</b> The words of 3 to 6 bases are counted round the circle, and by those counts each unit's 30 nearest units are found: a quick first look at who might be a relative.</div></li>
+<li class="card"><svg viewBox="0 0 240 104" role="img" aria-label="Lay them base against base"><text x="14.9" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="14.9" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="20.7" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="20.7" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="26.5" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="26.5" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="32.3" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="32.3" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="38.1" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="38.1" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="43.9" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="43.9" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="49.7" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="49.7" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="55.5" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="55.5" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="61.3" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="61.3" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="67.1" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="67.1" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><rect x="70.0" y="4" width="5.8" height="27" rx="1.5" fill="var(--ink)"/><text x="72.9" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="72.9" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><rect x="75.8" y="4" width="5.8" height="27" rx="1.5" fill="var(--ink)"/><text x="78.7" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="78.7" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><rect x="81.6" y="4" width="5.8" height="27" rx="1.5" fill="var(--ink)"/><text x="84.5" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="84.5" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="90.3" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="90.3" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="96.1" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="96.1" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="101.9" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="101.9" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="107.7" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="107.7" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><rect x="110.6" y="4" width="5.8" height="27" rx="1.5" fill="var(--ink)"/><text x="113.5" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="113.5" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--surface)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="119.3" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="119.3" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="125.1" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="125.1" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="130.9" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="130.9" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="136.7" y="14.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="136.7" y="27.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="145.6" y="14.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">one unit</text><text x="145.6" y="27.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">the other, turned</text><text x="12.0" y="45.0" font-size="9" font-weight="400" text-anchor="start" fill="var(--ink)">18 of 22 bases the same: 0.82 alike</text><text x="12.0" y="58.0" font-size="9" font-weight="650" text-anchor="start" fill="var(--ink)">linked, because that is 0.8 or more</text><text x="12.0" y="75.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">turned: the map holds the other unit as</text><text x="14.9" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="20.7" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="26.5" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="32.3" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="38.1" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="43.9" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="49.7" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="55.5" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="61.3" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="67.1" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="72.9" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="78.7" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="84.5" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="90.3" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="96.1" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="101.9" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">A</text><text x="107.7" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="113.5" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">C</text><text x="119.3" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="125.1" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">T</text><text x="130.9" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="136.7" y="87.0" font-size="9.2" font-weight="500" text-anchor="middle" fill="var(--ink2)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">G</text><text x="12.0" y="99.0" font-size="8.5" font-weight="400" text-anchor="start" fill="var(--ink2)">and reads it on its other strand, from base 3</text></svg><div><b>4. Lay them base against base.</b> Each unit is laid along each of its nearest, base against base, and the share of bases that match is how alike the two are (each is written out as a repeat, copy after copy, so that unequal lengths can be compared; a base gained or lost counts against). 8,736,056 pairs were measured; the 2,738,477 that are 0.8 alike or more are linked.</div></li>
+<li class="card"><svg viewBox="0 0 240 104" role="img" aria-label="Draw the map"><line x1="38" y1="40" x2="54" y2="30" stroke="var(--axis)" stroke-width="0.9"/><line x1="38" y1="40" x2="60" y2="50" stroke="var(--axis)" stroke-width="0.9"/><line x1="38" y1="40" x2="44" y2="60" stroke="var(--axis)" stroke-width="0.9"/><line x1="54" y1="30" x2="60" y2="50" stroke="var(--axis)" stroke-width="0.9"/><line x1="54" y1="30" x2="70" y2="38" stroke="var(--axis)" stroke-width="0.9"/><line x1="60" y1="50" x2="70" y2="38" stroke="var(--axis)" stroke-width="0.9"/><line x1="38" y1="40" x2="30" y2="52" stroke="var(--axis)" stroke-width="0.9"/><line x1="44" y1="60" x2="30" y2="52" stroke="var(--axis)" stroke-width="0.9"/><line x1="60" y1="50" x2="56" y2="66" stroke="var(--axis)" stroke-width="0.9"/><line x1="44" y1="60" x2="56" y2="66" stroke="var(--axis)" stroke-width="0.9"/><circle cx="38" cy="40" r="3.4" fill="var(--ink)"/><circle cx="54" cy="30" r="3.4" fill="var(--ink)"/><circle cx="60" cy="50" r="3.4" fill="var(--ink)"/><circle cx="44" cy="60" r="3.4" fill="var(--ink)"/><circle cx="70" cy="38" r="3.4" fill="var(--ink)"/><circle cx="30" cy="52" r="3.4" fill="var(--ink)"/><circle cx="56" cy="66" r="3.4" fill="var(--ink)"/><line x1="168" y1="48" x2="184" y2="38" stroke="var(--axis)" stroke-width="0.9"/><line x1="168" y1="48" x2="190" y2="58" stroke="var(--axis)" stroke-width="0.9"/><line x1="168" y1="48" x2="174" y2="66" stroke="var(--axis)" stroke-width="0.9"/><line x1="184" y1="38" x2="190" y2="58" stroke="var(--axis)" stroke-width="0.9"/><line x1="184" y1="38" x2="200" y2="46" stroke="var(--axis)" stroke-width="0.9"/><line x1="190" y1="58" x2="200" y2="46" stroke="var(--axis)" stroke-width="0.9"/><line x1="190" y1="58" x2="174" y2="66" stroke="var(--axis)" stroke-width="0.9"/><circle cx="168" cy="48" r="3.4" fill="var(--ink)"/><circle cx="184" cy="38" r="3.4" fill="var(--ink)"/><circle cx="190" cy="58" r="3.4" fill="var(--ink)"/><circle cx="174" cy="66" r="3.4" fill="var(--ink)"/><circle cx="200" cy="46" r="3.4" fill="var(--ink)"/><text x="8.0" y="14.0" font-size="9" font-weight="650" text-anchor="start" fill="var(--ink)">near: alike</text><line x1="84" y1="46" x2="152" y2="50" stroke="var(--ink2)" stroke-width="0.9" stroke-dasharray="3 3"/><text x="118.0" y="40.0" font-size="8.5" font-weight="400" text-anchor="middle" fill="var(--ink2)">how far apart:</text><text x="118.0" y="62.0" font-size="8.5" font-weight="400" text-anchor="middle" fill="var(--ink2)">means nothing</text><text x="8.0" y="98.0" font-size="8" font-weight="400" text-anchor="start" fill="var(--ink2)">lines join the most alike; UMAP pulls them together</text></svg><div><b>5. Draw the map.</b> UMAP is given the 15 most alike of each unit's 30 nearest and lays all units out so that these stand together. Near means alike. Farther off, distance means nothing: not between two islands, nor across the large mass, where units change little by little.</div></li>
+<li class="card"><svg viewBox="0 0 240 104" role="img" aria-label="Find the families"><circle cx="50.3" cy="48.0" r="31.1" fill="var(--wash)" stroke="var(--s1)" stroke-width="1.2"/><line x1="38" y1="40" x2="54" y2="30" stroke="var(--axis)" stroke-width="0.9"/><line x1="38" y1="40" x2="60" y2="50" stroke="var(--axis)" stroke-width="0.9"/><line x1="38" y1="40" x2="44" y2="60" stroke="var(--axis)" stroke-width="0.9"/><line x1="54" y1="30" x2="60" y2="50" stroke="var(--axis)" stroke-width="0.9"/><line x1="54" y1="30" x2="70" y2="38" stroke="var(--axis)" stroke-width="0.9"/><line x1="60" y1="50" x2="70" y2="38" stroke="var(--axis)" stroke-width="0.9"/><line x1="38" y1="40" x2="30" y2="52" stroke="var(--axis)" stroke-width="0.9"/><line x1="44" y1="60" x2="30" y2="52" stroke="var(--axis)" stroke-width="0.9"/><line x1="60" y1="50" x2="56" y2="66" stroke="var(--axis)" stroke-width="0.9"/><line x1="44" y1="60" x2="56" y2="66" stroke="var(--axis)" stroke-width="0.9"/><circle cx="38" cy="40" r="3.4" fill="var(--s1)"/><circle cx="54" cy="30" r="3.4" fill="var(--s1)"/><circle cx="60" cy="50" r="3.4" fill="var(--s1)"/><circle cx="44" cy="60" r="3.4" fill="var(--s1)"/><circle cx="70" cy="38" r="3.4" fill="var(--s1)"/><circle cx="30" cy="52" r="3.4" fill="var(--s1)"/><circle cx="56" cy="66" r="3.4" fill="var(--s1)"/><circle cx="183.2" cy="51.2" r="26.6" fill="var(--wash)" stroke="var(--s2)" stroke-width="1.2"/><line x1="168" y1="48" x2="184" y2="38" stroke="var(--axis)" stroke-width="0.9"/><line x1="168" y1="48" x2="190" y2="58" stroke="var(--axis)" stroke-width="0.9"/><line x1="168" y1="48" x2="174" y2="66" stroke="var(--axis)" stroke-width="0.9"/><line x1="184" y1="38" x2="190" y2="58" stroke="var(--axis)" stroke-width="0.9"/><line x1="184" y1="38" x2="200" y2="46" stroke="var(--axis)" stroke-width="0.9"/><line x1="190" y1="58" x2="200" y2="46" stroke="var(--axis)" stroke-width="0.9"/><line x1="190" y1="58" x2="174" y2="66" stroke="var(--axis)" stroke-width="0.9"/><circle cx="168" cy="48" r="3.4" fill="var(--s2)"/><circle cx="184" cy="38" r="3.4" fill="var(--s2)"/><circle cx="190" cy="58" r="3.4" fill="var(--s2)"/><circle cx="174" cy="66" r="3.4" fill="var(--s2)"/><circle cx="200" cy="46" r="3.4" fill="var(--s2)"/><circle cx="118" cy="84" r="3.4" fill="var(--ink2)"/><text x="8.0" y="14.0" font-size="9" font-weight="650" text-anchor="start" fill="var(--ink)">a family</text><text x="232.0" y="14.0" font-size="9" font-weight="650" text-anchor="end" fill="var(--ink)">another</text><text x="118.0" y="98.0" font-size="8.5" font-weight="400" text-anchor="middle" fill="var(--ink2)">no link: in no family</text></svg><div><b>6. Find the families.</b> A family is a community of the links (Leiden): units with many links among themselves and few to the rest. That gives 4,868 families, and 93,431 units with no link, in no family.</div></li>
+</ol>
+<p>No annotation took part in any step. Four published ones, here called tracks (RepeatMasker, the centromere satellite annotation, segmental duplications and RefSeq genes), are laid over the finished map, which is why <a href="#connections">what the map joins and a track keeps apart</a> can be counted. <a href="#limits">What the map cannot show</a> and <a href="#made">every step, with its script</a>, are at the foot of the page.</p>
+
+<h2 id="built">The same arrays, by how each is built</h2>
+<div class="bottom" id="app2" hidden>
   <figure class="card">
     <div class="title">How the array is built</div>
     <div class="sub">Here one dot is one array, placed by two things measured on it:
       <select id="ax"></select> across, <select id="ay"></select> up.
-      <label class="inline"><input type="checkbox" id="longer" checked> with the longer units, as rings</label></div>
+      <label class="inline"><input type="checkbox" id="longer" checked> and the repeats with units over 2,000 bases, as rings</label></div>
     <div class="stage"><canvas id="c-arr"></canvas><div class="zoom" data-for="arr"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
-    <figcaption>A ring is not an array of <code>tandem.py</code>: it is a repeat with a unit over 2,000 bases, read off the track of segmental duplications and then checked on the sequence (<a href="#long">below</a>). Dashed lines join repeats of equal length. Whole numbers are spread a little so that dots do not hide each other.</figcaption>
+    <figcaption>What is highlighted above takes the same colour here. A ring is not an array of <code>tandem.py</code>: it is a repeat with a unit over 2,000 bases, read off the track of segmental duplications and then checked on the sequence (<a href="#long">below</a>). Dashed lines join repeats of equal length. Whole numbers are spread a little so that dots do not hide each other. Drag to move; to zoom, pinch, or hold Ctrl (⌘ on a Mac) and scroll, or use + and −; Shift-draw a loop to highlight what is inside.</figcaption>
   </figure>
-  <figure class="card">
-    <div class="title">Where the array is</div>
-    <div class="sub">The same arrays along the chromosomes of T2T-CHM13: the stronger the colour, the larger the share of bases there that lie in arrays. Strip under each chromosome: <select id="strip"></select></div>
-    <div class="stage"><canvas id="c-gen"></canvas><div class="zoom" data-for="gen"><button data-z="2" title="Closer">+</button><button data-z="0.5" title="Further">−</button></div></div>
-    <figcaption>The strip is another reading of the genome, from a UCSC track, in steps of 50,000 bases: it places nothing. A line over a chromosome marks its largest array of alpha satellite higher-order repeats; a box marks a repeat with a longer unit. Drag to move, zoom as above, Shift-drag along one chromosome to highlight a stretch.</figcaption>
-  </figure>
+  <div class="beside">
+    <div id="summary-none"><h3>What is highlighted</h3><p class="dim">Nothing yet. Pick a line under Connections or a row under Colour a group beside the first map, or Shift-draw a loop on a map: the arrays take a colour in every view, and this column says what they are: how many, their units, what RepeatMasker has there, the chromosomes they are mostly on.</p></div>
+    <div id="summary" hidden></div>
+  </div>
 </div>
-</div>
-<div id="summary" hidden></div>
 
+<h2 id="connections">Connections</h2>
+<p>The map was made from the units alone. A <b>track</b> is a published annotation of this genome that took no part in it; four are laid over the map: RepeatMasker (interspersed and simple repeats), the centromere satellite annotation, segmental duplications (SEDEF) and RefSeq genes. A <b>connection</b> is where the map joins arrays that a track keeps apart or does not name, or parts arrays that a track joins.</p>
+<p>Each line counts arrays. <b>The rate of other arrays</b> is the number that all other arrays of like unit length would give; unit lengths are taken in four classes, 20 to 39 bases, 40 to 99, 100 to 199 and 200 or more. Several lines are well known; none was checked against the literature, so take each as a pointer to look. &quot;Show on the map&quot; colours a line&#x27;s groups in every view.</p>
+<p><b>Reading a line.</b> A family goes by the name the map shows for it where there is room, or by the start and length of a unit. That unit stands in full under the line, in the family&#x27;s commonest spelling: most arrays spell their unit a little differently. Over it stands how many arrays have a unit that long.</p>
+<p><b>The control.</b> Alike units need not be relatives: units made of the same few bases in much the same order, such as runs of A, are alike too. So up to 40 units of every listed family are spelled backwards (letters in reverse order; not the other strand, which would be the same unit) and placed on the map like new sequence. That keeps what a unit is made of and destroys the rest, so a backward unit should be placed in its family only where make-up is what holds the family together. A family that gets back more than 20% of them is left out of the first two lists: two of the first list were, and none of the second. Only families at least half of whose units are 20 bases or longer were looked at, 3,948 of them: <a href="#limits">shorter units are alike too easily</a>.</p>
+<h3 id="conn-genes">One family in several genes</h3>
+<p>A family with arrays in the coding sequence of three RefSeq genes or more: at least three times as many arrays as expected. Most are known families of genes, found here from the repeats alone. Arrays in segmental duplications are counted with the rest: there the genes are copies of one another, which is why they hold the same repeat. Found: 22; listed: the 12 with most genes.</p><ul class="conns">
+<li><b>zinc fingers: 397 genes, 84-base unit</b> <a class="show" href="#" data-conn="0">Show on the map</a><br>481 of the 691 arrays of the family &quot;zinc fingers&quot; overlap the coding sequence of 397 RefSeq genes on 20 chromosomes: 356 ZNF, 14 ZFP, 13 ZSCAN, 6 ZKSCAN, and GLI4, KRABD5, LOC122539214, MZF1, RBAK, REPIN1, ZIK1, ZIM3. At the rate of other arrays: about 8 arrays. 59 of the 481 lie in segmental duplications. Read as codons on its other strand, the unit&#x27;s commonest spelling meets no stop, in that frame of six alone: NQSSNLTKHKIIHTGEKPYKCEECGKAF. That is one C2H2 zinc finger, with C, C, H and H in their places and TGEKP, the link to the next finger. Control for simple sequence: spelled backwards, none of 40 units is placed in the family. The same family is also listed under &quot;zinc fingers: 90 arrays in no track&quot;.
+<div class="dim small">84 bases in 577 of its 691 arrays (spelled so in 6), 82 to 86 in 641, 2 to 6 times as long in 41</div><div class="seqbox">AAAAGCTTTGCCACATTCTTCACATTTGTAGGGTTTCTCTCCAGTATGAATTATCTTATGTTTAGTAAGGTTTGAGGACTGGTT</div>
+</li>
+<li><b>NPIPB: 13 genes, 42-base unit</b> <a class="show" href="#" data-conn="1">Show on the map</a><br>13 of the 18 arrays of this family overlap the coding sequence of 13 RefSeq genes on 1 chromosome: 11 NPIPB (NPIPB11, NPIPB3, NPIPB9), and LOC124907807, LOC124907808. At the rate of other arrays: fewer than one array. All 13 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 7 units is placed in the family. 6 of the 13 genes also hold a different repeat, listed under &quot;NPIP: 13 genes, 126-base unit&quot;. 7 of the 13 genes also hold a different repeat, listed under &quot;NPIPB: 7 genes, 63-base unit&quot;.
+<div class="dim small">42 bases in all 18 of its arrays (spelled so in 8)</div><div class="seqbox">AAACCCAAGAGGCGGAGGGTCGGTGACGTGGAACCATCACGC</div>
+</li>
+<li><b>NPIP: 13 genes, 126-base unit</b> <a class="show" href="#" data-conn="2">Show on the map</a><br>13 of the 17 arrays of this family overlap the coding sequence of 13 RefSeq genes on 1 chromosome, all NPIP genes (NPIPA1, NPIPA9, NPIPB5). At the rate of other arrays: fewer than one array. All 13 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 8 units is placed in the family. 6 of the 13 genes also hold a different repeat, listed under &quot;NPIPB: 13 genes, 42-base unit&quot;.
+<div class="dim small">126 bases in 8 of its 17 arrays (spelled so in 7); 56 to 69 in the others</div><div class="seqbox">AAGACACCTGCCGAGCGTCTGCGGGGGCCGCTTCCACCCTCAGCGGATGATAATCTCAAGACACCTTCCGAGCGTCAGCTCACTCCCCTTCCACCCTCAGCTCCACCCTCAGCAGATGATAATATC</div>
+</li>
+<li><b>NBPF: 11 genes, 1,605-base unit</b> <a class="show" href="#" data-conn="3">Show on the map</a><br>18 of the 22 arrays of this family overlap the coding sequence of 11 RefSeq genes on 1 chromosome: 10 NBPF (NBPF1, NBPF15, NBPF9), and LOC124905564. At the rate of other arrays: fewer than one array. All 18 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 22 units is placed in the family.
+<div class="dim small">1,605 bases in 2 of its 22 arrays (spelled so in 1); 1,529 to 1,560 in the others</div><div class="seqbox">AAAAACATGTTGGCTTTTCTCTTGACGTGGGAGGTGAGTACCTTTCTATGAAGGTGATAAGGATCCACTGAGTCTTCCATATAAAGATCATATTCCTGCTCCAAGTGGCCATTACTGAGCTGAGAGATGTCATTGCTGCAGTGAGGACCTATAGGCACATGTAGGTTGAATGAAACTCTAGTTCTAACTGGAAGCCCTGACATGGGATGGGTCAGTGAGCATGGCTCTCTTCCTAGTCTCAGGCCATGCCTGTGGCACTCTGATTCTACTCTCATGACATTGGACCTGGGCAGATGTGACAAATTCAGAGAACTATGATTTTGACTCAAGGGTTTGTAGATTTCCTTTTTCACTCTAATTTCAGTGTCTAAAGTCCTCACAACCATGAACAATCTGAGTATTTGATGAGACAGGGCTAAATATTGCAGTTTTTCTCCTAGAAATCATTTGAGGGTATTTGCTTTAAATTGATTGGGAAAATATGGCATAACTGTTTGCACAAACTCGGGACAAATGATATTGGGATAACGATCTACTAGAATAGGGACATTTTACCCACAGTTTCTGGGAGAAAAACCGAGGAATTTCTATCATGACCAGCCTTCAGGCCTCCTGAAATATATCTCTCACAGTCTCCTATTCTTATGCTGAGGAGCCTGAGGTCCCTGTGTGAGGATTAGACAGTGGATTGTTATGTGTGTAGGGGAATCAGCTTAATGTGTCTGTCCATGTCTGAATTTATTGCAGAAATTGAAAAGAAGGGGAAGGGGAAGAAAAGAAGGGGAAGAAGATCAACGAAGAAAAGAAGGAGAAGGGGAAGAAAAGAAAGGGAAGAAGATCAAAACCCACCATGCCCCAGGTAACTTTCAGCAATTGTGGATGCTTAATTCTGTGTTAACACCTGGAGGCAACAGATTCAGGGAAACCAGAGTGTGTTTGATTTCATGTTTTCAACGAAGGCTGAATTACTCCTACTGTCATTGCTGTTGGTTTTCATTGCAGGAGATGTTTAGGTTTCCATTTCTTCCTCCCCTTATCATTTACTAACGTACCATAGGATGACCATACTTCAAAAGCTGTACTCTCGTGGCCACTGCATCGAATTTTGAGCATATTTTATGGAAAACTATTGAGCTCACTCTTTTCATGATCGCAGTTTGCTGTGTGTCATGAGGGCACTAACTCAGAGTGTCCTTTTACTCCCTTACCAGTATGTCACCTGGCCAATTCACTAGCTCACTTTCTCTCTGTCTCTGTCTCTGTCTCTGTCTCTCTGTCTTTCTCTTTCATTGTTTTCTACCTGGCCCTGTTCTATCCCAACATAAAGACAATAATTTGTTACCTCATTAATGGATCTGTCCTTTTTCTTTTCAAACTCTTCCTTATGTTAGCCATGAAATCTAGCTGGGGCTGTGTGGTTTCTGATTTCCCCTGGCTTATTCTTTACTTTTTCCCACGGTTCCAGGCTCAGCAGGGAGCTGCTGGATGAGAAAGGGCCTGAAGTCTTGCAGGACTCACTGGATAGATGTTATTCAACTCCTTCCAGTTGTCTTGAACAGCCTGACTCCTGCCTGCCCTATGGAAGTTCCTTTTATGCATTGGAGG</div>
+</li>
+<li><b>KRTAP10: 11 genes, 126-base unit</b> <a class="show" href="#" data-conn="4">Show on the map</a><br>12 of the 13 arrays of this family overlap the coding sequence of 11 RefSeq genes on 1 chromosome, all KRTAP10 genes (KRTAP10-1, KRTAP10-4, KRTAP10-9). At the rate of other arrays: fewer than one array. 9 of the 12 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 13 units is placed in the family.
+<div class="dim small">126 bases in 6 of its 13 arrays (spelled so in 1); 111 to 345 in the others</div><div class="seqbox">AAACAGGCACGCAGCAGGCCTGCTGGCAGGAGGAGGAGGTGCAGCAAGCTGGCTGGCAGCTAGACTGCTGGCAGCATGAAGAGGAAGCCTCAGAGCAGGTGGGCACACAGCACACAGGCTTGCAGC</div>
+</li>
+<li><b>POTE: 9 genes, 111-base unit</b> <a class="show" href="#" data-conn="5">Show on the map</a><br>All 9 arrays of this family overlap the coding sequence of 9 RefSeq genes on 6 chromosomes, all POTE genes (POTEB3, POTEF, POTEM). At the rate of other arrays: fewer than one array. All 9 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 7 units is placed in the family.
+<div class="dim small">111 bases in all 9 of its arrays (spelled so in 2)</div><div class="seqbox">AACGTGGGCGCTTCTGGAGACCACGACGACTCTGCTATGAAGACACTCAGGAGCAAGATGGGCAAGTGGTGCTGCCACTGCTTCCCCTGCTGCAGGGGGAGCGGCAAGAGC</div>
+</li>
+</ul><details class="rest"><summary>6 more</summary><ul class="conns">
+<li><b>ZNF: 7 genes, 84-base unit</b> <a class="show" href="#" data-conn="6">Show on the map</a><br>11 of the 15 arrays of this family overlap the coding sequence of 7 RefSeq genes on 5 chromosomes: 6 ZNF (ZNF133, ZNF337, ZNF875), and PRDM9. At the rate of other arrays: fewer than one array. 1 of the 11 lies in a segmental duplication. Control for simple sequence: spelled backwards, none of 15 units is placed in the family.
+<div class="dim small">84 bases in 13 of its 15 arrays (spelled so in 1), 2 or 4 times as long in 2</div><div class="seqbox">AAAGCCTCGCCCACACTCCCTGCACACATAAGGCTTCTCCCCTGAGTGTGTCCTCTGGTGTATGATGAGCTGTGACTTCCTGCT</div>
+</li>
+<li><b>KRTAP5: 7 genes, 30-base unit</b> <a class="show" href="#" data-conn="7">Show on the map</a><br>8 of the 12 arrays of this family overlap the coding sequence of 7 RefSeq genes on 1 chromosome, all KRTAP5 genes (KRTAP5-11, KRTAP5-4, KRTAP5-8). At the rate of other arrays: fewer than one array. 4 of the 8 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 6 units is placed in the family.
+<div class="dim small">30 bases in 10 of its 12 arrays (spelled so in 7), twice as long in 1</div><div class="seqbox">AAGGGGGGCTGTGGCTCCTGTGGGGGCTCC</div>
+</li>
+<li><b>NPIPB: 7 genes, 63-base unit</b> <a class="show" href="#" data-conn="8">Show on the map</a><br>7 of the 9 arrays of this family overlap the coding sequence of 7 RefSeq genes on 1 chromosome: 5 NPIPB (NPIPB15, NPIPB7, NPIPB9), and LOC124907807, LOC124907808. At the rate of other arrays: fewer than one array. All 7 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 3 units is placed in the family. All 7 genes also hold a different repeat, listed under &quot;NPIPB: 13 genes, 42-base unit&quot;.
+<div class="dim small">63 bases in all 9 of its arrays (spelled so in 5)</div><div class="seqbox">AAAGAGACATTCCTTCAGATTATCATCCACTGAGGGTGGAAGAGGAGAGGGTGGAAGCGGGAC</div>
+</li>
+<li><b>RBMY: 6 genes, 549-base unit</b> <a class="show" href="#" data-conn="9">Show on the map</a><br>6 of the 9 arrays of this family overlap the coding sequence of 6 RefSeq genes on 1 chromosome, all RBMY genes (RBMY1A1, RBMY1D, RBMY1J). At the rate of other arrays: fewer than one array. All 6 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 5 units is placed in the family.
+<div class="dim small">549 bases in 5 of its 9 arrays (spelled so in 5); 475 to 551 in the others</div><div class="seqbox">AAAAAGAAATGCATTTTCTGAATCACTGAATATGAGTATCTGTCCCATGTGCTTTTTGGGCATTTGCCCATTTTATTTGGAGAAATATCTATTTAGATGTTTGGCCTTTTAATTTTGTTTAAGTTGTAAGTTAGTCATGTATTGGATACTAGAAGTTGAAAATTTAAAATTTGTTGCTTAAACTTATGCACACAGAAATCATCCAAGTTCCCGAGAAACTAGGGATTATGCTCCACCATCTAGAGGCTATGCATACCGTGATTATGGTCATTCTAGTCGGGATGAACATTCCTCTAGAGGATATAGGTACTGTAACTTTTTCTGGATTTGTCAAATAGATTTCTTAAATTGTTCATTCCAACTAACATTGTATCAGGGCTCCAATTTATCTACATCCTCTCAAACACTTGTTATTTCCTGCTTTTGAAAATTTATTGCCATTCATCTGTGTGTGTGAAATATGATATCTCATTTTGGATTTGAAATGCATTTTCTGCACCCATTAACTCATCATGCACATGTATCCTAGAACTTAAAGTATAATAAAAC</div>
+</li>
+<li><b>NUTM: 6 genes, 45-base unit</b> <a class="show" href="#" data-conn="10">Show on the map</a><br>6 of the 7 arrays of this family overlap the coding sequence of 6 RefSeq genes on 2 chromosomes, all NUTM genes (NUTM2A, NUTM2D, NUTM2G). At the rate of other arrays: fewer than one array. All 6 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 4 units is placed in the family.
+<div class="dim small">45 bases in all 7 of its arrays (spelled so in 4)</div><div class="seqbox">AAGGCCCGCCTGCCACCACCCAGGCCCCAGAGGCGAGCAGAGACC</div>
+</li>
+<li><b>SPDYE: 6 genes, 75-base unit</b> <a class="show" href="#" data-conn="11">Show on the map</a><br>All 6 arrays of this family overlap the coding sequence of 6 RefSeq genes on 1 chromosome, all SPDYE genes (SPDYE1, SPDYE21, SPDYE6). At the rate of other arrays: fewer than one array. All 6 lie in segmental duplications. Control for simple sequence: spelled backwards, none of 3 units is placed in the family.
+<div class="dim small">75 bases in all 6 of its arrays (spelled so in 3)</div><div class="seqbox">AACCCGAGGGCCAGGAAGAACCGCTCTCGCATACCCTTGCTCCGTAAGCGTCGGTTCCAGTTATACCGTTCCATG</div>
+</li>
+</ul></details>
+<h3 id="conn-quiet">Arrays in no track, in one family</h3>
+<p>Arrays where no track has anything: no RepeatMasker record over half of the array, no interspersed element touching it, and outside the centromere annotation, every segmental duplication and all coding sequence. That is common: 111,900 arrays, 20,856 of them among the 150,031 with a unit of 40 bases or more (14%). So the count is not the point. The point is that the map joins several such arrays, on different chromosomes, in one family, and often ties them to a known repeat that RepeatMasker has within 400 bases. Listed: a family with four such arrays or more on three chromosomes or more; each array&#x27;s unit must be 40 bases or longer, and half of the family&#x27;s units too. Found: 10.</p><ul class="conns">
+<li><b>zinc fingers: 90 arrays in no track</b> <a class="show" href="#" data-conn="12">Show on the map</a><br>No track has anything at 90 of the 691 arrays of the family &quot;zinc fingers&quot;, on 19 chromosomes (54 inside a gene, outside its coding sequence). At the rate of other arrays: about 171 arrays. Their units are 78 to 516 bases long; the longest array is chr19:12,239,695-12,241,948 (168 bases × 13.5). Control for simple sequence: spelled backwards, none of 40 units is placed in the family. The same family is also listed under &quot;zinc fingers: 397 genes, 84-base unit&quot;.
+<div class="dim small">84 bases in 577 of its 691 arrays (spelled so in 6), 82 to 86 in 641, 2 to 6 times as long in 41</div><div class="seqbox">AAAAGCTTTGCCACATTCTTCACATTTGTAGGGTTTCTCTCCAGTATGAATTATCTTATGTTTAGTAAGGTTTGAGGACTGGTT</div>
+</li>
+<li><b>AAAATGAGTCATA… (69 bases): 17 arrays in no track</b> <a class="show" href="#" data-conn="13">Show on the map</a><br>No track has anything at 17 of the 23 arrays of this family, on 13 chromosomes (1 inside a gene, outside its coding sequence). At the rate of other arrays: about 6 arrays. RepeatMasker has LTR12F within 400 bases of 15 of the 17. Their units are 68 to 69 bases long; the longest array is chr9:30,091,221-30,091,565 (69 bases × 5). Control for simple sequence: spelled backwards, none of 20 units is placed in the family.
+<div class="dim small">69 bases in 21 of its 23 arrays (spelled so in 4); 68 in the others</div><div class="seqbox">AAAATGAGTCATAGCTGCAAGCTAAGGGATTGAAACTTCAACCAATCAAAGGGGACTTTCCCCTAAGCC</div>
+</li>
+<li><b>AAACCCCCAACCC… (86 bases): 8 arrays in no track</b> <a class="show" href="#" data-conn="14">Show on the map</a><br>No track has anything at 8 of the 25 arrays of this family, on 6 chromosomes (1 inside a gene, outside its coding sequence). At the rate of other arrays: about 7 arrays. RepeatMasker has MER41A within 400 bases of 5 and MER41C within 400 bases of 3 of the 8. Their units are 82 to 86 bases long; the longest array is chr4:8,338,891-8,339,098 (86 bases × 2.4). Control for simple sequence: spelled backwards, none of 25 units is placed in the family.
+<div class="dim small">86 bases in 12 of its 25 arrays (spelled so in 1); 82 to 89 in the others</div><div class="seqbox">AAACCCCCAACCCAAAGGCTAACTTTGGGTAAGTGGTGGGGTCCTGTAACATCTTTCTGATGACAAGGGAAGTGACTGTACTGCAG</div>
+</li>
+<li><b>SATR2: 16 arrays in no track</b> <a class="show" href="#" data-conn="15">Show on the map</a><br>No track has anything at 16 of the 459 arrays of the family &quot;SATR2&quot;, on 5 chromosomes (4 inside a gene, outside its coding sequence). At the rate of other arrays: about 110 arrays. RepeatMasker has SATR2 within 400 bases of 12 and (AT)n within 400 bases of 4 of the 16. RepeatMasker names 288 of the 443 other arrays of the family SATR2. Their units are 49 to 353 bases long; the longest array is chr5:136,283,993-136,286,431 (55 bases × 43.4). Control for simple sequence: spelled backwards, none of 40 units is placed in the family. The same family is also listed under &quot;SATR1: 2 families&quot;.
+<div class="dim small">63 bases in 185 of its 459 arrays (spelled so in 26); 38 to 805 in the others</div><div class="seqbox">AACATCCCCCTAGGATATTACGAATAATATCACAGGGTGTACACCCCCTGTGACATTAGGAGT</div>
+</li>
+<li><b>AAACAATGGCAGG… (79 bases): 7 arrays in no track</b> <a class="show" href="#" data-conn="16">Show on the map</a><br>No track has anything at 7 of the 8 arrays of this family, on 4 chromosomes (4 inside a gene, outside its coding sequence). At the rate of other arrays: about 2 arrays. RepeatMasker has L1MA4 within 400 bases of 4 and L1M3b within 400 bases of 3 of the 7. Their units are 76 to 79 bases long; the longest array is chr10:59,108,842-59,109,130 (79 bases × 3.6). Control for simple sequence: spelled backwards, none of 8 units is placed in the family.
+<div class="dim small">79 bases in 6 of its 8 arrays (spelled so in 1); 76 to 78 in the others</div><div class="seqbox">AAACAATGGCAGGGCAGTGATTTAGTTATAGGGCAGCATTTAAGTTCCAGTGCCCACTGTAAGCTTTCCCCAGATTGGG</div>
+</li>
+<li><b>AACATATCCACCT… (43 bases): 5 arrays in no track</b> <a class="show" href="#" data-conn="17">Show on the map</a><br>No track has anything at 5 of the 18 arrays of this family, on 4 chromosomes (all inside a gene, outside its coding sequence). At the rate of other arrays: about 4 arrays. RepeatMasker has LTR32 within 400 bases of all 5. Their units are 42 to 43 bases long; the longest array is chr6:10,070,861-10,071,350 (42 bases × 11.7). Control for simple sequence: spelled backwards, none of 18 units is placed in the family.
+<div class="dim small">43 bases in 11 of its 18 arrays (spelled so in 1); 36 to 42 in the others</div><div class="seqbox">AACATATCCACCTTACATACAGTCCAGTGGCAGTGGGCTGGAC</div>
+</li>
+</ul><details class="rest"><summary>4 more</summary><ul class="conns">
+<li><b>AAATAGATAGATG… (47 bases): 4 arrays in no track</b> <a class="show" href="#" data-conn="18">Show on the map</a><br>No track has anything at all 4 arrays of this family, on 4 chromosomes (3 inside a gene, outside its coding sequence). At the rate of other arrays: about 1 array. Their units are 47 to 49 bases long; the longest array is chr1:78,367,529-78,367,865 (47 bases × 7.3). Control for simple sequence: spelled backwards, none of 4 units is placed in the family.
+<div class="dim small">47 bases in 3 of its 4 arrays (spelled so in 1); 49 in the others</div><div class="seqbox">AAATAGATAGATGCCGAGGCACAGTGAACCAACACATACATTTCAAT</div>
+</li>
+<li><b>AACCCAGCAGGAG… (58 bases): 5 arrays in no track</b> <a class="show" href="#" data-conn="19">Show on the map</a><br>No track has anything at 5 of the 10 arrays of this family, on 3 chromosomes (2 inside a gene, outside its coding sequence). At the rate of other arrays: about 3 arrays. Their units are 58 to 60 bases long; the longest array is chr17:39,894,022-39,894,669 (60 bases × 10.9). Control for simple sequence: spelled backwards, none of 10 units is placed in the family.
+<div class="dim small">58 bases in 2 of its 10 arrays (spelled so in 1); 60 in the others</div><div class="seqbox">AACCCAGCAGGAGGCCCCAGCTCAGCCTCCAGTCTCCTGAGGAGGTTGAACCTTCTCC</div>
+</li>
+<li><b>AACAAGATGGGCT… (136 bases): 4 arrays in no track</b> <a class="show" href="#" data-conn="20">Show on the map</a><br>No track has anything at 4 of the 19 arrays of this family, on 3 chromosomes (1 inside a gene, outside its coding sequence). At the rate of other arrays: about 1 array. RepeatMasker names 8 of the 15 other arrays of the family L1M3a. Their units are 137 to 139 bases long; the longest array is chr9:6,177,976-6,178,619 (138 bases × 4.7). Control for simple sequence: spelled backwards, none of 19 units is placed in the family.
+<div class="dim small">136 bases in 3 of its 19 arrays (spelled so in 1); 137 to 139 in the others</div><div class="seqbox">AACAAGATGGGCTCACCAGCCTCTCTCCCACAGCAGATCCTGAAGGGGCCCAGTCTCAGCTCCAGCCCCTCCTACTGCAGTCAGGTAACTATCCCACCTGTGCAGGAAGCTGCTGGGAGATACATGCATCTGAGCT</div>
+</li>
+<li><b>AAAACAATTTATG… (171 bases): 4 arrays in no track</b> <a class="show" href="#" data-conn="21">Show on the map</a><br>No track has anything at all 4 arrays of this family, on 3 chromosomes (2 inside a gene, outside its coding sequence). At the rate of other arrays: fewer than one array. RepeatMasker has (AT)n within 400 bases of 2 of the 4. Their units are 171 to 174 bases long; the longest array is chr7:88,534,454-88,535,102 (174 bases × 3.8). Control for simple sequence: spelled backwards, none of 4 units is placed in the family.
+<div class="dim small">171 bases in 1 of its 4 arrays (spelled so in 1); 172 to 174 in the others</div><div class="seqbox">AAAACAATTTATGCATCTTAAAGAAACTGTGCTTACATTTGCCTTTTATTGCTGGGATTTTCCAACATGTCTTAACAGAGTTCAGTGGAGAAAGAAATGTGTTCTAATAACGTATTCTCAATCTTAGCTTACAAAGGTGTTTCTCTACCAAACACTTCCATTCACTGAAAG</div>
+</li>
+</ul></details>
+<h3 id="conn-away">Known for one place, found in another</h3>
+<p>The unit of the chromosome ends more than 20,000 bases from any end, and a family of an annotated satellite outside the centromere satellite annotation. Found: 4.</p><ul class="conns">
+<li><b>AACCCT, the repeat of chromosome ends: 161 arrays elsewhere</b> <a class="show" href="#" data-conn="22">Show on the map</a><br>AACCCT is the unit of the arrays at the chromosome ends: 49 of the 210 arrays with exactly this unit lie within 20,000 bases of an end. The other 161 do not, 124 of them more than 1,000,000 bases from any end, on 24 chromosomes. Of the 15,686 arrays with another unit of 6 bases, 11 lie that near an end. The longest of the 161: chr3:200,903,916-200,905,755; chrY:22,629,162-22,630,914; chr11:201,435-202,799.
+<div class="dim small">The unit itself: 6 bases, in 210 arrays</div><div class="seqbox">AACCCT</div>
+</li>
+<li><b>HSat2 and HSat3: 599 arrays outside the centromere annotation</b> <a class="show" href="#" data-conn="23">Show on the map</a><br>599 of the 51,637 arrays of the family &quot;HSat2 and HSat3&quot; lie outside the centromere satellite annotation, on 24 chromosomes, all 599 more than 5 Mb from the centromere of their chromosome. RepeatMasker has no record at 229 of the 599. The longest: chr10:18,582,504-18,592,578 (1,510 bases × 6.7); chr20:101,111-109,628 (1,971 bases × 4.3); chr10:18,574,524-18,582,436 (17 bases × 470.8). Control for simple sequence: spelled backwards, none of 40 units is placed in the family.
+<div class="dim small">10 bases in 24,978 of its 51,637 arrays (spelled so in 18,948); 5 to 1,999 in the others</div><div class="seqbox">AATCGAATGG</div>
+</li>
+<li><b>beta satellite: 8 arrays outside the centromere annotation</b> <a class="show" href="#" data-conn="24">Show on the map</a><br>8 of the 854 arrays of the family &quot;beta satellite&quot; lie outside the centromere satellite annotation, on 5 chromosomes, all 8 more than 5 Mb from the centromere of their chromosome. RepeatMasker has BSR/Beta at all 8. The longest: chr4:193,543,792-193,550,013 (68 bases × 91.2); chr10:134,726,715-134,732,936 (68 bases × 91.2); chr18:259,492-265,443 (68 bases × 87.2). Control for simple sequence: spelled backwards, none of 40 units is placed in the family.
+<div class="dim small">68 bases in 325 of its 854 arrays (spelled so in 239); 34 to 1,973 in the others</div><div class="seqbox">AACTCTTGTCTAGGCTCTGCCTACAGGGGCATTGTGACATATCTCTGCACTGATCACCCAGGTGATGT</div>
+</li>
+<li><b>alpha satellite: 6 arrays outside the centromere annotation</b> <a class="show" href="#" data-conn="25">Show on the map</a><br>6 of the 1,019 arrays of the family &quot;alpha satellite&quot; lie outside the centromere satellite annotation, on 3 chromosomes, all 6 more than 5 Mb from the centromere of their chromosome. RepeatMasker has ALR/Alpha at all 6. The longest: chr2:132,644,406-132,655,864 (171 bases × 66.7); chr2:132,672,869-132,683,006 (171 bases × 59.6); chr2:132,658,451-132,666,890 (171 bases × 49.3). Control for simple sequence: spelled backwards, none of 40 units is placed in the family. The same family is also listed under &quot;ALR/Alpha: 2 families&quot;.
+<div class="dim small">171 bases in 623 of its 1,019 arrays (spelled so in 59), 169 to 173 in 813, 2 to 5 times as long in 126</div><div class="seqbox">AAAAACTAGACAGAAGCATTCTGAGAAACTTCTTTGTGATGTGTGCATTCATCTCACAGAGTTGAACCTTTCTTTTGATTGAGCAGTTTTGAAACACTCTTTTTGTAGAATCTGCAAGTGGATATTTGGAGCGCTTTGAGGCCTATGGTGGAAAAGGAAATATCTTCACAT</div>
+</li>
+</ul>
+<h3 id="conn-names">One track name over several families</h3>
+<p>A name of RepeatMasker, or of the centromere satellite annotation, whose arrays the map puts in two or three families with next to no link between them (the links between two of them are under 3% of the links inside the smaller): one name over repeats that do not read alike. Found: 5.</p><ul class="conns">
+<li><b>ALR/Alpha: 2 families</b> <a class="show" href="#" data-conn="26">Show on the map</a><br>RepeatMasker names 1,800 arrays ALR/Alpha. The map puts 1,019 of them in the family &quot;alpha satellite&quot; and 489 in the family &quot;alpha satellite, family 2&quot;. Links between the two families: 69; inside them: 5,422 and 2,651. The same holds for the name mon. One of these families is also listed under &quot;alpha satellite: 6 arrays outside the centromere annotation&quot;.
+<div class="dim small">alpha satellite: 171 bases in 623 of its 1,019 arrays (spelled so in 59), 169 to 173 in 813, 2 to 5 times as long in 126</div><div class="seqbox">AAAAACTAGACAGAAGCATTCTGAGAAACTTCTTTGTGATGTGTGCATTCATCTCACAGAGTTGAACCTTTCTTTTGATTGAGCAGTTTTGAAACACTCTTTTTGTAGAATCTGCAAGTGGATATTTGGAGCGCTTTGAGGCCTATGGTGGAAAAGGAAATATCTTCACAT</div>
+<div class="dim small">alpha satellite, family 2: 172 bases in 396 of its 499 arrays (spelled so in 10); 167 to 689 in the others</div><div class="seqbox">AAAAACAGTGTTTCCAAACTGCTCAATCAAAAGAAAGGTTTAACTCTGTGAGATGAATGCACACATCACAAAGCAGTTTCTCAGAAAGCTTCTTTCTAGTTTTTATCTGAAGATATTTCCTTTTTCACCATAGGCCTCAATGCGCTCCCAAATATCCCTTCGCAGATTCTAC</div>
+</li>
+<li><b>HERVH-int: 2 families</b> <a class="show" href="#" data-conn="27">Show on the map</a><br>RepeatMasker names 1,318 arrays HERVH-int. The map puts 570 of them in the family &quot;HERVH&quot; and 406 in the family &quot;AAAGCGGGACTTG… (64 bases)&quot;. Links between the two families: 22; inside them: 2,062 and 2,093.
+<div class="dim small">HERVH: 21 bases in 206 of its 666 arrays (spelled so in 36), 19 to 23 in 233, 2 or 3 times as long in 354</div><div class="seqbox">AAATAAGGGGTTGGGGCACAG</div>
+<div class="dim small">AAAGCGGGACTTG… (64 bases): 64 bases in 114 of its 421 arrays (spelled so in 14); 36 to 144 in the others</div><div class="seqbox">AAAGCGGGACTTGCCGCTAAGGGTGAAGGAGAAGGGGTTGAGGGGTACTTGCCCCTGCCCCAGG</div>
+</li>
+<li><b>LTR12: 2 families</b> <a class="show" href="#" data-conn="28">Show on the map</a><br>RepeatMasker names 1,648 arrays LTR12. The map puts 1,410 of them in the family &quot;LTR12&quot; and 205 in the family &quot;LTR12, 103 bases&quot;. Links between the two families: 124; inside them: 19,934 and 6,752. The same holds for the names LTR12_v and LTR12D.
+<div class="dim small">LTR12: 24 bases in 2,347 of its 7,358 arrays (spelled so in 586); 8 to 288 in the others</div><div class="seqbox">AAAATGGACCAATCAGCACTCTGT</div>
+<div class="dim small">LTR12, 103 bases: 102 bases in 149 of its 931 arrays (spelled so in 3); 77 to 271 in the others</div><div class="seqbox">AACAACTCTAGACACACTGCCCCAAGAGCTGTAACACTCACCGCGAAGGTCTGCAGCTTCACTCCTGAAGCCAGCGATACCAGGAGCCCACCAGGAGGAACG</div>
+</li>
+<li><b>SATR1: 2 families</b> <a class="show" href="#" data-conn="29">Show on the map</a><br>RepeatMasker names 787 arrays SATR1. The map puts 585 of them in the family &quot;SATR1&quot; and 155 in the family &quot;SATR2&quot;. Links between the two families: 38; inside them: 4,618 and 2,845. The same holds for the name SATR2. One of these families is also listed under &quot;SATR2: 16 arrays in no track&quot;.
+<div class="dim small">SATR1: 76 bases in 228 of its 741 arrays (spelled so in 37); 62 to 1,554 in the others</div><div class="seqbox">AACAATATCACAGGGGGGGTGTACACCCCCTGCGATATTGGGAGTAATATCATCCTCTCCCCCCCTGGATATTAGG</div>
+<div class="dim small">SATR2: 63 bases in 185 of its 459 arrays (spelled so in 26); 38 to 805 in the others</div><div class="seqbox">AACATCCCCCTAGGATATTACGAATAATATCACAGGGTGTACACCCCCTGTGACATTAGGAGT</div>
+</li>
+<li><b>gsat: 2 families</b> <a class="show" href="#" data-conn="30">Show on the map</a><br>The centromere satellite annotation names 227 arrays gsat. The map puts 109 of them in the family &quot;AAAAAAAAAAAAA… (199 bases)&quot; and 32 in the family &quot;AAAACGGGGCCGC… (217 bases)&quot;. Links between the two families: 15; inside them: 1,034 and 869.
+<div class="dim small">AAAAAAAAAAAAA… (199 bases): 199 bases in 6 of its 115 arrays (spelled so in 4); 182 to 583 in the others</div><div class="seqbox">AAAAAAAAAAAAAAACCGCGCCGCGGAGAAGCGGGGCCTGGGTCCCCCACGGACGAAAGTGTCTTCCCATCAGCCCTTGCGCTGGGCCCCGGGGACCCTGGCGTCCCTGGTTCGAGCCCAGGGTGCGCCTCGGGCCGCTAGGGGTACCCCAAGGCGGGCAGAAGGCCCATGAGGGGAAGGTGAGGCACCTGGGGCAGAG</div>
+<div class="dim small">AAAACGGGGCCGC… (217 bases): 217 bases in 15 of its 32 arrays (spelled so in 6); 212 to 436 in the others</div><div class="seqbox">AAAACGGGGCCGCAGGGTGGCGTGGGCGGGCCGCAGGGACTCAGGGGGACGTTGAGGCAGGCAGAGGGGAGAAGCGGCGAGACCGCAGGGAATGCTGGGAGCCTCCCAAGGAGGCCTCTCCCATCCCAGAAGCCCCCAGGGCTGTCCCGGGCGGGCTGTAAAGCCCCAGGCTTTGGAGCAGGGTGCCTGTGTCTCTCGCGGAAGGCCCCCACAAGCG</div>
+</li>
+</ul>
 <h2 id="shows">What the map shows</h2>
 <p class="dim">Click a family's name to highlight it on the maps. Its counts and three of its arrays drawn base by base are on <a href="families.html">the families page</a>.</p><ul>
 <li><b>Few units, many arrays.</b> The 897,888 arrays have 339,661 distinct units once a unit's starting base and strand are set aside. 576,924 arrays (64%) share their unit with another array, and 387,761 (43%) have one of only 366 units of 6 bases or under: 11 of the 12 units that the first map names are among them. The first map therefore has one mark for each unit, not one for each array: a mark stands for all the arrays that have its unit, and pointing at it says how many.</li>
 <li><b>Families.</b> Every unit was laid base against base along its 30 nearest units by word make-up, 8,736,056 pairs, which gives each pair a number for how alike the two are: two units that differ in one base in five are 0.8 alike, and two unrelated units about 0.5 (<a href="#made">how it is measured</a>). Pairs 0.8 alike or more are linked, 2,738,477 links, and a family is a community of that graph of links: units with many links among themselves and few to the rest. That gives 4,868 families; 67 hold 100 distinct units or more and 233 hold 10 or more. A family is not everything its units are linked to: 131,381 links (4.8%) join two families, and a family's card names the families most linked to it. 93,431 units have no link, and the 95,024 arrays with such a unit are in no family.</li>
 <li><b>The largest families.</b> By arrays: <a href="families.html#fam-1" data-show="fam:1">poly-A and A-rich</a>, 145,737; <a href="families.html#fam-2" data-show="fam:2">AAAT, AAT and other A-and-T units</a>, 107,361; <a href="families.html#fam-3" data-show="fam:3">AC</a>, 94,286; <a href="families.html#fam-4" data-show="fam:4">AG, and runs of A that end in G</a>, 68,272; <a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a>, 51,637. By bases, each base counted once: <a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a>, 91.3 Mb; <a href="families.html#fam-24" data-show="fam:24">alpha satellite</a>, 79.4 Mb; <a href="families.html#fam-12" data-show="fam:12">Alu: a whole element as the unit</a>, 15.0 Mb; <a href="families.html#fam-72" data-show="fam:72">HSat1A</a>, 13.3 Mb; <a href="families.html#fam-7" data-show="fam:7">AACTATATAATATATTATATAT and other AT-rich units</a>, 8.09 Mb. The two lists share little, so a family is described when it is among the 50 with most arrays or the 30 with most bases, or was named by hand: 61 families, which hold 782,339 arrays (87%). The other 4,807 families hold 20,525 arrays and 7.12 Mb between them, the largest 0.45 Mb.</li>
 <li><b>The large satellites come out of the sequence alone.</b> The centromere satellite annotation of T2T-CHM13 was made by other people with other methods and took no part here. Starting from it: of the 70.3 Mb it has as alpha satellite in higher-order repeats, 99.9% lies inside arrays, 70.3 Mb of it in the family <a href="families.html#fam-24" data-show="fam:24">alpha satellite</a>; of the 69.3 Mb it has as HSat3, 99.8% lies inside arrays, 62.5 Mb of it in the family <a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a>; of the 28.7 Mb it has as HSat2, 99.8% lies inside arrays, 28.6 Mb of it in the family <a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a>; of the 13.4 Mb it has as HSat1A, 100.0% lies inside arrays, 13.3 Mb of it in the family <a href="families.html#fam-72" data-show="fam:72">HSat1A</a>. Two methods agree there. They differ for HSat1B, alpha satellite as single monomers, ribosomal DNA, other centromeric satellites, beta satellite, alpha satellite in diverged higher-order repeats and gamma satellite, and <a href="#satellites">what the sequence shows where they differ</a> is set out below.</li>
-<li><b>Tight families and loose ones.</b> One unit of a family and one unit of another family are 0.46 alike in the middle: that is what "unrelated" comes to on this scale. In 33 of the 61 described families two of the family's own units picked at random are 0.75 alike or more: satellites, and repeats that sit inside one kind of transposable element. In 10 they are under 0.65 alike: the families of short, simple units, which are chains in which each unit is like the next and the two ends are not alike. Each family's figure is on its card, and <a href="#limits">what a link between short units is worth</a> is measured below.</li>
+<li><b>Tight families and loose ones.</b> One unit of a family and one unit of another family are 0.46 alike at the median: that is what "unrelated" comes to on this scale. In 33 of the 61 described families two of the family's own units picked at random are 0.75 alike or more: satellites, and repeats that sit inside one kind of transposable element. In 10 they are under 0.65 alike: the families of short, simple units, which are chains in which each unit is like the next and the two ends are not alike. Each family's figure is on its card, and <a href="#limits">what a link between short units is worth</a> is measured below.</li>
 <li><b>Two Alu elements side by side read as a repeat, in three ways.</b> An Alu element is about 300 bases long. 5 families whose unit is an Alu or a large part of one hold 52,800 arrays; most have two copies. RepeatMasker, which was not used to make the families, has at least 99.9% of the arrays of each family as Alu. By its coordinates within each element:<ul>
 <li>a unit of about 308 bases (<a href="families.html#fam-12" data-show="fam:12">Alu: a whole element as the unit</a> and <a href="families.html#fam-18" data-show="fam:18">Alu: a whole element as the unit, mostly AluY</a>) is two whole Alus one after the other on one strand, in 15,643 of 21,564 arrays (73%) and 4,267 of 4,971 arrays (86%);</li>
 <li>a unit of about 136 bases (<a href="families.html#fam-13" data-show="fam:13">Alu: the left half as the unit</a> and <a href="families.html#fam-22" data-show="fam:22">Alu: the left half as the unit, mostly AluY</a>) is the left part of an Alu, then a whole Alu, in 11,348 of 14,230 arrays (80%) and 1,669 of 1,847 arrays (90%). In the first of these families the left part stops at positions 130 to 139 of the element in 8,539 of 11,348 of those (75%);</li>
@@ -82,15 +227,15 @@
 In about half of these the other part of the cut Alu can be seen on the far side of the whole one, going on from the base where the cut part stopped: 6,408 of 11,348 (56%) of the left-part arrays of <a href="families.html#fam-13" data-show="fam:13">Alu: the left half as the unit</a>; 1,055 of 1,669 (63%) of the left-part arrays of <a href="families.html#fam-22" data-show="fam:22">Alu: the left half as the unit, mostly AluY</a>; 4,461 of 7,952 (56%) of the right-part arrays of <a href="families.html#fam-14" data-show="fam:14">Alu: the right half as the unit</a>. There the "repeat" is one Alu that landed in the middle of another, read at one of its two joins. For the rest RepeatMasker has no such piece within 30 bases, and nothing is claimed about them.
 </li>
 <li><b>Repeats that belong to a transposable element.</b> In 14 of the described families at least three arrays in four lie inside one piece of one kind of element: <a href="families.html#fam-16" data-show="fam:16">LTR12: 24- and 41-base repeats</a> (in LTR12C and LTR12); <a href="families.html#fam-19" data-show="fam:19">SVA: the repeat inside SVA elements</a> (in SVA_F and SVA_D); <a href="families.html#fam-25" data-show="fam:25">short repeats inside L1</a> (in L1PA6 and L1PA5); <a href="families.html#fam-26" data-show="fam:26">LTR12: 103-base repeat</a> (in LTR12C and LTR12); <a href="families.html#fam-28" data-show="fam:28">MER11: 91-base repeat</a> (in MER11C and MER11A); <a href="families.html#fam-32" data-show="fam:32">HERVH: 21-base repeat</a> (in HERVH-int and MER9a3); <a href="families.html#fam-33" data-show="fam:33">LTR7: 50-base repeat</a> (in LTR7); <a href="families.html#fam-35" data-show="fam:35">LTR7B: 31-base repeat</a> (in LTR7B and LTR7Y); <a href="families.html#fam-38" data-show="fam:38">THE1: 54-base repeat</a> (in THE1C and THE1B); <a href="families.html#fam-40" data-show="fam:40">MER52: 70-base repeat</a> (in MER52A and MER52D); <a href="families.html#fam-41" data-show="fam:41">LTR10: 28-base repeat</a> (in LTR10F and LTR10A); <a href="families.html#fam-42" data-show="fam:42">LTR12: 50-base repeat</a> (in LTR12E and LTR12C); <a href="families.html#fam-43" data-show="fam:43">AAAGCGGGACTTG… (64 bases) and its like</a> (in HERVH-int); <a href="families.html#fam-47" data-show="fam:47">AAAGATCACAAGG… (26 bases) and its like</a> (in MER11A and MER11C). Such a repeat is part of the element's own sequence, and went wherever the element was copied to. <a href="#elements">Which elements hold arrays, and where along them</a>, is the next section.</li>
-<li><b>Zinc fingers, found with no annotation.</b> <a href="families.html#fam-31" data-show="fam:31">zinc fingers: 84-base unit in genes</a>: 691 arrays with a unit of 84 bases, each unit coding for one C2H2 zinc finger of 28 amino acids. That such arrays exist is well known: the finger array of PRDM9 is a textbook minisatellite (<a href="#known">what was known</a>). What the map adds is that they come out as one family from the sequence alone, and that RepeatMasker has nothing at any of them. 533 of 656 of its units (81%) spell the cysteine and histidine spacing of a finger in a reading frame with no stop, against 53 of 515 other units of 84 bases (10%) and 1 of the family's own units with their bases shuffled. 481 of 691 of its arrays (70%) share bases with the coding sequence of a RefSeq gene, 397 genes, 391 of them with the name of a zinc-finger gene. The family does not hold every such array: the finger array of PRDM9 itself is in another, small family.</li>
-<li><b>Arrays in no family.</b> 95,024 arrays (10.6%, 19.7 Mb) have a unit that is not 0.8 alike to any of its 30 nearest units by word make-up: the scattered dots between the islands of the first map. Their units are longer than most (middle 36 bases, a tenth over 103), and RepeatMasker has nothing for 62% of them. <a href="families.html#none" data-show="fam:0">Highlight them</a>.</li>
-<li><b>Beside the rest of the genome.</b> 300,272 arrays (33.4%) share 30 bases or more with an interspersed element (or half of the array, if it is shorter than 60), 102,069 (11.4%) lie in a segmental duplication, and 4,952 share bases with the coding sequence of a gene. 144 more repeats have a unit too long for <code>tandem.py</code> and are drawn as rings. Those are the next sections.</li>
+<li><b>Zinc fingers, found with no annotation.</b> <a href="families.html#fam-31" data-show="fam:31">zinc fingers: 84-base unit in genes</a>: 691 arrays with a unit of 84 bases, each unit coding for one C2H2 zinc finger of 28 amino acids. That such arrays exist is well known: the finger array of PRDM9 is a textbook minisatellite (<a href="#known">what was known</a>). What the map adds is that they come out as one family from the sequence alone, and that RepeatMasker has nothing at any of them. 533 of 656 of its units (81%) spell the cysteine and histidine spacing of a finger in a reading frame with no stop, against 53 of 515 other units of 84 bases (10%) and 1 of the family's own units with their bases shuffled. 481 of 691 of its arrays (70%) overlap the coding sequence of a RefSeq gene, 397 genes, 391 of them with the name of a zinc-finger gene. The family does not hold every such array: the finger array of PRDM9 itself is in another, small family.</li>
+<li><b>Arrays in no family.</b> 95,024 arrays (10.6%, 19.7 Mb) have a unit that is not 0.8 alike to any of its 30 nearest units by word make-up: the scattered dots between the islands of the first map. Their units are longer than most (median 36 bases, a tenth over 103), and RepeatMasker has nothing for 62% of them. <a href="families.html#none" data-show="fam:0">Highlight them</a>.</li>
+<li><b>Beside the rest of the genome.</b> 300,272 arrays (33.4%) overlap an interspersed element by 30 bases or more (or by half of the array, if it is shorter than 60), 102,069 (11.4%) lie in a segmental duplication, and 4,952 overlap the coding sequence of a gene. 144 more repeats have a unit too long for <code>tandem.py</code> and are drawn as rings. Those are the next sections.</li>
 </ul>
 <h2 id="elements">Arrays inside transposable elements</h2>
 <p>An interspersed repeat is a copy of a transposable element (an Alu, an L1, the remains of a retrovirus, a DNA transposon, an SVA) left somewhere in the genome. A tandem repeat is a unit copied side by side. They are different things, and this section asks how they meet. It adds no dot to the maps and moves none: each array gets a label, read off UCSC's RepeatMasker track, and nothing more.</p>
 <div class="scrollx"><table style="max-width:1000px;margin:8px 0 12px"><tr><th>What the array is to the elements RepeatMasker has there</th><th class="n">arrays</th><th class="n">share</th><th>most are</th><th></th></tr>
-<tr><td>No interspersed element shares 30 bases with it (or half of it, if it is shorter than 60)</td><td class="n">597,616</td><td class="n">66.6%</td><td></td><td><button class="show" data-show="rel:0">highlight</button></td></tr>
-<tr><td>It lies inside one piece of an element: one element shares bases with it, and holds nine tenths of it or more</td><td class="n">156,747</td><td class="n">17.5%</td><td>Alu 80,498, L1 30,031, ERV1 19,950, ERVL-MaLR 5,293, SVA 4,769</td><td><button class="show" data-show="rel:1">highlight</button></td></tr>
+<tr><td>No interspersed element overlaps it by 30 bases (or by half of it, if it is shorter than 60)</td><td class="n">597,616</td><td class="n">66.6%</td><td></td><td><button class="show" data-show="rel:0">highlight</button></td></tr>
+<tr><td>It lies inside one piece of an element: one element overlaps it, and holds nine tenths of it or more</td><td class="n">156,747</td><td class="n">17.5%</td><td>Alu 80,498, L1 30,031, ERV1 19,950, ERVL-MaLR 5,293, SVA 4,769</td><td><button class="show" data-show="rel:1">highlight</button></td></tr>
 <tr><td>It runs over two or more pieces, all of one class and on one strand</td><td class="n">67,920</td><td class="n">7.6%</td><td>Alu 57,696, L1 4,275, ERV1 1,375</td><td><button class="show" data-show="rel:2">highlight</button></td></tr>
 <tr><td>Anything else: elements of different classes or strands, or one element that holds less than nine tenths of it</td><td class="n">75,605</td><td class="n">8.4%</td><td></td><td><button class="show" data-show="rel:3">highlight</button></td></tr>
 </table></div>
@@ -109,7 +254,7 @@ In about half of these the other part of the cut Alu can be seen on the far side
 <div class="scrollx"><table id="long-table"></table></div>
 <h2 id="satellites">Beside the centromere satellite annotation</h2>
 <p>The centromere satellite annotation of T2T-CHM13 names the satellites of every chromosome. It was made by other people with other methods, and nothing on this map was placed or grouped with it. The table starts from the annotation: for each kind it names, how many of its bases lie inside an array of <code>tandem.py</code>, and in which families. Every base is counted once. Families overlap, so the bases of the families named for one kind can add up to more than the kind has inside arrays.</p>
-<p>Where the annotation has a satellite and no array holds it, neither is taken as right, and the sequence is asked. A stretch of 500 bases or more that lies outside every array is laid against the genome 1, 2, 3 … 10,000 bases further on, and at each shift the share of its bases that are the same as the base that far on is counted. Sequence that does not repeat gives 0.25 to 0.3 at every shift; a tandem repeat gives a high share at its unit length. The stretch <i>stands again</i> when the best share is 0.45 or more and at least 0.15 above the middle share over all shifts. If it stands again within 2,000 bases, it is a repeat with a unit <code>tandem.py</code> looks for that is not in its table; if further on, its unit is longer than <code>tandem.py</code> looks for; if not at all, this test sees no repeat there with a unit of up to 10,000 bases.</p>
+<p>Where the annotation has a satellite and no array holds it, neither is taken as right, and the sequence is asked. A stretch of 500 bases or more that lies outside every array is laid against the genome 1, 2, 3 … 10,000 bases further on, and at each shift the share of its bases that are the same as the base that far on is counted. Sequence that does not repeat gives 0.25 to 0.3 at every shift; a tandem repeat gives a high share at its unit length. The stretch <i>stands again</i> when the best share is 0.45 or more and at least 0.15 above the median share over all shifts. If it stands again within 2,000 bases, it is a repeat with a unit <code>tandem.py</code> looks for that is not in its table; if further on, its unit is longer than <code>tandem.py</code> looks for; if not at all, this test sees no repeat there with a unit of up to 10,000 bases.</p>
 <div class="scrollx"><table class="wide"><tr><th>the annotation's kind</th><th class="n">Mb it has</th><th class="n">inside arrays</th><th>in the families (Mb)</th><th class="n">outside arrays and tested, Mb</th><th class="n">stands again within 2,000</th><th class="n">stands again further on</th><th class="n">does not</th><th>commonest shifts, bases</th><th>RepeatMasker has, where it does not</th></tr>
 <tr><td>alpha satellite in higher-order repeats <span class="dim">(hor)</span></td><td class="n">70.3</td><td class="n">70.3 (99.9%)</td><td><a href="families.html#fam-24" data-show="fam:24">alpha satellite</a> 70.3</td><td class="n">0.05</td><td class="n">0.00</td><td class="n">0.01</td><td class="n">0.04</td><td></td><td>L1 98%</td></tr>
 <tr><td>HSat3 <span class="dim">(hsat3)</span></td><td class="n">69.3</td><td class="n">69.2 (99.8%)</td><td><a href="families.html#fam-5" data-show="fam:5">HSat2 and HSat3 (units built from AATGG)</a> 62.5; <a href="families.html#fam-211" data-show="fam:211">HSat3 on chrY: long units</a> 2.94; <a href="families.html#fam-168" data-show="fam:168">HSat3 on chr15: long units</a> 2.72; in no family 1.62</td><td class="n">0.02</td><td class="n">0.01</td><td class="n">0.01</td><td class="n">0.01</td><td>7,200, 15, 5</td><td></td></tr>
@@ -125,11 +270,11 @@ In about half of these the other part of the cut Alu can be seen on the far side
 </table></div>
 <p>What the table shows, kind by kind:</p><ul>
 <li><b>alpha satellite in higher-order repeats, HSat3, HSat2 and HSat1A:</b> the annotation and the arrays agree on at least 95 bases in 100.</li>
-<li><b>HSat1B.</b> 64% of it is inside arrays. Of the 5.41 Mb outside them, 5.37 Mb stands again about 2,400 bases further on, or a multiple of that, with 99% of bases the same in the middle. So the unit of this satellite is about 2,400 bases, longer than <code>tandem.py</code> looks for. Its arrays hold a part of each unit, under shorter units of their own (the families in the table), and the rest of each unit lies outside them.<div class="ex"><div class="cap">chrY:60,645,299-60,646,274, outside every array: over the whole of it 99% of bases are the same as the base 2,420 further on. A hundred of its bases, and under them the hundred that stand 2,420 bases further on; a base in a box differs, and 99 of the hundred are the same.</div><pre class="seq"><span class="pos">60,645,499</span>  <span class="u">AGCGATTGTCCTCCCTCAGCCTCCCAGGTAGCTGGGACTACACCACACTGGGACTACACCAGCTGCCACCATGCCTAGCTAATTTTTTGGATTTTTAGTA</span>
+<li><b>HSat1B.</b> 64% of it is inside arrays. Of the 5.41 Mb outside them, 5.37 Mb stands again about 2,400 bases further on, or a multiple of that, with a median of 99% of bases the same. So the unit of this satellite is about 2,400 bases, longer than <code>tandem.py</code> looks for. Its arrays hold a part of each unit, under shorter units of their own (the families in the table), and the rest of each unit lies outside them.<div class="ex"><div class="cap">chrY:60,645,299-60,646,274, outside every array: over the whole of it 99% of bases are the same as the base 2,420 further on. A hundred of its bases, and under them the hundred that stand 2,420 bases further on; a base in a box differs, and 99 of the hundred are the same.</div><pre class="seq"><span class="pos">60,645,499</span>  <span class="u">AGCGATTGTCCTCCCTCAGCCTCCCAGGTAGCTGGGACTACACCACACTGGGACTACACCAGCTGCCACCATGCCTAGCTAATTTTTTGGATTTTTAGTA</span>
 <span class="pos">60,647,919</span>  AGCGATTGTCCT<b>T</b>CCTCAGCCTCCCAGGTAGCTGGGACTACACCACACTGGGACTACACCAGCTGCCACCATGCCTAGCTAATTTTTTGGATTTTTAGTA</pre></div></li>
-<li><b>Beta satellite.</b> 68% is inside arrays. Of the 2.73 Mb outside them, 2.28 Mb does not stand again within 10,000 bases (the best share at any shift is 0.32 in the middle). RepeatMasker has 81% of that as satellite, and reads those copies as 25% away from its consensus in the middle (a tenth of the bases under 7%, a tenth over 29%). Copies that far from a consensus are further still from one another: too far for a test that lays the sequence against itself, and for <code>tandem.py</code>, which does the same, and near enough for a method that lays each copy against a consensus it already has. The two kinds of method see different things here, and neither is wrong.</li>
-<li><b>Other centromeric satellites.</b> 46% is inside arrays. Of the 4.62 Mb outside them, 3.53 Mb does not stand again within 10,000 bases (the best share at any shift is 0.32 in the middle). RepeatMasker has other at 26%, satellite at 16%, L1 at 9% of that and nothing at 36%; 1.07 Mb stands again further on, most at 6,300 and 6,600 bases, units longer than <code>tandem.py</code> looks for.</li>
-<li><b>Alpha satellite as single monomers.</b> 84% is inside arrays. Of the 2.03 Mb outside them, 1.97 Mb does not stand again within 10,000 bases (the best share at any shift is 0.31 in the middle). RepeatMasker has L1 at 82%, LTR at 12% of that: transposable elements that lie inside the stretches the annotation gives to this satellite.</li>
+<li><b>Beta satellite.</b> 68% is inside arrays. Of the 2.73 Mb outside them, 2.28 Mb does not stand again within 10,000 bases (the best share at any shift has a median of 0.32). RepeatMasker has 81% of that as satellite, and reads those copies as a median of 25% away from its consensus (a tenth of the bases under 7%, a tenth over 29%). Copies that far from a consensus are further still from one another: too far for a test that lays the sequence against itself, and for <code>tandem.py</code>, which does the same, and near enough for a method that lays each copy against a consensus it already has. The two kinds of method see different things here, and neither is wrong.</li>
+<li><b>Other centromeric satellites.</b> 46% is inside arrays. Of the 4.62 Mb outside them, 3.53 Mb does not stand again within 10,000 bases (the best share at any shift has a median of 0.32). RepeatMasker has other at 26%, satellite at 16%, L1 at 9% of that and nothing at 36%; 1.07 Mb stands again further on, most at 6,300 and 6,600 bases, units longer than <code>tandem.py</code> looks for.</li>
+<li><b>Alpha satellite as single monomers.</b> 84% is inside arrays. Of the 2.03 Mb outside them, 1.97 Mb does not stand again within 10,000 bases (the best share at any shift has a median of 0.31). RepeatMasker has L1 at 82%, LTR at 12% of that: transposable elements that lie inside the stretches the annotation gives to this satellite.</li>
 <li><b>Ribosomal DNA.</b> 27% is inside arrays: the short repeats within each unit. The unit itself is about 45,000 bases, further than this test looks and far longer than <code>tandem.py</code> looks for; the arrays of ribosomal DNA are among <a href="#long">the rings</a>.</li>
 </ul>
 <h3 id="finder" style="margin-top:22px">Beside Tandem Repeats Finder</h3>
@@ -141,7 +286,7 @@ In about half of these the other part of the cut Alu can be seen on the far side
 <p>Laid against itself it shows no repeat at any shift up to 10,000 bases, and <code>tandem.py</code> given the stretch alone reports no array. Tandem Repeats Finder and these two tests read it differently, and the sequence is what there is to go by.</p>
 <h2 id="place">Placing a new sequence</h2>
 <p>The map places an array by its unit alone, so sequence it has never seen can be placed on it by the same steps: a read, a contig, an insertion, a whole assembly. This page does it for what you paste into it, and <code>scripts/map/place.py</code> does it on the command line. Nothing on the map moves.</p>
-<div class="placebox"><label for="place-text"><b>Place a sequence here.</b> Paste a unit or a repeat written out, or any sequence, as plain bases or as FASTA:</label><textarea id="place-text" rows="4" spellcheck="false" placeholder="CAGCAGCAGCAGCAG"></textarea><div><button id="place-unit">Place it as one unit</button> <button id="place-search">Find its repeats and place them</button> <label class="inline">or open a FASTA file: <input type="file" id="place-fasta" accept=".fa,.fasta,.fna,.gz,.txt,text/plain"></label> <button id="place-stop" hidden>Stop</button></div><div class="dim" id="place-status" hidden></div></div>
+<div class="placebox"><label for="place-text"><b>Place a sequence here.</b> Paste a unit or a repeat written out, or any sequence, as plain bases or as FASTA:</label><textarea id="place-text" rows="4" spellcheck="false" placeholder="CAGCAGCAGCAGCAG"></textarea><div><button id="place-unit">Place it as one unit</button> <button id="place-search">Find its repeats and place them</button> <label class="inline file">or open a FASTA file: <input type="file" id="place-fasta" accept=".fa,.fasta,.fna,.gz,.txt,text/plain"></label> <button id="place-stop" hidden>Stop</button></div><div class="dim" id="place-status" hidden></div></div>
 <p><b>As one unit.</b> What you paste is taken as the unit of a repeat, and a repeat written out is first read as its unit: CAGCAGCAG is AGC. The box above the maps does the same with a unit typed there. The answer is one of the three below, with the units of the map most alike to yours, how alike each is, and its family; the unit is marked on the maps and listed under this box. To place a unit the page goes through every one of the 339,661 units of the map, as the making of the map did: nothing is estimated, and no smaller index stands in for the map. The first use fetches 1.2 MB more.</p>
 <p><b>Any sequence.</b> <code>tandem.py</code> itself looks for the tandem arrays of what you paste or open, here in your browser: the same file as on the command line, run by Python built for the browser (Pyodide, 13.5 MB, fetched from this site the first time you ask and not before). Each array's unit is then placed as above. It was set beside the command line on 9 inputs, among them the demonstration below and the two test loci of the repository, 635,070 bases in all, and gave the same arrays line for line on every one. It has no compiled part there, so it is slower than on the command line. Ordinary sequence is still quick: under a second for 5,000 and for 20,000 bases, 4 seconds for 100,000 bases of reads. Sequence that is repeat from end to end is not: 41 seconds for 20,000 bases of one satellite, 3 minutes for 200,000 bases of one alpha satellite array, which is as much as the page takes, and 6 minutes for the 132,078 bases of the demonstration, 72% of which lie in arrays. These are the times on the computer it was tried on; the time goes with how much of the sequence is repeat, and with how long its arrays are, not with its length. The page takes up to 200,000 bases, shows the time that has passed and can be stopped; for more, and for many files, the command line is the place.</p>
 <p><b>The page set beside <code>place.py</code>.</b> Both were given the same units, and the page gave the same answer and the same family for all 2,000 units of the map that were taken out and placed as new and for all 1,742 distinct units of the arrays in the real reads. Its measure of how alike two units are gave the number of <code>alike.py</code> for all 165 pairs it was tried on. Beyond that, of the 3,742 units the number for how alike was the same to three decimals for 3,739, the unit of the map it is placed on for 3,738, and the count of links for 3,610. Every one of the 132 with another count of links has a unit of the map on a line that decides which units are read against the new one. The two programs do that sum in different precision and can fall on different sides of such a line; a unit taken out of the map and put back lies on one for every unit that had it as its thirtieth neighbour, so this check shows it more than new sequence does. Read backwards, the 1,742 units of the reads got the same answer and family for all of them, and the same number for 1,739. <code>scripts/map/place_check.py</code> writes the units and what <code>place.py</code> answers, and this page, opened with <code>#check=</code> and that file after its address, counts.</p>
@@ -151,7 +296,7 @@ In about half of these the other part of the cut Alu can be seen on the far side
 <p><b>Every placement carries its chance level</b>, made in two ways. The unit's own bases are shuffled 20 times and each shuffle is put through the same steps: a shuffle has the same bases in another order and no relatives. And the unit is read backwards, from its last base to its first on the same strand, and that is placed too: it keeps every simple stretch the unit has, and has no relatives either. If the shuffles are placed about as often as the unit is, or the backward reading lands in the family the unit was placed in, the placement says what the unit is made of and no more. If no shuffle is placed and the backward reading has no relative, it is a statement about sequence. The backward reading is the harder of the two to pass, as the whole chromosome below shows and as is published for other kinds of sequence (<a href="#known">what was known</a>): a shuffle breaks up the simple stretches that a unit shares with its family. Go by the backward reading where the two differ. In the page the backward reading is always placed, and a unit of up to 150 bases is shuffled as on the command line; a longer one, and the units of a sequence with many arrays, get the count for units of their length from the check on the whole map instead (<a href="#limits">what it cannot show</a>).</p>
 <pre class="seq">python3 scripts/map/place.py WORK new.fa &gt; placed.tsv              # one line per array, and one per record with no array
 python3 scripts/map/place.py WORK new.fa --json placed.json &gt; placed.tsv   # and a file this page can open</pre>
-<p><button id="placed-demo">Show the demonstration on the maps</button> <label class="inline">or open a file written by <code>place.py --json</code>: <input type="file" id="placed-file" accept=".json,application/json"></label> <button id="placed-clear" hidden>Take it off the maps</button></p>
+<p><button id="placed-demo">Show the demonstration on the maps</button> <label class="inline file">or open a file written by <code>place.py --json</code>: <input type="file" id="placed-file" accept=".json,application/json"></label> <button id="placed-clear" hidden>Take it off the maps</button></p>
 <p class="dim">The file is read by your browser and goes nowhere. On the first two maps ◆ is an array with the same unit as an array of the map, ◇ one that is alike, and × (second map only) one with no relative. A unit that was typed in has no copies to count, so it is marked on the first map only. A new sequence has no place on the chromosomes of T2T-CHM13, so the third map shows it only when you highlight the unit or the family it was placed on.</p>
 <div id="placed"></div>
 <h3 style="margin-top:22px">The check: units of the map taken out and placed again</h3>
@@ -216,7 +361,7 @@ python3 scripts/map/place.py WORK new.fa --json placed.json &gt; placed.tsv   # 
 <tr><td>3,056,234-3,060,000</td><td class="n">31</td><td class="n">124.9</td><td>no relative (most alike 0.72)</td><td>in no family</td><td class="n">0 of 20</td><td>no relative</td></tr>
 </table></div>
 <h3 style="margin-top:22px">Where it goes wrong</h3><ul>
-<li><b>"No relative" does not mean new.</b> Each of the 87 arrays of chr21 of GRCh38 with no relative was cut out with 1,500 bases either side and laid against CHM13 chr21 with minimap2. 64 lie in a stretch that CHM13 has too (nine tenths of the stretch found, nine columns in ten the same), and at 42 of those the map has arrays of its own. The most alike of those units is 0.72 alike to the new unit in the middle (a tenth under 0.46, a tenth over 0.78), mostly under the 0.8 a link needs; at 2 it is 0.8 or more, a link that the search by word make-up did not find. These are repeats whose copies are far from one another, and such a repeat is read at one unit length in one assembly and at another in the next.
+<li><b>"No relative" does not mean new.</b> Each of the 87 arrays of chr21 of GRCh38 with no relative was cut out with 1,500 bases either side and laid against CHM13 chr21 with minimap2. 64 lie in a stretch that CHM13 has too (nine tenths of the stretch found, nine columns in ten the same), and at 42 of those the map has arrays of its own. The most alike of those units is 0.72 alike to the new unit at the median (a tenth under 0.46, a tenth over 0.78), mostly under the 0.8 a link needs; at 2 it is 0.8 or more, a link that the search by word make-up did not find. These are repeats whose copies are far from one another, and such a repeat is read at one unit length in one assembly and at another in the next.
  An example: GRCh38 chr21:14,057,044-14,059,225, read as 681 bases × 3.2 with copies 78.0% alike, matches CHM13 chr21:12,399,615-12,404,739 (4,968 of 5,167 columns the same), where the map's longest array is chr21:12,399,848-12,403,366, read as 1,002 bases × 3.5; the two units are 0.73 alike.
 </li>
 <li><b>A placement by chance.</b> A 28-base unit inside the mouse satellite comes out 0.82 alike to a unit of the human family "AAAT, AAT and other A-and-T units". The mouse satellite is not that family. The chance level says as much: 4 of 20 shuffles of the unit are placed too, 4 of them in the same family. Read backwards it lands in the same family, 0.87 alike to one of its units. Two other copies of the same stretch, with a unit one base different, come out 0.79 alike and so with no relative: a threshold cuts somewhere.</li>
@@ -283,6 +428,7 @@ python3 scripts/map/place.py WORK new.fa --json placed.json &gt; placed.tsv   # 
 <li><code>groups.py</code>: the description of each family and its three drawn arrays, read out of the genome.</li>
 <li><code>elements.py</code>, <code>long.py</code>, <code>satellites.py</code>: the second layer: where arrays lie along transposable elements, the repeats with longer units, and the arrays beside two annotations of satellites.</li>
 <li><code>checks.py</code>, <code>claims.py</code>, <code>twice.py</code>: the searches with units shuffled and read backwards, a recount by separate code of what the families' names say, and the map set beside a second making of it.</li>
+<li><code>connections.py</code>: <a href="#connections">what the map joins and the tracks keep apart</a>, each count with what it is set beside.</li>
 <li><code>place.py</code>, <code>place_demo.py</code>: new sequence placed on the map, and the demonstration on real reads and on sequence the map never saw.</li>
 <li><code>placing.js</code>, <code>place_check.py</code>: the same placing done by this page for what is pasted into it, and the units and answers it was set beside the command line on.</li>
 <li><code>pyodide_files.py</code>: the five files of Pyodide in <code>pyodide/</code>, with which the page runs <code>tandem.py</code>, and beside them its licence and that of the Python inside it: each as its source has it, checked against a digest written in the script.</li>
@@ -303,14 +449,19 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 // ---------------------------------------------------------------- fetching
 const TYPES = {u8: Uint8Array, u16: Uint16Array, u32: Uint32Array, f32: Float32Array};
-let got = 0, toGet = 1;
+let got = 0, toGet = 1, failed = false;
 async function fetchCol(name) {
-  const r = await fetch(`data/${name}.bin`);
-  if (!r.ok) throw new Error(`data/${name}.bin: ${r.status}`);
-  const packed = await r.arrayBuffer();
+  let packed;
+  for (let tried = 0; !packed; tried++) {            // a second try: a server asked for many files at once may drop one of the requests
+    try {
+      const r = await fetch(`data/${name}.bin`);
+      if (!r.ok) throw new Error(`data/${name}.bin: ${r.status}`);
+      packed = await r.arrayBuffer();
+    } catch (e) { if (tried) { failed = true; throw e; } }
+  }
   got += packed.byteLength;
   const note = $('#loading');
-  if (note) note.textContent = `Fetching ${fmt(N)} arrays… ${Math.round(100 * got / toGet)}%`;
+  if (note && !failed) note.textContent = `Fetching ${fmt(N)} arrays… ${Math.round(100 * got / toGet)}%`;
   const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new TYPES[META.columns[name]](await new Response(stream).arrayBuffer());
 }
@@ -334,17 +485,18 @@ function readInk() {
 }
 
 // ---------------------------------------------------------------- state
-const S = {shade: 'period', by: 'fam', sort: 'n', chips: [], hover: -1, pin: -1, hoverU: -1, pinU: -1, ring: -1, ax: 'period', ay: 'copies', longer: true, strip: -1, elSort: 'arrays', placed: -1};
+const S = {shade: 'period', by: 'fam', sort: 'n', chips: [], hover: -1, pin: -1, hoverU: -1, pinU: -1, ring: -1, ax: 'period', ay: 'copies', longer: true, strip: -1, elSort: 'arrays', placed: -1, conn: -1, tab: 'conn'};
 let HL = null;                     // 0, or the slot (1-3) an array is highlighted in
 let SHADE = null;                  // each array's shade, 0 to 1
+let SCALE = null;                  // what the shades stand for, for the line at the foot of the first map
 // the first map has one mark for each distinct unit: where it stands, how many arrays have it, and which
 let NU = 0, UX = null, UY = null, UN = null, UBP = null, UFIRST = null, BYUNIT = null, UFAM = null;
 let UHL = null;                    // for each unit, how many of its arrays are in no slot and in slots 1 to 3
 let USHADE = null;                 // each unit's shade, 0 to 1
-let BIG = [];                      // the units with so many arrays that their mark gets an outline
 let CHROM = null, START = null, BINS = null;
 let UNITS = false;                 // true once the sequences of the units have arrived
 const P = {};                      // the three panels
+let LIT = null;                    // what the pointer on one view picks, for the other view to light up
 
 const MEASURES = {
   period: {name: 'unit length', unit: 'bases', log: true, get: (i) => C.period[i], lo: 1, get hi() { return S.longer && S.ax === 'period' && S.ay === 'copies' ? 2.2e6 : 2100; }, whole: true, ofUnit: true},
@@ -409,6 +561,7 @@ function tally(col) {
 // ---------------------------------------------------------------- highlights
 function freeSlot() { for (let s = 1; s <= 3; s++) if (!S.chips.some((c) => c.slot === s)) return s; return 0; }
 function addChip(chip) {
+  if (S.conn >= 0) { S.conn = -1; S.chips = []; drawConnections(); }       // a group picked by hand takes the place of a connection
   const same = S.chips.findIndex((c) => c.key === chip.key);
   if (same >= 0) { S.chips.splice(same, 1); return applyChips(); }
   let slot = freeSlot();
@@ -425,7 +578,24 @@ function applyChips() {
   }
   UHL.fill(0);
   if (S.chips.length) for (let i = 0; i < N; i++) UHL[4 * C.unit[i] + HL[i]]++;
-  drawChips(); drawTable(); drawSummary(); drawElements(); renderAll();
+  for (const c of S.chips) locate(c);
+  const held = S.chips.length > 0, shade = $('#shade');
+  shade.disabled = held; shade.parentElement.classList.toggle('off', held);      // while a group is highlighted the colours stand for the groups, not for a measure
+  shade.parentElement.title = held ? 'While a group is highlighted, the colours stand for the groups' : '';
+  $('#imprint').hidden = held;                       // the chips need the room
+  sayPicked(); drawChips(); drawTable(); drawSummary(); drawElements(); renderAll();
+}
+function locate(c) {               // a highlighted group that is small: its arrays, to mark each on its chromosome, and where its marks stand on the first map
+  c.ids = null; c.at = null;
+  let n = 0;
+  for (let i = 0; i < N; i++) if (HL[i] === c.slot) n++;
+  if (n && n <= 5000) { c.ids = new Uint32Array(n); for (let i = 0, j = 0; i < N; i++) if (HL[i] === c.slot) c.ids[j++] = i; }
+  const xs = [], ys = [];
+  for (let u = 0; u < NU; u++) if (UHL[4 * u + c.slot]) { xs.push(UX[u]); ys.push(UY[u]); }
+  if (!xs.length) return;
+  const mid = (v) => Float32Array.from(v).sort()[v.length >> 1], x = mid(xs), y = mid(ys);
+  const far = Float32Array.from(xs, (v, j) => Math.hypot(v - x, ys[j] - y)).sort();
+  c.at = {x, y, r: far[Math.min(far.length - 1, Math.floor(0.9 * far.length))]};       // nine in ten of its marks stand within r of the middle one
 }
 function drawChips() {
   const box = $('#chips');
@@ -439,7 +609,7 @@ function drawChips() {
     box.append(chip);
   }
   if (!S.chips.length) {
-    box.append(el('span', 'hint', 'Nothing is highlighted. Click a row of a list, a "Show on the map" link, or Shift-draw a loop on a map. Highlighted arrays take a colour and everything else goes grey; on the first map a mark takes the colour for as many of its arrays as are highlighted.'));
+    box.append(el('span', 'hint', 'Point at either view and the other lights up; a click keeps it in the card.'));
     return;
   }
   for (const c of S.chips) {
@@ -448,13 +618,15 @@ function drawChips() {
     dot.style.background = INK.slotCss[c.slot - 1];
     const x = el('button', '', '×');
     x.title = 'Stop highlighting';
-    x.onclick = () => { S.chips = S.chips.filter((d) => d !== c); applyChips(); };
-    chip.append(dot, el('span', '', `${c.name} · ${fmt(c.n)} arrays · ${mb(c.bp)} Mb`), x);
+    x.onclick = () => { S.chips = S.chips.filter((d) => d !== c); if (!S.chips.length) S.conn = -1; applyChips(); showDetail(); drawConnections(); };
+    chip.append(dot, el('span', '', `${c.name} · ${fmt(c.n)} array${c.n === 1 ? '' : 's'} · ${c.bp < 1e5 ? fmt(c.bp) + ' bases' : mb(c.bp) + ' Mb'}`), x);
     box.append(chip);
   }
   const all = el('button', '', 'Clear');
-  all.onclick = () => { S.chips = []; applyChips(); };
-  box.append(all);
+  all.onclick = () => { S.chips = []; S.conn = -1; applyChips(); showDetail(); drawConnections(); };
+  const what = el('a', 'hint', 'what they are ↓');
+  what.href = '#built';
+  box.append(all, what);
 }
 function classChip(col, k) {
   const get = CLASS[col].get;
@@ -467,7 +639,6 @@ function drawTable() {
   const col = S.by, filter = $('#filter').value.trim().toLowerCase();
   let rows = tally(col).slice();
   if (META.classes[col].sorted !== false) rows.sort((x, y) => S.sort === 'bp' ? y.bp - x.bp : y.n - x.n);
-  $('#tabletitle').textContent = META.classes[col].label;
   const t = $('#classes');
   t.textContent = '';
   const head = t.insertRow();
@@ -511,6 +682,7 @@ function drawSummary() {
   const box = $('#summary');
   box.textContent = '';
   box.hidden = !S.chips.length;
+  $('#summary-none').hidden = S.chips.length > 0;
   if (!S.chips.length) return;
   box.append(el('h3', '', 'What is highlighted'));
   const wrap = el('div', 'cards');
@@ -537,9 +709,9 @@ function drawSummary() {
     const share = (m, names, most) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, most || 3).filter(([k, v]) => v >= 0.005 * n).map(([k, v]) => `${names[k]} ${Math.round(100 * v / n)}%`).join(', ');
     row('arrays', `${fmt(n)}, covering ${mb(c.bp)} Mb (each base once)`);
     row('distinct units', fmt(units.size));
-    row('unit length', `middle ${fmt(qp[1])}; eight in ten between ${fmt(qp[0])} and ${fmt(qp[2])} bases`);
-    row('copies', `middle ${fmt1(Math.pow(10, qc[1] / 10000))}`);
-    row('copies alike', `middle ${fmt1(qi[1] / 10)}%; ${Math.round(100 * sharp / n)}% of arrays have sharp bounds`);
+    row('unit length', `median ${fmt(qp[1])}; eight in ten between ${fmt(qp[0])} and ${fmt(qp[2])} bases`);
+    row('copies', `median ${fmt1(Math.pow(10, qc[1] / 10000))}`);
+    row('copies alike', `median ${fmt1(qi[1] / 10)}%; ${Math.round(100 * sharp / n)}% of arrays have sharp bounds`);
     const us = el('div');
     for (const [u, k] of [...units.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4)) us.append(el('div', 'mono', `${unitText(u, 40)} (${fmt(k)})`));
     row('commonest units', us);
@@ -556,19 +728,40 @@ function drawSummary() {
 // ---------------------------------------------------------------- panels
 function sizeCanvas(p) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (p.kind === 'gen') {                            // as tall as its rows need: the chromosomes stand in two columns where there is the width
+    p.two = p.canvas.parentElement.getBoundingClientRect().width >= 520;      // beside the lists the view is never narrower than this, so the chromosomes never push the first map out
+    const rows = Math.ceil(META.chroms.length / (p.two ? 2 : 1)), each = !p.two ? 21 : innerHeight < 820 ? 13 : 15;       // lower rows in a window that is not tall: the first map keeps its height
+    p.canvas.style.height = (GEN_TOP + GEN_BOTTOM + rows * each) + 'px';
+  }
   const r = p.canvas.getBoundingClientRect();
   const w = Math.max(50, Math.round(r.width * dpr)), h = Math.max(50, Math.round(r.height * dpr));
   if (p.w === w && p.h === h && p.dpr === dpr) return false;
+  p.was = p.w ? {w: p.w, h: p.h, k: p.k, k0: p.k0, ox: p.ox, oy: p.oy} : null;
   p.w = w; p.h = h; p.dpr = dpr; p.cw = r.width; p.ch = r.height;
   p.canvas.width = w; p.canvas.height = h;
   p.ctx = p.canvas.getContext('2d');
   p.img = p.ctx.createImageData(w, h);
   p.px = new Uint32Array(p.img.data.buffer);
+  if (p.kind !== 'arr') { p.img2 = p.ctx.createImageData(w, h); p.px2 = new Uint32Array(p.img2.data.buffer); }      // the same picture in grey, for when the other view lights this one
+  p.dimOK = false;
   const size = p.kind === 'gen' ? w * META.chroms.length : w * h;
   p.cnt = new Uint32Array(size); p.sum = new Float32Array(size);
   p.h1 = new Uint32Array(size); p.h2 = new Uint32Array(size); p.h3 = new Uint32Array(size);
-  if (p.kind === 'gen') p.cov = new Float32Array(size);
+  if (p.kind === 'gen') { p.cov = new Float32Array(size); p.hb = new Uint8Array(size); p.g = null; }
   return true;
+}
+function refit(p) {                // the canvas changed its size: what was in its middle stays there, as close as it was
+  if (p.kind === 'gen') {
+    const z = p.bpp / p.bpp0, x0 = p.x0, moved = p.touched;
+    fitGen(p);
+    if (moved) { p.bpp = p.bpp0 * z; p.x0 = x0; p.touched = true; }
+    return;
+  }
+  const was = p.was;
+  if (!was || !p.touched) return fitScatter(p);
+  const z = was.k / was.k0, cx = (was.w / 2 - was.ox) / was.k, cy = (was.h / 2 - was.oy) / was.k;
+  fitScatter(p);
+  p.k = p.k0 * z; p.ox = p.w / 2 - cx * p.k; p.oy = p.h / 2 - cy * p.k; p.touched = true;
 }
 function fitScatter(p) {
   if (p.kind === 'arr') {                          // room for the axes on the left and below
@@ -577,10 +770,32 @@ function fitScatter(p) {
     p.ox = left + (p.w - left - right - p.k) / 2; p.oy = top + (p.h - top - bottom - p.k) / 2;
   } else {
     const [x0, y0, x1, y1] = META.box, pad = 0.035;
-    p.k = Math.min(p.w / (x1 - x0), p.h / (y1 - y0)) * (1 - 2 * pad);    // device pixels per unit of the map's own square
-    p.ox = (p.w - (x0 + x1) * p.k) / 2; p.oy = (p.h - (y0 + y1) * p.k) / 2;
+    const fit = (foot) => {                          // the whole map in the view, above a strip of so many device pixels at its foot
+      p.k = Math.min(p.w / (x1 - x0), (p.h - foot) / (y1 - y0)) * (1 - 2 * pad);    // device pixels per unit of the map's own square
+      p.ox = (p.w - (x0 + x1) * p.k) / 2; p.oy = (p.h - foot - (y0 + y1) * p.k) / 2;
+      p.k0 = p.k;
+    };
+    fit(0);
+    if (p.kind === 'unit' && UX && p.ctx) {
+      // the key stands in the top left corner, which the map as first drawn leaves empty in a wide view: four lines there if they cover no mark,
+      // else two lines there, else one line at the foot, for which the map moves up if its marks would stand under it
+      const under = (x1, y0, y1) => {                // is a mark in this corner of the view (CSS pixels)?
+        for (let u = 0; u < NU; u++) { const x = UX[u] * p.k + p.ox, y = UY[u] * p.k + p.oy; if (x < x1 * p.dpr && y >= y0 * p.dpr && y < y1 * p.dpr) return true; }
+        return false;
+      };
+      const coming = SCALE || S.shade === 'none' || S.chips.length ? 0 : 17;       // the line of colours, where it is yet to be made
+      p.keyLevel = 0;
+      for (const [level, wide, tall] of [[2, 620, 250], [1, 430, 200]]) {
+        if (p.cw < wide || p.ch < tall) continue;
+        p.keyLevel = level;
+        const box = unitKey(p).box;
+        if (!under(box[2] + 6, 0, box[3] + 6 + coming)) break;
+        p.keyLevel = 0;
+      }
+      if (!p.keyLevel && under(unitKey(p).across + 6, p.ch - 28, p.ch)) fit(26 * p.dpr);
+    }
   }
-  p.k0 = p.k;
+  p.k0 = p.k; p.touched = false;
 }
 function pointSize(p) {
   const z = p.k / p.k0;
@@ -592,10 +807,10 @@ function setAlpha(sz) {
   const per = Math.max(0.16, 0.5 / (sz * sz) + 0.1);
   for (let c = 0; c < 4096; c++) { ALPHA[c] = 1 - Math.exp(-c * per); ALPHA_HI[c] = 1 - Math.exp(-c * Math.max(0.6, 2.2 / sz)); }
 }
-function paint(p) {
-  // from the tallies of one panel to its picture
-  const {px, cnt, sum, h1, h2, h3} = p;
-  const [sr, sg, sb] = INK.surface, any = S.chips.length > 0, shaded = SHADE !== null && !any;
+function paint(p, px, dim) {
+  // from the tallies of one panel to its picture; dim: every mark grey, for when the pointer on the other view picks some of them
+  const {cnt, sum, h1, h2, h3} = p;
+  const [sr, sg, sb] = INK.surface, any = S.chips.length > 0 || dim, shaded = SHADE !== null && !any;
   const base = any ? INK.mute : INK.ink, ramp = INK.ramp, sl = INK.slots;
   const bg = 0xff000000 | (sb << 16) | (sg << 8) | sr;
   const n = cnt.length;
@@ -631,8 +846,6 @@ function groupByUnit() {
   const at = UFIRST.slice(0, NU);
   for (let i = 0; i < N; i++) BYUNIT[at[C.unit[i]]++] = i;
   UHL = new Uint32Array(4 * NU);
-  BIG = [];
-  for (let u = 0; u < NU; u++) if (UN[u] >= 1000) BIG.push(u);
 }
 function stampSquare(buf, sum, w, h, cx, cy, sz, v) {
   const x = (cx - (sz >> 1)) | 0, y = (cy - (sz >> 1)) | 0;
@@ -672,7 +885,7 @@ function rasterUnits(p) {
       else stampDisc(slots[slot], slot ? null : sum, w, h, cx, cy, markRadius(sz, n), markInk(n), v);
     }
   }
-  paint(p);
+  paint(p, p.px, false); p.dimOK = false;
 }
 function unitXY(p, u) { return [(UX[u] * p.k + p.ox) / p.dpr, (UY[u] * p.k + p.oy) / p.dpr]; }      // in CSS pixels
 function rasterScatter(p) {
@@ -693,10 +906,10 @@ function rasterScatter(p) {
       }
     }
   }
-  paint(p);
+  paint(p, p.px, false); p.dimOK = false;
 }
 function screenOf(p, i) {            // in CSS pixels
-  if (p.kind === 'gen') { const g = genGeom(p); return [g.left + (START[i] - p.x0) / p.bpp, g.top + CHROM[i] * g.row + g.bar / 2]; }
+  if (p.kind === 'gen') { const g = genGeom(p), r = CHROM[i], c = g.col(r), x = genX(p, g, r, START[i]); return x < c.x - 1 || x > c.x + c.w + 1 ? [-99, -99] : [x, g.y(r) + g.bar / 2]; }
   if (p.kind === 'unit') return unitXY(p, C.unit[i]);
   return [(p.X[i] * p.k + p.ox) / p.dpr, (p.Y[i] * p.k + p.oy) / p.dpr];
 }
@@ -707,12 +920,15 @@ function ringAt(p, r) {              // where a longer unit stands on the second
 const ringsOn = () => S.longer && S.ax === 'period' && S.ay === 'copies';
 function overlay(p) {
   const ctx = p.ctx;
-  ctx.putImageData(p.img, 0, 0);
+  if (LIT && LIT.to === p.kind && !S.chips.length) {  // the pointer is on the other view: this one goes grey under what the pointer picks
+    if (!p.dimOK) { if (p.kind === 'gen') paintGen(p, p.px2, true); else { setAlpha(pointSize(p)); paint(p, p.px2, true); } p.dimOK = true; }
+    ctx.putImageData(p.img2, 0, 0);
+  } else ctx.putImageData(p.img, 0, 0);
   ctx.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
   ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
-  if (p.kind === 'unit') unitLabels(p);
+  if (p.kind === 'unit') { unitLabels(p); unitPicked(p); }
   if (p.kind === 'arr') arrAxes(p);
-  if (p.kind === 'gen') genAxes(p);
+  if (p.kind === 'gen') { genAxes(p); genPicked(p); }
   drawPlacedMarks(p);
   for (const [i, u, big] of [[S.pin, S.pinU, true], [S.hover, S.hoverU, false]]) {
     let x, y, r = big ? 8 : 6;
@@ -740,67 +956,134 @@ function overlay(p) {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
-function haloText(ctx, text, x, y) {
+function haloText(ctx, text, x, y, css) {
   ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK.surfaceCss; ctx.strokeText(text, x, y);
-  ctx.fillStyle = INK.inkCss; ctx.fillText(text, x, y);
+  ctx.fillStyle = css || INK.inkCss; ctx.fillText(text, x, y);
 }
-function labelAt(ctx, text, x, y, gap, placed, p) {       // beside its place where there is room: above, right, left, below
-  const w = ctx.measureText(text).width + 10;
+function labelAt(ctx, text, x, y, gap, placed, p, family) {       // beside its place where there is room: above, right, left, below
+  const w = ctx.measureText(text).width + 10, on = (b, px, py) => px > b[0] && px < b[2] && py > b[1] && py < b[3];
   for (const [dx, dy] of [[0, -gap - 9], [gap + w / 2, 0], [-gap - w / 2, 0], [0, gap + 9]]) {
-    const cx = Math.max(w / 2 + 2, Math.min(p.cw - w / 2 - 2, x + dx)), cy = y + dy, box = [cx - w / 2, cy - 9, cx + w / 2, cy + 9];
-    if (cy < 10 || cy > p.ch - 30 || placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+    const cx = Math.max(w / 2 + 2, Math.min(p.cw - w / 2 - 2, x + dx)), cy = y + dy;
+    const box = [cx - w / 2 - 4, cy - 9, cx + w / 2 + 4, cy + 9, x, y, family ? 1 : 0];      // the box of the name, with room at its ends so that two names on one row do not read as one, and the place it names
+    const air = (b) => family && b[6] ? 4 : 0;         // two names of families, one above the other, keep clear of each other: they would read as one name of two lines
+    if (cy < 10 || cy > p.ch - p.foot || placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] + air(b) && box[3] + air(b) > b[1])) continue;
+    if (placed.some((b) => b.length > 4 && on(box, b[4], b[5]) && on(b, x, y))) continue;      // not on the place of a name that stands on this one's place: the two would read as one, and neither would say what it names
     placed.push(box);
+    if (family) {                                    // a short line from the name to its place: a family's name has no mark of its own to stand beside
+      const tx = Math.max(cx - w / 2 + 6, Math.min(cx + w / 2 - 6, x)), ty = dy ? cy + (dy < 0 ? 7 : -7) : cy;       // the point of the name nearest its place
+      const ex = dy ? tx : cx + (dx < 0 ? w / 2 - 4 : 4 - w / 2);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ty);
+      ctx.lineCap = 'butt'; ctx.lineWidth = 3.6; ctx.strokeStyle = INK.surfaceCss; ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = INK.inkCss; ctx.stroke();
+    }
     haloText(ctx, text, cx, cy);
     return true;
   }
   return false;
 }
+const KEY_FONT = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+function unitKey(p) {
+  // what a mark, its size, its colour and the two kinds of name stand for, said on the map itself: rows of parts, each with its width and a way to draw it
+  const ctx = p.ctx, sz = pointSize(p), bold = '600 ' + KEY_FONT;
+  const words = (text, css, font) => { ctx.font = font || KEY_FONT; return {w: ctx.measureText(text).width, draw: (x, y) => { ctx.font = font || KEY_FONT; haloText(ctx, text, x, y, css); }}; };
+  const said = (text) => words(text, INK.ink2Css), gap = (w) => ({w, draw: () => {}});
+  const mark = (n, outlined) => {                    // a mark as large as the map now draws it, and never too small to see; outlined, as the mark of a unit that is named
+    const r = Math.max(1.3, markRadius(sz, n) / p.dpr), ring = outlined ? 1 : 0;
+    return {w: 2 * (r + ring), draw: (x, y) => {
+      ctx.beginPath(); ctx.arc(x + r + ring, y, r, 0, 6.2832); ctx.lineWidth = 2.5; ctx.strokeStyle = INK.surfaceCss; ctx.stroke(); ctx.fillStyle = INK.inkCss; ctx.fill();
+      if (ring) { ctx.beginPath(); ctx.arc(x + r + ring, y, r + 1, 0, 6.2832); ctx.lineWidth = 1; ctx.strokeStyle = INK.inkCss; ctx.stroke(); }
+    }};
+  };
+  const dot = (css, r) => ({w: 2 * r, draw: (x, y) => { ctx.beginPath(); ctx.arc(x + r, y, r, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = INK.surfaceCss; ctx.stroke(); ctx.fillStyle = css; ctx.fill(); }});
+  const pointer = {w: 11, draw: (x, y) => {          // the short line that ties a family's name to its place
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 9, y);
+    ctx.lineCap = 'butt'; ctx.lineWidth = 3.6; ctx.strokeStyle = INK.surfaceCss; ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = INK.inkCss; ctx.stroke();
+  }};
+  const shade = (t) => `rgb(${[0, 1, 2].map((c) => Math.round(INK.lo[c] + (INK.hi[c] - INK.lo[c]) * t)).join(',')})`;
+  const bar = (a, b, w) => ({w, draw: (x, y) => {    // the colours from share a to share b of the scale
+    const ramp = ctx.createLinearGradient(x, 0, x + w, 0);
+    ramp.addColorStop(0, shade(a)); ramp.addColorStop(1, shade(b));
+    ctx.fillStyle = INK.surfaceCss; ctx.fillRect(x - 1, y - 5, w + 2, 10); ctx.fillStyle = ramp; ctx.fillRect(x, y - 4, w, 8);
+  }});
+  const sizes = [mark(1), gap(4), words('1'), gap(10), mark(100), gap(4), words('100'), gap(10), mark(10000), gap(5), words('10,000')];
+  const level = p.keyLevel === undefined ? (p.cw >= 620 && p.ch >= 250 ? 2 : 0) : p.keyLevel, rows = [], across = (row) => row.reduce((w, q) => w + q.w, 0);
+  const lit = LIT && LIT.to === 'unit' && !S.chips.length;
+  const scale = SCALE && !S.chips.length && !lit ? SCALE : null;        // the colours stand for a measure only while nothing is highlighted
+  let colours = null;                                // the line of colours: a stretch of them for every tenfold step, with its ends written
+  if (scale) {
+    colours = [said(`colour: ${scale.name}`), gap(10)];
+    const unit = scale.unit === '%' ? '%' : scale.unit ? ' ' + scale.unit : '', name = (v) => short(v < 2 ? Math.round(v) : v);
+    if (scale.log) {
+      let stops = [];
+      for (let v = Math.pow(10, Math.ceil(Math.log10(scale.lo) + 1e-9)); v < scale.hi; v *= 10) if (v > scale.lo) stops.push(v);
+      while (stops.length > 3) stops = stops.filter((_, k) => k % 2 === 1);
+      stops = [scale.lo].concat(stops, [scale.hi]);
+      for (let k = 0; k + 1 < stops.length; k++) {
+        const a = norm(scale, stops[k]), b = norm(scale, stops[k + 1]);
+        colours.push(words(name(stops[k])), gap(4), bar(a, b, Math.max(10, Math.round(110 * (b - a)))), gap(4));
+      }
+      colours.push(words(name(scale.hi) + unit));
+    } else colours.push(words(name(scale.lo)), gap(5), bar(0, 1, 56), gap(5), words(name(scale.hi) + unit));
+  }
+  const legend = [];                                 // what the colours are just now
+  S.chips.forEach((c, j) => {                        // while groups are highlighted: each group's colour, and what grey is
+    const row = [dot(INK.slotCss[c.slot - 1], 4.5), gap(6), words(c.name)];
+    if (j === S.chips.length - 1) row.push(gap(12), said('· grey: every other unit'));
+    legend.push(row);
+  });
+  if (lit) legend.push([dot(INK.inkCss, 3), gap(6), said('a unit with an array in the stretch pointed at · grey: every other unit')]);
+  if (colours) legend.push(level === 2 ? colours.concat([gap(8), said('· fainter where marks are few')]) : colours);
+  const cut = (row, room) => { while (row.length > 1 && across(row) > room) row.pop(); return row; };       // a row loses its end rather than run under the buttons
+  if (level < 2) {                                   // a small map, or one whose marks reach into the corner
+    const lead = said('arrays that have the unit:'), room = p.cw - (level ? 70 : 20);
+    const row = across(sizes) + lead.w + 8 <= room ? [lead, gap(8)].concat(sizes) : sizes;
+    if (level) {                                     // two lines or so in the corner: the sizes, and what the colours are
+      const top = [row].concat(legend).map((one) => cut(one, room));
+      return {rows: top, x: 10, y: 15, pitch: 17, box: [0, 0, 10 + Math.max(...top.map(across)) + 10, 15 + 17 * (top.length - 1) + 12], foot: 8};
+    }
+    if (colours && across(row) + 18 + across(colours) <= room) row.push(gap(18), ...colours);        // one line at the foot, as much of it as fits
+    return {rows: [row], x: 10, y: p.ch - 14, pitch: 0, box: [0, p.ch - 26, p.cw, p.ch], foot: 30, across: 10 + across(row)};
+  }
+  rows.push([said('one mark = one unit; a bigger mark: more arrays have it'), gap(10)].concat(sizes), ...legend);
+  const unit = META.namedUnits.find((L) => L.unit.length > 1) || META.namedUnits[0];
+  if (unit) rows.push([mark(unit.arrays, true), gap(6), words(`${unit.unit} · ${fmt(unit.arrays)}`), gap(8), said('one unit, and how many arrays have it')]);
+  const alu = META.labels.find((L) => L.name === 'Alu, whole'), family = alu || META.labels.find((L) => /[a-z]/.test(L.name)) || META.labels[0];
+  if (family) rows.push([pointer, gap(3), words(family.name, INK.inkCss, bold), gap(8), said('a family (alike units), named by hand' + (alu ? ': here, Alu elements side by side' : ''))]);
+  for (const row of rows) cut(row, p.cw - 70);
+  const w = Math.max(...rows.map(across));
+  return {rows, x: 10, y: 15, pitch: 17, box: [0, 0, 10 + w + 10, 15 + 17 * (rows.length - 1) + 12], foot: 8};
+}
 function unitLabels(p) {
-  const ctx = p.ctx, placed = [[p.cw - 44, 0, p.cw, 76]], sz = pointSize(p);       // no name goes under the two buttons in the corner
+  const ctx = p.ctx, sz = pointSize(p), key = unitKey(p);
+  const placed = [[p.cw - 44, 0, p.cw, 76], key.box];          // no name goes under the two buttons in the corner, nor under the key
+  p.foot = key.foot; p.names = [];                             // the names that found room, for whoever checks the page
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  // an outline round the mark of every unit that a thousand arrays or more have, so that it reads as one mark
+  // an outline round the mark of each unit that is named here, so that it reads as one mark and its name has a mark to stand beside
   ctx.lineWidth = 1; ctx.strokeStyle = INK.inkCss; ctx.globalAlpha = 0.75;
-  for (const u of BIG) {
-    const [x, y] = unitXY(p, u);
+  for (const L of META.namedUnits) {
+    const [x, y] = unitXY(p, L.u);
     if (x < -20 || y < -20 || x > p.cw + 20 || y > p.ch + 20) continue;
-    ctx.beginPath(); ctx.arc(x, y, markRadius(sz, UN[u]) / p.dpr + 1, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, markRadius(sz, UN[L.u]) / p.dpr + 1, 0, 6.2832); ctx.stroke();
   }
   ctx.globalAlpha = 1;
   // the units with most arrays, each named with its count
-  ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.font = KEY_FONT;
+  const named = new Set();
   for (const L of META.namedUnits) {
     const [x, y] = unitXY(p, L.u);
     if (x < 10 || y < 10 || x > p.cw - 10 || y > p.ch - 10) continue;
-    labelAt(ctx, `${L.unit} · ${fmt(L.arrays)}`, x, y, markRadius(sz, L.arrays) / p.dpr + 4, placed, p);
+    if (labelAt(ctx, `${L.unit} · ${fmt(L.arrays)}`, x, y, markRadius(sz, L.arrays) / p.dpr + 4, placed, p)) { named.add(L.unit); p.names.push(L.unit); }
   }
-  // the families
-  ctx.font = '600 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+  // the families, in bold; one that is called after a unit whose own name already stands on the map is not named again
+  ctx.font = '600 ' + KEY_FONT;
   for (const L of META.labels) {
     const x = (L.x * p.k + p.ox) / p.dpr, y = (L.y * p.k + p.oy) / p.dpr;
-    if (x < 10 || y < 10 || x > p.cw - 10 || y > p.ch - 10) continue;
-    labelAt(ctx, L.name, x, y, 4, placed, p);
+    if (named.has(L.name) || x < 10 || y < 10 || x > p.cw - 10 || y > p.ch - 10) continue;
+    if (labelAt(ctx, L.name, x, y, 9, placed, p, true)) p.names.push(L.name);
   }
-  // what a mark is, said on the map itself: as much of it as the map is wide enough for
-  ctx.font = '11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+  // the key
   ctx.textAlign = 'left';
-  const y = p.ch - 14, sizes = [1, 100, 10000], radius = (n) => Math.max(0.8, markRadius(sz, n) / p.dpr);
-  const samples = sizes.reduce((w, n) => w + 2 * radius(n) + (n >= 1000 ? 8 : 4) + ctx.measureText(fmt(n)).width + 10, 0);
-  const said = ['one mark, one unit · arrays that have it:', 'arrays that have the unit:', ''].find((t) => ctx.measureText(t).width + 8 + samples <= p.cw - 20) || '';
-  const ringed = '· outlined from 1,000';
-  let x = 10;
-  if (said) { haloText(ctx, said, x, y); x += ctx.measureText(said).width + 8; }
-  for (const n of sizes) {
-    const r = radius(n);
-    x += r + (n >= 1000 ? 2 : 0);
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
-    ctx.lineWidth = 2.5; ctx.strokeStyle = INK.surfaceCss; ctx.stroke();
-    ctx.fillStyle = INK.ink2Css; ctx.fill();
-    if (n >= 1000) { ctx.beginPath(); ctx.arc(x, y, r + 1, 0, 6.2832); ctx.lineWidth = 1; ctx.strokeStyle = INK.inkCss; ctx.stroke(); }
-    x += r + (n >= 1000 ? 6 : 4);
-    haloText(ctx, fmt(n), x, y);
-    x += ctx.measureText(fmt(n)).width + 10;
-  }
-  if (x + ctx.measureText(ringed).width <= p.cw - 10) haloText(ctx, ringed, x, y);
+  key.rows.forEach((row, k) => { let x = key.x; for (const q of row) { q.draw(x, key.y + k * key.pitch); x += q.w; } });
+  ctx.font = KEY_FONT;
 }
 function ticksFor(m) {
   if (!m.log) { const out = []; const step = (m.hi - m.lo) > 60 ? 20 : 5; for (let v = Math.ceil(m.lo / step) * step; v <= m.hi; v += step) out.push(v); return out; }
@@ -859,43 +1142,68 @@ function arrAxes(p) {
 }
 
 // ---------------------------------------------------------------- the genome
+const GEN_TOP = 6, GEN_BOTTOM = 20;
 function genGeom(p) {
-  const left = 44, bottom = 22, top = 6;
-  const row = (p.ch - top - bottom) / META.chroms.length;
-  return {left, top, bottom, row, bar: Math.max(6, Math.round(row * 0.5)), strip: Math.max(2, Math.round(row * 0.16))};
+  // the chromosomes as rows, in two columns where the view is wide enough; every chromosome at one scale
+  if (p.g && p.g.cw === p.cw && p.g.ch === p.ch && p.g.two === p.two) return p.g;
+  const n = META.chroms.length, per = p.two ? Math.ceil(n / 2) : n, label = 30, between = p.two ? 12 : 0, right = 8;
+  const longest = [0, 0];
+  META.chroms.forEach((c, r) => { const k = r < per ? 0 : 1; if (c.size > longest[k]) longest[k] = c.size; });
+  const room = p.cw - right - label * (p.two ? 2 : 1) - between, first = room * longest[0] / (longest[0] + longest[1]);
+  const cols = [{x: label, w: first}];
+  if (p.two) cols.push({x: label + first + between + label, w: room - first});
+  const row = (p.ch - GEN_TOP - GEN_BOTTOM) / per;
+  return (p.g = {cw: p.cw, ch: p.ch, two: p.two, cols, per, row, room, span: longest[0] + longest[1], top: GEN_TOP, bottom: GEN_BOTTOM,
+                 bar: Math.max(5, Math.round(row * 0.5)), strip: Math.max(2, Math.round(row * 0.16)),
+                 col: (r) => cols[r < per ? 0 : 1], y: (r) => GEN_TOP + (r < per ? r : r - per) * row});
+}
+function genX(p, g, r, pos) { return g.col(r).x + (pos - p.x0) / p.bpp; }      // where a base of a chromosome stands, in CSS pixels; it may be outside its column
+function genAt(p, g, mx, my) {     // the chromosome and the base under a point of this view; null between the columns and under the last row
+  const k = g.cols.findIndex((c) => mx >= c.x - 2 && mx <= c.x + c.w + 2), row = Math.floor((my - g.top) / g.row), r = k * g.per + row;
+  if (k < 0 || row < 0 || row >= g.per || r >= META.chroms.length) return null;
+  return {r, col: g.cols[k], pos: p.x0 + (mx - g.cols[k].x) * p.bpp};
 }
 function fitGen(p) {
   const g = genGeom(p);
-  p.bpp0 = Math.max(...META.chroms.map((c) => c.size)) / (p.cw - g.left - 8);   // bases per CSS pixel
-  p.bpp = p.bpp0; p.x0 = 0;
+  p.bpp0 = g.span / g.room;        // bases per CSS pixel: the longest chromosome of each column fills its column
+  p.bpp = p.bpp0; p.x0 = 0; p.touched = false;
 }
 function rasterGen(p) {
   // each pixel along a chromosome: the share of its bases that lie in arrays, and how many highlighted arrays touch it
-  const {w, sum, h1, h2, h3, dpr, px} = p, g = genGeom(p), nrow = META.chroms.length;
-  const cov = p.cov;
+  const {w, sum, h1, h2, h3, dpr, cov} = p, g = genGeom(p), nrow = META.chroms.length;
   cov.fill(0); sum.fill(0); h1.fill(0); h2.fill(0); h3.fill(0);
-  const k = dpr / p.bpp, off = g.left * dpr - p.x0 * k, shade = SHADE, lo = Math.ceil(g.left * dpr);
+  const k = dpr / p.bpp, shade = SHADE, off = new Float64Array(nrow), lo = new Int32Array(nrow), hi = new Int32Array(nrow);
+  for (let r = 0; r < nrow; r++) {                   // a row is drawn inside its own column and nowhere else
+    const c = g.col(r);
+    off[r] = c.x * dpr - p.x0 * k; lo[r] = Math.ceil(c.x * dpr); hi[r] = Math.min(w - 1, Math.floor((c.x + c.w) * dpr));
+  }
+  p.rows = {k, off, lo, hi};
   for (let i = 0; i < N; i++) {
-    const fa = START[i] * k + off, fb = (START[i] + C.bp[i]) * k + off;
-    if (fb < lo || fa >= w) continue;
-    const a = Math.floor(fa), b = Math.floor(fb), base = CHROM[i] * w, s = HL[i], v = shade ? shade[i] : 0;
-    const from = a < lo ? lo : a, to = b >= w ? w - 1 : b;
+    const r = CHROM[i], fa = START[i] * k + off[r], fb = (START[i] + C.bp[i]) * k + off[r];
+    if (fb < lo[r] || fa > hi[r]) continue;
+    const a = Math.floor(fa), b = Math.floor(fb), base = r * w, s = HL[i], v = shade ? shade[i] : 0;
+    const from = a < lo[r] ? lo[r] : a, to = b > hi[r] ? hi[r] : b;
     for (let x = from; x <= to; x++) {
       const q = base + x;
       if (s === 0) { const part = a === b ? fb - fa : x === a ? a + 1 - fa : x === b ? fb - b : 1; cov[q] += part; sum[q] += part * v; }
       else if (s === 1) h1[q]++; else if (s === 2) h2[q]++; else h3[q]++;
     }
   }
+  paintGen(p, p.px, false);
+  p.dimOK = false;
+}
+function paintGen(p, px, dim) {      // dim: every array grey, for when the pointer on the first map picks some of them
+  const {w, sum, h1, h2, h3, dpr, cov} = p, g = genGeom(p), nrow = META.chroms.length, {k, off, lo, hi} = p.rows;
   for (let c = 0; c < 4096; c++) ALPHA_HI[c] = 1 - Math.exp(-c * 1.4);
-  const [sr, sg, sb] = INK.surface, any = S.chips.length > 0, shaded = SHADE !== null && !any;
+  const [sr, sg, sb] = INK.surface, any = S.chips.length > 0 || dim, shaded = SHADE !== null && !any;
   const ink = any ? INK.mute : INK.ink, ramp = INK.ramp, sl = INK.slots, tr = INK.track, i2 = INK.ink2;
   px.fill(0xff000000 | (sb << 16) | (sg << 8) | sr);
-  const barPx = Math.round(g.bar * dpr), rowPx = g.row * dpr, topPx = g.top * dpr, stripPx = Math.round(g.strip * dpr), gapPx = Math.round(2 * dpr);
+  const barPx = Math.round(g.bar * dpr), stripPx = Math.round(g.strip * dpr), gapPx = Math.round(2 * dpr);
   const bin = META.bin, strip = S.strip;
   for (let r = 0; r < nrow; r++) {
     const chrom = META.chroms[r];
-    const end = Math.min(w - 1, Math.floor(chrom.size * k + off)), begin = Math.max(lo, Math.floor(off));
-    const y0 = Math.round(topPx + r * rowPx);
+    const end = Math.min(hi[r], Math.floor(chrom.size * k + off[r])), begin = Math.max(lo[r], Math.floor(off[r]));
+    const y0 = Math.round(g.y(r) * dpr);
     for (let x = begin; x <= end; x++) {
       const q = r * w + x, c = cov[q], a1 = h1[q], a2 = h2[q], a3 = h3[q], hh = a1 + a2 + a3;
       let R = tr[0], G = tr[1], B = tr[2];
@@ -914,7 +1222,7 @@ function rasterGen(p) {
       const colour = 0xff000000 | (B << 16) | (G << 8) | R;
       for (let y = y0; y < y0 + barPx; y++) px[y * w + x] = colour;
       if (strip >= 0) {                              // the chosen track, under the bar
-        const at = Math.floor(((x - off) / k) / bin);
+        const at = Math.floor(((x - off[r]) / k) / bin);
         const v = at >= 0 && at < chrom.bins ? BINS[strip * META.binsTotal + chrom.binFirst + at] / 255 : 0;
         const a = v > 0 ? Math.max(0.1, v) : 0;
         const sR = tr[0] + (i2[0] - tr[0]) * a, sG = tr[1] + (i2[1] - tr[1]) * a, sB = tr[2] + (i2[2] - tr[2]) * a;
@@ -926,37 +1234,210 @@ function rasterGen(p) {
 }
 function genAxes(p) {
   const ctx = p.ctx, g = genGeom(p);
-  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.textBaseline = 'middle';
   META.chroms.forEach((c, r) => {
-    const y = g.top + r * g.row + g.bar / 2;
-    ctx.fillStyle = INK.ink2Css;
-    ctx.fillText(c.name.replace('chr', ''), g.left - 8, y);
-    const a = g.left + (c.cen[0] - p.x0) / p.bpp, b = g.left + (c.cen[1] - p.x0) / p.bpp;
-    if (b > g.left && a < p.cw) {
-      const x0 = Math.max(g.left, a), x1 = Math.max(x0 + 2, Math.min(p.cw, b));
+    const col = g.col(r), y = g.y(r), right = col.x + col.w;
+    ctx.textAlign = 'right'; ctx.fillStyle = INK.ink2Css;
+    ctx.fillText(c.name.replace('chr', ''), col.x - 6, y + g.bar / 2);
+    const a = genX(p, g, r, c.cen[0]), b = genX(p, g, r, c.cen[1]);
+    if (b > col.x && a < right) {
+      const x0 = Math.max(col.x, a), x1 = Math.min(right, Math.max(x0 + 4, b));
       ctx.fillStyle = INK.inkCss;
-      ctx.fillRect(x0, g.top + r * g.row - 3, x1 - x0, 2);
+      ctx.fillRect(x0, y - 4, x1 - x0, 3);
     }
   });
   ctx.lineWidth = 1; ctx.strokeStyle = INK.inkCss;
   META.long.forEach((r, k) => {                        // a box round a repeat with a longer unit
-    const y = g.top + r.row * g.row;
-    const a = g.left + (r.start - p.x0) / p.bpp, b = g.left + (r.end - p.x0) / p.bpp;
-    if (b < g.left || a > p.cw) return;
-    const x0 = Math.max(g.left, a), x1 = Math.max(x0 + 3, Math.min(p.cw, b));
+    if (k !== S.ring && p.bpp > p.bpp0 / 4) return;    // drawn for the one that was picked, and for all once the view is four times closer
+    const col = g.col(r.row), y = g.y(r.row), right = col.x + col.w;
+    const a = genX(p, g, r.row, r.start), b = genX(p, g, r.row, r.end);
+    if (b < col.x || a > right) return;
+    const x0 = Math.max(col.x, a), x1 = Math.min(right, Math.max(x0 + 3, b));
     ctx.lineWidth = k === S.ring ? 2.5 : 1;
     ctx.strokeRect(x0 - 0.5, y - 0.5, x1 - x0 + 1, g.bar + 1);
   });
-  const span = p.bpp * (p.cw - g.left);
   const steps = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7, 2e7, 5e7];
-  const step = steps.find((s) => span / s <= 12) || 1e8;
+  const step = steps.find((s) => p.bpp * g.cols[0].w / s <= (p.two ? 7 : 12)) || 1e8;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = INK.ink2Css; ctx.strokeStyle = INK.axis; ctx.lineWidth = 1;
   const y = p.ch - g.bottom + 2;
-  for (let v = Math.ceil(p.x0 / step) * step; v < p.x0 + span; v += step) {
-    const x = g.left + (v - p.x0) / p.bpp;
-    if (x < g.left) continue;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 4); ctx.stroke();
-    ctx.fillText(step >= 1e6 ? (v / 1e6) + ' Mb' : (v / 1e3).toLocaleString('en-US') + ' kb', x, y + 6);
+  let free = -Infinity;                                // where the label before ends
+  for (const col of g.cols) {                          // the same scale under each column
+    for (let v = Math.ceil(p.x0 / step) * step; v <= p.x0 + p.bpp * col.w; v += step) {
+      const x = col.x + (v - p.x0) / p.bpp;
+      if (x < col.x) continue;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 4); ctx.stroke();
+      const text = step >= 1e6 ? (v / 1e6) + ' Mb' : (v / 1e3).toLocaleString('en-US') + ' kb', half = ctx.measureText(text).width / 2;
+      const at = Math.max(half + 2, Math.min(p.cw - half - 2, x));       // a label at the edge of the view moves in, so that it is not cut
+      if (at - half < free + 6) continue;              // and none is written over the one before it
+      ctx.fillText(text, at, y + 6);
+      free = at + half;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- pointing: what one view picks, the other lights up
+const GRID = 256, LENS = 10, WINDOW = 7;       // cells across the first map; the circle round the pointer there and the stretch of a chromosome, in CSS pixels
+let UGRID = null, PICKED = null;
+function gridUnits() {             // the units by where they stand, so that those round the pointer are found at once
+  const cell = (u) => Math.min(GRID - 1, (UY[u] * GRID) | 0) * GRID + Math.min(GRID - 1, (UX[u] * GRID) | 0);
+  const first = new Uint32Array(GRID * GRID + 1);
+  for (let u = 0; u < NU; u++) first[cell(u) + 1]++;
+  for (let c = 0; c < GRID * GRID; c++) first[c + 1] += first[c];
+  const list = new Uint32Array(NU), at = first.slice(0, GRID * GRID);
+  for (let u = 0; u < NU; u++) list[at[cell(u)]++] = u;
+  UGRID = {first, list};
+}
+function pickFromMap(p, mx, my, nearest) {      // the units whose marks stand in the circle round the pointer, and the mark under it
+  const rw = LENS * p.dpr / p.k, wx = (mx * p.dpr - p.ox) / p.k, wy = (my * p.dpr - p.oy) / p.k, units = [];
+  const c0 = Math.max(0, Math.floor((wx - rw) * GRID)), c1 = Math.min(GRID - 1, Math.floor((wx + rw) * GRID));
+  const r0 = Math.max(0, Math.floor((wy - rw) * GRID)), r1 = Math.min(GRID - 1, Math.floor((wy + rw) * GRID));
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    for (let j = UGRID.first[r * GRID + c], e = UGRID.first[r * GRID + c + 1]; j < e; j++) {
+      const u = UGRID.list[j], dx = UX[u] - wx, dy = UY[u] - wy;
+      if (dx * dx + dy * dy <= rw * rw) units.push(u);
+    }
+  }
+  if (nearest >= 0 && !units.includes(nearest)) units.push(nearest);       // a large mark is caught at its edge, with its middle outside the circle
+  if (!units.length) { LIT = null; return; }
+  let n = 0, mask = 0, chroms = 0;
+  for (const u of units) { n += UN[u]; for (let j = UFIRST[u]; j < UFIRST[u + 1]; j++) mask |= 1 << CHROM[BYUNIT[j]]; }
+  for (let m = mask; m; m &= m - 1) chroms++;
+  LIT = {from: 'unit', to: 'gen', x: mx, y: my, units, n, chroms};
+}
+function pickFromGenome(p, mx, my) {            // the arrays that reach into the stretch of chromosome under the pointer, and their units
+  const at = genAt(p, genGeom(p), mx, my), c = at && META.chroms[at.r];
+  if (!at || at.pos < -WINDOW * p.bpp || at.pos > c.size + WINDOW * p.bpp) { LIT = null; return; }
+  const a = Math.max(1, Math.round(at.pos - WINDOW / 2 * p.bpp)), b = Math.min(c.size, Math.round(at.pos + WINDOW / 2 * p.bpp));
+  let lo = c.first, hi = c.first + c.count;            // the first array of the chromosome that starts after the stretch
+  while (lo < hi) { const m = (lo + hi) >> 1; if (START[m] <= b) lo = m + 1; else hi = m; }
+  const T = PICKED || (PICKED = {seen: new Uint32Array(NU), at: new Uint32Array(NU), units: new Uint32Array(65536), count: new Uint32Array(65536), stamp: 0});
+  T.stamp++;
+  let n = 0, nu = 0;
+  for (let i = lo - 1; i >= c.first && START[i] >= a - c.longest; i--) {
+    if (START[i] + C.bp[i] - 1 < a) continue;
+    n++;
+    const u = C.unit[i];
+    if (T.seen[u] === T.stamp) T.count[T.at[u]]++;
+    else if (nu < T.units.length) { T.seen[u] = T.stamp; T.at[u] = nu; T.units[nu] = u; T.count[nu++] = 1; }
+  }
+  LIT = {from: 'gen', to: n ? 'unit' : '', r: at.r, a, b, n, nu, units: T.units, count: T.count};
+}
+function sayPicked() {             // each view says in its own top line what the pointer on the other one picks
+  const u = $('#unit-said'), g = $('#gen-said'), s = (n, word) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
+  const here = LIT && LIT.from === 'gen', there = LIT && LIT.from === 'unit', held = S.chips.length > 0;      // held: groups are highlighted, and each view says how it shows them
+  const m = P.unit, framed = held && m && m.k && S.chips.some((c) => c.at && c.at.r * m.k / m.dpr <= 0.07 * Math.min(m.cw, m.ch));       // some group is small enough on the map to get its four corners
+  u.textContent = here ? `${META.chroms[LIT.r].name}:${fmt(LIT.a)}-${fmt(LIT.b)} holds ${s(LIT.n, 'array')}` + (LIT.n ? ` of ${s(LIT.nu, 'unit')}: each unit is lit here` : '')
+    : held ? 'In colour: the units of the highlighted arrays.' + (framed ? ' Four corners mark where to look.' : '') : u.dataset.said;
+  g.textContent = there ? `The circle holds ${s(LIT.units.length, 'unit')}: ` + (LIT.n === 1 ? 'its one array is lit here' : `${LIT.units.length === 1 ? 'its' : 'their'} ${fmt(LIT.n)} arrays, on ${s(LIT.chroms, 'chromosome')}, are lit here`)
+    : held ? 'A tick: one array or several. Where colours meet, the one with more arrays shows.' : g.dataset.said;
+  u.classList.toggle('said', !!here || held); g.classList.toggle('said', !!there || held);
+}
+const MANY = 3000;                 // more picked arrays than this are drawn by how many fall on each pixel, not one tick each
+function tick(p, i, wide) {        // one array, counted on the pixels of its row that it covers: wide makes that two device pixels at least
+  const {k, off, lo, hi} = p.rows, r = CHROM[i], fa = START[i] * k + off[r], fb = (START[i] + C.bp[i]) * k + off[r];
+  if (fb < lo[r] || fa > hi[r]) return;
+  const a = Math.max(lo[r], Math.floor(fa)), b = Math.min(hi[r], Math.max(Math.floor(fb), a + wide));
+  for (let q = r * p.w + a, e = r * p.w + b; q <= e; q++) if (p.hb[q] < 255) p.hb[q]++;
+}
+function genTicks(p, units, marked, ids, colour, n) {   // the arrays of some units, or some arrays, as ticks that stand out above and below their chromosome
+  const hb = p.hb, {w, dpr, ctx} = p, g = genGeom(p), {lo, hi} = p.rows, nrow = META.chroms.length, many = n > MANY;
+  hb.fill(0);
+  if (ids) for (let j = 0; j < ids.length; j++) tick(p, ids[j], many ? 0 : 1);
+  else for (const u of units) for (let j = UFIRST[u]; j < UFIRST[u + 1]; j++) tick(p, BYUNIT[j], many ? 0 : 1);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (many) {                                        // so many that single ticks would fill every chromosome: each pixel as dark as the arrays on it are many
+    const over = Math.round(2 * dpr), tall = Math.round(g.bar * dpr) + 2 * over;
+    ctx.fillStyle = colour || INK.inkCss;
+    for (let r = 0; r < nrow; r++) {
+      const top = Math.round(g.y(r) * dpr) - over, base = r * w;
+      for (let x = lo[r]; x <= hi[r]; x++) { const c = hb[base + x]; if (c) { ctx.globalAlpha = 1 - Math.exp(-0.45 * c); ctx.fillRect(x, top, 1, tall); } }
+    }
+    ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return;
+  }
+  const over = Math.round(2 * dpr), tall = Math.round(g.bar * dpr) + 2 * over;
+  for (let r = 0; r < nrow; r++) {
+    const top = Math.round(g.y(r) * dpr) - over, base = r * w;
+    for (let x = lo[r]; x <= hi[r]; x++) {
+      if (!hb[base + x]) continue;
+      let e = x;
+      while (e < hi[r] && hb[base + e + 1]) e++;
+      ctx.fillStyle = INK.surfaceCss; ctx.fillRect(x - 1, top - 1, e - x + 3, tall + 2);
+      ctx.fillStyle = colour || INK.inkCss; ctx.fillRect(x, top, e - x + 1, tall);
+      if (marked) { const m = (x + e + 1) / 2; ctx.beginPath(); ctx.moveTo(m - 3 * dpr, top - 4 * dpr); ctx.lineTo(m + 3 * dpr, top - 4 * dpr); ctx.lineTo(m, top); ctx.closePath(); ctx.fill(); }
+      x = e;
+    }
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function genTicksOf(p, chips) {    // two or three small groups as ticks: on a pixel that two of them reach, the one with more arrays there shows
+  const {w, dpr, ctx} = p, g = genGeom(p), {lo, hi} = p.rows, nrow = META.chroms.length, size = w * nrow;
+  if (!p.most || p.most.length !== size) { p.most = new Uint8Array(size); p.whose = new Uint8Array(size); }
+  const most = p.most, whose = p.whose, hb = p.hb;
+  most.fill(0); whose.fill(0);
+  for (const c of chips.slice().sort((a, b) => b.ids.length - a.ids.length)) {      // the larger group first: it keeps a pixel on which both have as many arrays
+    hb.fill(0);
+    for (let j = 0; j < c.ids.length; j++) tick(p, c.ids[j], 1);
+    for (let q = 0; q < size; q++) if (hb[q] > most[q]) { most[q] = hb[q]; whose[q] = c.slot; }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const over = Math.round(2 * dpr), tall = Math.round(g.bar * dpr) + 2 * over;
+  for (const pass of [0, 1]) {                        // the light edge of every tick first, then the ticks: no edge is drawn over a neighbouring tick
+    for (let r = 0; r < nrow; r++) {
+      const top = Math.round(g.y(r) * dpr) - over, base = r * w;
+      for (let x = lo[r]; x <= hi[r]; x++) {
+        const slot = whose[base + x];
+        if (!slot) continue;
+        let e = x;
+        while (e < hi[r] && whose[base + e + 1] === slot) e++;
+        if (pass) { ctx.fillStyle = INK.slotCss[slot - 1]; ctx.fillRect(x, top, e - x + 1, tall); }
+        else { ctx.fillStyle = INK.surfaceCss; ctx.fillRect(x - 1, top - 1, e - x + 3, tall + 2); }
+        x = e;
+      }
+    }
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function genPicked(p) {
+  const small = S.chips.filter((c) => c.ids);        // a small highlighted group: every array of it can be seen
+  if (small.length === 1) genTicks(p, null, false, small[0].ids, INK.slotCss[small[0].slot - 1], small[0].ids.length);
+  else if (small.length) genTicksOf(p, small);
+  if (S.pinU >= 0) genTicks(p, [S.pinU], UN[S.pinU] <= 200, null, null, UN[S.pinU]);       // the unit that was clicked keeps its arrays marked
+  if (!LIT) return;
+  if (LIT.from === 'unit') return genTicks(p, LIT.units, false, null, null, LIT.n);
+  const g = genGeom(p), ctx = p.ctx, col = g.col(LIT.r), y = g.y(LIT.r);      // the stretch under the pointer
+  const a = Math.max(col.x, genX(p, g, LIT.r, LIT.a)), b = Math.min(col.x + col.w, genX(p, g, LIT.r, LIT.b));
+  ctx.lineWidth = 3; ctx.strokeStyle = INK.surfaceCss; ctx.strokeRect(a - 1, y - 3, Math.max(2, b - a) + 2, g.bar + 6);
+  ctx.lineWidth = 1.2; ctx.strokeStyle = INK.inkCss; ctx.strokeRect(a - 1, y - 3, Math.max(2, b - a) + 2, g.bar + 6);
+}
+function unitPicked(p) {
+  const ctx = p.ctx;
+  const framed = [];
+  for (const c of S.chips) {                           // four corners round the marks of a highlighted group that stand close together: where to look. In no group's colour, and one for groups at one place
+    if (!c.at) continue;
+    const r = c.at.r * p.k / p.dpr, x = (c.at.x * p.k + p.ox) / p.dpr, y = (c.at.y * p.k + p.oy) / p.dpr;
+    if (r > 0.07 * Math.min(p.cw, p.ch) || x < 0 || y < 0 || x > p.cw || y > p.ch) continue;     // only a group small enough to be missed
+    const h = Math.max(14, r + 10), near = framed.find((f) => Math.hypot(f.x - x, f.y - y) < 12);
+    if (near) near.h = Math.max(near.h, h + Math.hypot(near.x - x, near.y - y)); else framed.push({x, y, h});
+  }
+  for (const {x, y, h} of framed) {
+    const arm = Math.min(8, 0.5 * h);
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + sx * h, y + sy * (h - arm)); ctx.lineTo(x + sx * h, y + sy * h); ctx.lineTo(x + sx * (h - arm), y + sy * h); }
+    ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.lineWidth = 4.5; ctx.strokeStyle = INK.surfaceCss; ctx.stroke();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = INK.inkCss; ctx.stroke();
+  }
+  if (!LIT) return;
+  if (LIT.from === 'unit') {                           // the circle round the pointer
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = INK.inkCss;
+    ctx.beginPath(); ctx.arc(LIT.x, LIT.y, LENS, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+    return;
+  }
+  ctx.lineWidth = 1.5; ctx.strokeStyle = INK.surfaceCss; ctx.fillStyle = INK.inkCss;      // a dot on the mark of every unit that has an array in the stretch
+  for (let j = 0; j < LIT.nu; j++) {
+    const u = LIT.units[j], x = (UX[u] * p.k + p.ox) / p.dpr, y = (UY[u] * p.k + p.oy) / p.dpr;
+    if (x < -6 || y < -6 || x > p.cw + 6 || y > p.ch + 6) continue;
+    ctx.beginPath(); ctx.arc(x, y, 2.2 + 1.3 * Math.log10(LIT.count[j]), 0, 6.2832); ctx.stroke(); ctx.fill();
   }
 }
 
@@ -981,7 +1462,7 @@ function where(i) { return `${META.chroms[CHROM[i]].name}:${fmt(START[i])}-${fmt
 function elementLine(i) {
   const r = C.rel[i];
   if (r === 1) return `inside ${META.rmNames[C.eln[i]]}, bases ${fmt(C.elfrom[i])} to ${fmt(C.elto[i])} of its ${fmt(C.ellen[i])}`;
-  if (r === 2) return `over two or more pieces of one class (${META.rmNames[C.eln[i]]} shares most bases)`;
+  if (r === 2) return `over two or more pieces of one class (${META.rmNames[C.eln[i]]} overlaps it most)`;
   if (r === 3) return 'over elements of different classes or strands';
   return '';
 }
@@ -997,9 +1478,12 @@ function tipLine(tip, strong, rest, cls) { const div = el('div', cls || ''); div
 function placeTip(tip, ev) {
   tip.style.display = 'block';
   const r = tip.getBoundingClientRect();
-  let x = ev.clientX + 16, y = ev.clientY + 14;
+  // over the first map the note stands above the pointer, and over the chromosomes it stays off the map: what one view lights in the other is not covered
+  const on = ev.target && ev.target.id;
+  let x = ev.clientX + 16, y = on === 'c-unit' ? ev.clientY - r.height - 14 : ev.clientY + 14;
   if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 12;
-  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 12;
+  if (y < 4) y = ev.clientY + 14;
+  if (y + r.height > innerHeight - 8) y = on === 'c-gen' ? innerHeight - 8 - r.height : ev.clientY - r.height - 12;
   tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
 }
 function showTip(i, ev) {
@@ -1036,7 +1520,7 @@ function unitDetail(box, u) {
   row('arrays', `${fmt(n)} arrays have this unit; their lengths add up to ${UBP[u] < 1e5 ? fmt(UBP[u]) + ' bases' : mb(UBP[u]) + ' Mb'}`);
   row('family', META.classes.fam.names[UFAM[u]]);
   box.append(dl, el('div', 'seqbox', unitText(u)));
-  const b = el('button', '', `Highlight its ${fmt(n)} arrays in all three views`); b.style.margin = '8px 0';
+  const b = el('button', '', `Highlight its ${fmt(n)} arrays in every view`); b.style.margin = '8px 0';
   b.onclick = () => addChip(unitChip(u));
   box.append(b);
   box.append(el('div', 'dim', (n > 6 ? 'Its six longest arrays' : 'Its arrays') + ' (click one to read it):'));
@@ -1068,7 +1552,12 @@ function showRingTip(k, ev) {
   else if (r.censat !== 'none') tipLine(tip, r.censat, '  centromere satellite annotation');
   placeTip(tip, ev);
 }
-function showDetail() {
+function fadeDetail() {            // the card holds more than fits: its foot fades, to say that it scrolls
+  const box = $('#detail');
+  box.classList.toggle('more', box.scrollHeight - box.scrollTop > box.clientHeight + 2);
+}
+function showDetail() { fillDetail(); $('#detail').scrollTop = 0; fadeDetail(); }
+function fillDetail() {
   const box = $('#detail'), i = S.pin;
   box.textContent = '';
   if (S.placed >= 0 && PLACED) return placedDetail(box);
@@ -1086,8 +1575,9 @@ function showDetail() {
     box.append(b);
     return;
   }
-  box.append(el('h3', '', i < 0 ? 'One unit, or one array' : 'One array'));
-  if (i < 0) { box.append(el('div', 'dim', 'Point at a mark or a dot to read it. Click to keep it here.')); return; }
+  if (i < 0 && S.conn >= 0) return connDetail(box);
+  if (i < 0) { box.innerHTML = RESTING; return; }          // nothing is pointed at: the two words the lists beside the map use
+  box.append(el('h3', '', 'One array'));
   const d = describe(i);
   const dl = el('dl');
   const row = (k, v) => { const dd = el('dd'); if (v instanceof Node) dd.append(v); else dd.textContent = v; dl.append(el('dt', '', k), dd); };
@@ -1137,9 +1627,9 @@ function nearestUnit(p, mx, my) {     // the unit whose mark is under the pointe
 }
 function nearest(p, mx, my) {
   if (p.kind === 'gen') {
-    const g = genGeom(p), r = Math.floor((my - g.top) / g.row);
-    if (r < 0 || r >= META.chroms.length || mx < g.left) return -1;
-    const c = META.chroms[r], pos = p.x0 + (mx - g.left) * p.bpp;
+    const at = genAt(p, genGeom(p), mx, my);
+    if (!at) return -1;
+    const c = META.chroms[at.r], pos = at.pos;
     let lo = c.first, hi = c.first + c.count - 1;
     if (hi < lo) return -1;
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (START[m] <= pos) lo = m; else hi = m - 1; }
@@ -1177,11 +1667,11 @@ function finishLoop(p) {
   p.loop = null;
   if (!loop || loop.length < 3) return overlay(p);
   if (p.kind === 'gen') {
-    const g = genGeom(p), r = Math.floor((loop[0][1] - g.top) / g.row);
-    if (r < 0 || r >= META.chroms.length) return overlay(p);
-    const xs = loop.map((q) => q[0]);
-    const a = Math.max(0, Math.round(p.x0 + (Math.min(...xs) - g.left) * p.bpp)), b = Math.round(p.x0 + (Math.max(...xs) - g.left) * p.bpp);
-    return addChip(placeChip(r, a, b));
+    const at = genAt(p, genGeom(p), loop[0][0], loop[0][1]);
+    if (!at) return overlay(p);
+    const xs = loop.map((q) => Math.max(at.col.x, Math.min(at.col.x + at.col.w, q[0])));
+    const a = Math.max(0, Math.round(p.x0 + (Math.min(...xs) - at.col.x) * p.bpp)), b = Math.min(META.chroms[at.r].size, Math.round(p.x0 + (Math.max(...xs) - at.col.x) * p.bpp));
+    return addChip(placeChip(at.r, a, b));
   }
   const mask = new Uint8Array(N);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -1198,30 +1688,33 @@ function finishLoop(p) {
     if (insideLoop(loop, x, y)) mask[i] = 1;
   }
   loops++;
-  addChip({key: 'loop:' + loops, name: `loop ${loops} on "${p.kind === 'unit' ? 'what the unit is made of' : 'how the array is built'}"`, test: (i) => mask[i] === 1});
+  addChip({key: 'loop:' + loops, name: `loop ${loops} on "${p.kind === 'unit' ? 'which units are alike' : 'how the array is built'}"`, test: (i) => mask[i] === 1});
 }
 function placeChip(r, a, b) {
   const c = META.chroms[r];
   return {key: `place:${r}:${a}:${b}`, name: `${c.name}:${fmt(a)}-${fmt(b)}`, test: (i) => CHROM[i] === r && START[i] <= b && START[i] + C.bp[i] - 1 >= a};
 }
 function zoomBy(p, f, x, y) {        // x, y in CSS pixels: the place that stays put
-  if (p.kind === 'gen') {
-    const g = genGeom(p), at = p.x0 + (x - g.left) * p.bpp;
+  if (p.kind === 'gen') {            // the base under the pointer stays where it is, in the column the pointer is in
+    const g = genGeom(p), col = g.cols.find((c) => x >= c.x && x <= c.x + c.w) || g.cols[0];
+    if (x < col.x || x > col.x + col.w) x = col.x + col.w / 2;
+    const at = p.x0 + (x - col.x) * p.bpp;
     p.bpp = Math.min(p.bpp0, Math.max(0.5, p.bpp / f));
-    p.x0 = at - (x - g.left) * p.bpp;
+    p.x0 = p.bpp >= p.bpp0 ? 0 : at - (x - col.x) * p.bpp;
   } else {
     const k = Math.min(p.k0 * 3000, Math.max(p.k0 * 0.5, p.k * f)), wx = (x * p.dpr - p.ox) / p.k, wy = (y * p.dpr - p.oy) / p.k;
     p.k = k; p.ox = x * p.dpr - wx * k; p.oy = y * p.dpr - wy * k;
   }
+  p.touched = true;
   $('#tip').style.display = 'none';
   schedule(p, true);
 }
 function focusLong(k) {              // show one longer unit: ring, box, and the chromosome drawn round it
   S.ring = k; S.pin = -1; S.pinU = -1; S.placed = -1;
-  const r = META.long[k], p = P.gen, g = genGeom(p);
+  const r = META.long[k], p = P.gen, col = genGeom(p).col(r.row);
   const span = Math.max(4 * r.bp, 2e6);
-  p.bpp = Math.min(p.bpp0, span / (p.cw - g.left));
-  p.x0 = Math.max(0, (r.start + r.end) / 2 - span / 2);
+  p.bpp = Math.min(p.bpp0, span / col.w);
+  p.x0 = Math.max(0, (r.start + r.end) / 2 - col.w * p.bpp / 2); p.touched = true;
   showDetail(); schedule(p, true); overlayAll(); drawLong();
 }
 function wire(p) {
@@ -1241,23 +1734,27 @@ function wire(p) {
       if (drag.loop) { p.loop.push(p.kind === 'gen' ? [x, drag.y] : [x, y]); schedule(p, false); return; }
       if (p.kind === 'gen') p.x0 -= (x - drag.x) * p.bpp;
       else { p.ox += (x - drag.x) * p.dpr; p.oy += (y - drag.y) * p.dpr; }
-      drag.x = x; drag.y = y;
+      drag.x = x; drag.y = y; p.touched = true;
       $('#tip').style.display = 'none';
+      if (LIT) { LIT = null; sayPicked(); overlayAll(); }
       schedule(p, true);
       return;
     }
     const ring = nearestRing(p, x, y);
-    if (ring >= 0) { if (S.hover >= 0 || S.hoverU >= 0) { S.hover = -1; S.hoverU = -1; overlayAll(); } return showRingTip(ring, ev); }
+    if (ring >= 0) { if (S.hover >= 0 || S.hoverU >= 0 || LIT) { S.hover = -1; S.hoverU = -1; LIT = null; sayPicked(); overlayAll(); } return showRingTip(ring, ev); }
     const mark = nearestPlaced(p, x, y);
-    if (mark >= 0) { if (S.hover >= 0 || S.hoverU >= 0) { S.hover = -1; S.hoverU = -1; overlayAll(); } return showPlacedTip(mark, ev); }
+    if (mark >= 0) { if (S.hover >= 0 || S.hoverU >= 0 || LIT) { S.hover = -1; S.hoverU = -1; LIT = null; sayPicked(); overlayAll(); } return showPlacedTip(mark, ev); }
     if (p.kind === 'unit') {                           // a mark: its unit, and if one array alone has that unit, that array
       const u = nearestUnit(p, x, y), i = u >= 0 && UN[u] === 1 ? BYUNIT[UFIRST[u]] : -1;
-      if (u !== S.hoverU || i !== S.hover) { S.hoverU = u; S.hover = i; overlayAll(); }
+      S.hoverU = u; S.hover = i;
+      pickFromMap(p, x, y, u); sayPicked(); overlayAll();        // and the chromosomes light up where the arrays of the marks round the pointer lie
       if (u >= 0 && i < 0) return showUnitTip(u, ev);
       return showTip(i, ev);
     }
     const i = nearest(p, x, y);
-    if (i !== S.hover || S.hoverU >= 0) { S.hover = i; S.hoverU = -1; overlayAll(); }
+    S.hover = i; S.hoverU = -1;
+    if (p.kind === 'gen') pickFromGenome(p, x, y); else LIT = null;        // and the first map lights up with the units of the arrays there
+    sayPicked(); overlayAll();
     showTip(i, ev);
   });
   cv.addEventListener('pointerup', (ev) => {
@@ -1275,7 +1772,7 @@ function wire(p) {
     } else { S.pin = nearest(p, x, y); S.pinU = -1; }
     S.ring = -1; S.placed = -1; showDetail(); overlayAll(); drawLong(); drawPlaced();
   });
-  cv.addEventListener('pointerleave', () => { if (S.hover >= 0 || S.hoverU >= 0) { S.hover = -1; S.hoverU = -1; overlayAll(); } $('#tip').style.display = 'none'; });
+  cv.addEventListener('pointerleave', () => { if (S.hover >= 0 || S.hoverU >= 0 || LIT) { S.hover = -1; S.hoverU = -1; LIT = null; sayPicked(); overlayAll(); } $('#tip').style.display = 'none'; });
   cv.addEventListener('wheel', (ev) => {
     if (!ev.ctrlKey && !ev.metaKey) return;            // a plain scroll moves the page; a pinch arrives with ctrlKey set
     ev.preventDefault();
@@ -1295,13 +1792,12 @@ function placeArr() {
   }
 }
 function setShade() {
-  const key = S.shade, box = $('#scale');
-  box.textContent = '';
-  if (key === 'none') { SHADE = null; USHADE = null; return; }
-  const m = MEASURES[key], hi = key === 'period' ? 2100 : m.hi, scale = {log: m.log, lo: m.lo, hi};
+  const key = S.shade;
+  if (key === 'none') { SHADE = null; USHADE = null; SCALE = null; return; }
+  const m = MEASURES[key], hi = key === 'period' ? 2000 : m.hi, scale = {log: m.log, lo: m.lo, hi};       // a unit's length: up to the longest unit tandem.py looks for
   SHADE = SHADE || new Float32Array(N);
   for (let i = 0; i < N; i++) SHADE[i] = norm(scale, m.get(i));
-  // a mark takes what is measured on the unit itself, or, for a thing measured on arrays, the middle value over the unit's arrays
+  // a mark takes what is measured on the unit itself, or, for a thing measured on arrays, the median over the unit's arrays
   USHADE = USHADE || new Float32Array(NU);
   let room = new Float32Array(1024);
   for (let u = 0; u < NU; u++) {
@@ -1313,8 +1809,7 @@ function setShade() {
     vals.sort();
     USHADE[u] = vals[n >> 1];
   }
-  box.append(el('span', '', `${m.name}: ${short(m.lo < 2 ? Math.round(m.lo) : m.lo)}`), el('span', 'bar'),
-             el('span', '', `${short(hi)}${m.unit === '%' ? '%' : ''}${m.log ? ' (each step ×10)' : ''}`));
+  SCALE = {name: m.name, unit: m.unit, log: m.log, lo: m.lo, hi};
 }
 
 // ---------------------------------------------------------------- the two tables of the second layer
@@ -1327,7 +1822,7 @@ function drawElements() {
   box.textContent = '';
   const head = box.insertRow();
   for (const [h, cls, key] of [['element', '', ''], ['class', '', ''], ['its length', 'n', ''], ['pieces in the genome', 'n', 'pieces'], ['arrays inside one', 'n', 'arrays'],
-                               ['pieces that hold an array', 'n', 'share'], ['unit, middle', 'n', ''], ['where along the element, first base to last', '', ''], ['most are in the family', '', '']]) {
+                               ['pieces that hold an array', 'n', 'share'], ['unit, median', 'n', ''], ['where along the element, first base to last', '', ''], ['most are in the family', '', '']]) {
     const th = el('th', cls + (key ? ' sortable' : ''), h + (key === S.elSort ? ' ▾' : ''));
     if (key) th.onclick = () => { S.elSort = key; drawElements(); };
     head.append(th);
@@ -1373,7 +1868,7 @@ function drawLong() {
     if (r.censat !== 'none') what.push('centromere annotation ' + r.censat);
     what.push(`RepeatMasker ${r.rm} ${Math.round(100 * r.rm_share)}%`);
     tr.insertCell().textContent = what.join('; ');
-    tr.onclick = () => { focusLong(k); $('#c-gen').scrollIntoView({behavior: 'smooth', block: 'center'}); };
+    tr.onclick = () => { focusLong(k); toViews(); };
   });
 }
 
@@ -1700,7 +2195,7 @@ function drawPlaced() {
     tr.insertCell().textContent = a.how === 'same' ? HOW.same : a.how === 'alike' ? `alike, ${a.alike.toFixed(2)}` : `no relative (most alike ${a.alike.toFixed(2)})`;
     tr.insertCell().textContent = a.family ? META.classes.fam.names[a.family] : 'in no family';
     tr.insertCell().textContent = placedChance(a);
-    tr.onclick = () => { pickPlaced(k); $('#detail').scrollIntoView({behavior: 'smooth', block: 'nearest'}); };
+    tr.onclick = () => { pickPlaced(k); toViews(); };
   });
   wrap.append(t); box.append(wrap);
   if (PLACED.sequences && PLACED.sequences[0] && PLACED.sequences[0].note && PLACED.arrays[0] && PLACED.arrays[0].typed) box.append(el('p', 'dim', PLACED.sequences[0].note));
@@ -1726,7 +2221,73 @@ function findUnit(name) {          // the unit of the map that is this very sequ
   }
   return -1;
 }
-function status(box, text) { box.hidden = !text; box.textContent = text || ''; }
+function status(box, text) {
+  box.hidden = !text; box.textContent = text || '';
+  if (text && box.id === 'find-status') { const x = el('button', 'close', '×'); x.title = 'Close'; x.onclick = () => { box.hidden = true; }; box.prepend(x); }
+}
+function toViews() { scrollTo({top: 0, behavior: 'smooth'}); }       // back to the views at the top of the page
+function showTab(tab) {            // the lists beside the first map: the connections, or the groups to pick from
+  S.tab = tab;
+  $('#pane-conn').hidden = tab !== 'conn'; $('#pane-groups').hidden = tab !== 'groups';
+  for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+  if (tab === 'conn') drawConnections();
+}
+const RESTING = '<div class="word"><b>Family</b>: a group of alike units. The map has 4,868, several to an island and many in the large mass.</div><div class="word"><b>Track</b>: one of four published annotations of this genome: RepeatMasker, centromere satellites, segmental duplications, RefSeq genes.</div>';
+const SHORT_LIST = 5;               // of each kind of connection, this many stand beside the first map; all are in the section below
+function drawConnections() {
+  const pane = $('#pane-conn'), box = $('#conn-list'), list = META.connections || [];
+  if (!box) return;
+  $('#conn-more').textContent = 'All, and how each is counted ↓';
+  const have = {}, most = {}, kinds = [];
+  for (const c of list) { if (!(c.kind in have)) { kinds.push(c.kind); have[c.kind] = 0; most[c.kind] = 0; } have[c.kind]++; }
+  const fill = () => {
+    box.textContent = '';
+    let kind = '', of = 0, headed = '';
+    list.forEach((c, k) => {
+      if (c.kind !== kind) { kind = c.kind; of = 0; }
+      if (++of > most[kind] && k !== S.conn) return;
+      if (headed !== kind) { headed = kind; box.append(el('div', 'kind', META.connectionKinds[kind])); }
+      const row = el('button', 'conn' + (k === S.conn ? ' on' : ''), c.title);
+      row.onclick = () => pickConnection(k === S.conn ? -1 : k);
+      box.append(row);
+    });
+  };
+  fill();
+  for (let grew = true; grew;) {                       // one line of each kind, then one more of each in turn while the list has room: no line is cut, and the one that is picked always stands
+    grew = false;
+    for (const kind of kinds) {
+      if (most[kind] >= Math.min(SHORT_LIST, have[kind])) continue;
+      most[kind]++; fill();
+      if (pane.scrollHeight > pane.clientHeight + 1) { most[kind]--; fill(); } else grew = true;
+    }
+  }
+}
+function partTest(part) {          // one group of a connection, as a test of an array
+  const column = {fam: C.fam, unit: C.unit, gpart: C.gpart, cen: C.cen, rmn: C.rmn};
+  const tests = part.test.map(([col, op, v]) => { const of = column[col]; return op === 'eq' ? (i) => of[i] === v : (i) => of[i] !== v; });
+  const ids = part.ids ? new Set(part.ids) : null;
+  return (i) => { for (const t of tests) if (!t(i)) return false; return !ids || ids.has(i) === part.keep; };
+}
+function pickConnection(k) {       // its groups take the three colours, in every view; -1 clears them
+  S.conn = k; S.pin = -1; S.pinU = -1; S.ring = -1; S.placed = -1;
+  S.chips = k < 0 ? [] : META.connections[k].parts.map((part, j) => ({key: `conn:${k}:${j}`, name: part.name, test: partTest(part), slot: j + 1}));
+  applyChips(); showDetail(); drawConnections(); drawLong(); drawPlaced();
+}
+function connDetail(box) {
+  const c = META.connections[S.conn];
+  box.append(el('h3', '', c.title));
+  c.parts.forEach((part, j) => {
+    const key = el('div', 'key'), dot = el('i');
+    dot.style.background = INK.slotCss[j];
+    key.append(dot, el('span', '', `${part.name}: ${fmt(part.arrays)} array${part.arrays === 1 ? '' : 's'}`));
+    box.append(key);
+  });
+  for (const b of c.boxes || []) box.append(el('div', 'dim small', b.said), el('div', 'seqbox brief', b.unit));      // one unit in full, and over it whose unit it is: straight under the heading that names it
+  for (const s of c.said) box.append(el('p', '', s));
+  const more = el('a', 'dim small', 'How this is counted ↓');
+  more.href = '#conn-' + c.kind; more.style.display = 'block';
+  box.append(more);
+}
 async function find() {
   const raw = $('#find').value.trim(), note = $('#find-status');
   if (!raw) return;
@@ -1763,7 +2324,7 @@ function fromHash() {
   if (!m) return;
   if (m[1] === 'fam' && +m[2] > 0 && +m[2] < META.classes.fam.names.length) addChip(classChip('fam', +m[2]));
   if (m[1] === 'el') { const r = META.elements.find((e) => e.name === decodeURIComponent(m[2])); if (r) addChip(elementChip(r.k, r.name)); }
-  $('#chips').scrollIntoView({block: 'start'});
+  scrollTo({top: 0});
 }
 
 // ---------------------------------------------------------------- start
@@ -1783,17 +2344,18 @@ async function main() {
   META.classes.chrom = {label: 'Chromosome', names: META.chroms.map((c) => c.name), sorted: false};
   META.long.forEach((r) => { r.row = META.chroms.findIndex((c) => c.name === r.chrom); });
   HL = new Uint8Array(N);
-  $('#loading').remove(); $('#app').hidden = false;
+  $('#loading').remove(); $('#app').hidden = false; $('#app2').hidden = false;
 
   NU = META.nUnits;
   UX = new Float32Array(NU); UY = new Float32Array(NU);
   for (let u = 0; u < NU; u++) { UX[u] = C.ux[u] / 65535; UY[u] = C.uy[u] / 65535; }
   delete C.ux; delete C.uy;
-  groupByUnit();
+  groupByUnit(); gridUnits();
+  META.chroms.forEach((c) => { c.longest = 0; for (let i = c.first; i < c.first + c.count; i++) if (C.bp[i] > c.longest) c.longest = C.bp[i]; });
+  P.gen = {kind: 'gen', canvas: $('#c-gen')};          // first: it is as tall as its rows need, and the first map takes the height that is left
   P.unit = {kind: 'unit', canvas: $('#c-unit')};
   P.arr = {kind: 'arr', canvas: $('#c-arr'), X: new Float32Array(N), Y: new Float32Array(N)};
-  P.gen = {kind: 'gen', canvas: $('#c-gen')};
-  $('#c-unit').style.aspectRatio = Math.max(1.1, Math.min(2.2, (META.box[2] - META.box[0]) / (META.box[3] - META.box[1]))) + ' / 1';
+  $('#f-unit .hold').style.setProperty('--shape', Math.max(1.1, Math.min(2.2, (META.box[2] - META.box[0]) / (META.box[3] - META.box[1]))));
   for (const k in P) { sizeCanvas(P[k]); P[k].kind === 'gen' ? fitGen(P[k]) : fitScatter(P[k]); wire(P[k]); }
 
   const fill = (sel, items, value) => { for (const [v, text] of items) { const o = el('option', '', text); o.value = v; sel.append(o); } sel.value = value; };
@@ -1801,13 +2363,16 @@ async function main() {
   fill($('#by'), Object.entries(META.classes).map(([k, v]) => [k, v.label]), S.by);
   const axes = Object.entries(MEASURES).map(([k, v]) => [k, v.name]);
   fill($('#ax'), axes, S.ax); fill($('#ay'), axes, S.ay);
-  fill($('#strip'), [[-1, 'nothing']].concat(META.strips.map((s, k) => [k, 'share of bases in ' + s])), S.strip);
+  fill($('#strip'), [[-1, 'no track underneath']].concat(META.strips.map((s, k) => [k, 'share of bases in ' + s])), S.strip);
   $('#shade').onchange = (e) => { S.shade = e.target.value; setShade(); renderAll(); };
   $('#by').onchange = (e) => { S.by = e.target.value; $('#filter').value = ''; drawTable(); };
   const reaxis = () => { S.ax = $('#ax').value; S.ay = $('#ay').value; S.longer = $('#longer').checked; placeArr(); schedule(P.arr, true); };
   $('#ax').onchange = reaxis; $('#ay').onchange = reaxis; $('#longer').onchange = reaxis;
   $('#strip').onchange = (e) => { S.strip = +e.target.value; schedule(P.gen, true); };
   $('#filter').oninput = drawTable;
+  for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => showTab(b.dataset.tab);
+  if (!(META.connections || []).length) { $('#tab-conn').hidden = true; S.tab = 'groups'; }
+  showTab(S.tab);
   $('#go').onclick = find;
   $('#find').onkeydown = (e) => { if (e.key === 'Enter') find(); };
   $('#reset').onclick = () => { for (const k in P) P[k].kind === 'gen' ? fitGen(P[k]) : fitScatter(P[k]); renderAll(); };
@@ -1816,7 +2381,7 @@ async function main() {
   if ($('#long-all')) $('#long-all').onchange = drawLong;
   const demo = () => fetch('data/placed.demo.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(showPlaced)
     .catch((e) => alert('The demonstration could not be fetched: ' + e.message));
-  if ($('#placed-demo')) $('#placed-demo').onclick = () => demo().then(() => $('#chips').scrollIntoView({behavior: 'smooth', block: 'start'}));
+  if ($('#placed-demo')) $('#placed-demo').onclick = () => demo().then(toViews);
   if ($('#placed-clear')) $('#placed-clear').onclick = clearPlaced;
   const pasted = $('#place-text'), told = $('#place-status');
   if (pasted) {                                        // the box where a sequence is pasted
@@ -1831,7 +2396,7 @@ async function main() {
       const tick = setInterval(show, 1000);
       $('#place-stop').hidden = false;
       make((text) => { said = text; show(); })
-        .then(() => { status(told, 'Placed: listed below and marked on the maps.'); $('#chips').scrollIntoView({behavior: 'smooth', block: 'start'}); })
+        .then(() => { status(told, 'Placed: listed below and marked on the maps.'); toViews(); })
         .catch((e) => status(told, 'It could not be placed: ' + e.message + '.'))
         .finally(() => { clearInterval(tick); $('#place-stop').hidden = true; busy = false; });
     };
@@ -1859,20 +2424,25 @@ async function main() {
   };
   if (location.hash === '#placed=demo') demo();
   document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-conn]');
+    if (link) { e.preventDefault(); showTab('conn'); pickConnection(+link.dataset.conn); return toViews(); }
     const b = e.target.closest('[data-show]');
     if (!b) return;
     e.preventDefault();
     const [col, k] = b.dataset.show.split(':');
     const chip = classChip(col, +k);
     if (!S.chips.some((c) => c.key === chip.key)) addChip(chip);
-    $('#chips').scrollIntoView({behavior: 'smooth', block: 'start'});
+    toViews();
   });
   let resizing = null;
-  addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { for (const k in P) if (sizeCanvas(P[k])) { P[k].kind === 'gen' ? fitGen(P[k]) : fitScatter(P[k]); } renderAll(); }, 120); });
+  const resized = () => { clearTimeout(resizing); resizing = setTimeout(() => { let any = false; for (const k in P) if (sizeCanvas(P[k])) { refit(P[k]); any = true; } if (any) { renderAll(); drawConnections(); fadeDetail(); } }, 120); };
+  $('#detail').onscroll = fadeDetail;
+  addEventListener('resize', resized);
+  if (typeof ResizeObserver !== 'undefined') { const seen = new ResizeObserver(resized); for (const k in P) seen.observe(P[k].canvas.parentElement); }
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readInk(); drawChips(); drawTable(); drawElements(); renderAll(); });
   addEventListener('hashchange', fromHash);
 
-  placeArr(); setShade(); drawChips(); drawTable(); showDetail(); drawElements(); drawLong(); renderAll();
+  placeArr(); setShade(); drawChips(); drawTable(); drawConnections(); showDetail(); drawElements(); drawLong(); renderAll();
   // the sequences of the units come last: the maps do not wait for them
   UNITS_COME = Promise.all(['useq', 'uoff'].map(async (k) => { C[k] = await fetchCol(k); })).then(() => { UNITS = true; showDetail(); drawSummary(); });
   fromHash();

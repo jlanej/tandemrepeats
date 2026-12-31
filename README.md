@@ -2,11 +2,13 @@
 
 Every tandem repeat in a complete human genome, found from the sequence alone, sorted into families, and laid out as a map you can explore and place new sequence on.
 
-**The map is a web page: <https://jlanej.github.io/tandemrepeats/>**
+- **The map**: <https://jlanej.github.io/tandemrepeats/>, every array of T2T-CHM13 in three linked views.
+- **Eight more haplotypes on the same map**: <https://jlanej.github.io/tandemrepeats/genomes.html>, four people beside T2T-CHM13, coloured where they hold more or less of a repeat.
+- **How well the detector does, and where it falls short**: [eval/README.md](eval/README.md). Within the unit lengths it looks for, its arrays hold all but 25,445 bases of the 47.8 Mb that the strictest reading of the sequence finds; its limits are the strand, one miss on chr1 and units over 2,000 bases.
 
 ![Every distinct unit of the tandem repeat arrays of T2T-CHM13, placed by what it is made of](docs/repeat_map/map_units.png)
 
-Its files are in `docs/`. To open it from a copy of this repository:
+The pages' files are in `docs/`. To open them from a copy of this repository:
 
 ```bash
 cd docs && python3 -m http.server 8000      # then open http://localhost:8000

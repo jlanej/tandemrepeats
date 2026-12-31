@@ -48,6 +48,7 @@ import os
 import re
 import shutil
 import sys
+import time
 
 import numpy as np
 
@@ -62,7 +63,7 @@ SEARCHED_UP_TO = 200_000       # bases that tandem.py is given in the page: seco
 SEARCH_SLOW_FROM = 30_000      # from this many bases the page says that it can take minutes: a minute if all of it is satellite
 SHUFFLED_UP_TO = 150           # the page shuffles a unit of up to this many bases; a longer one gets the count for its length
 REVERSE = 200          # as place.py: of the units that would count a new unit among their nearest, this many are read
-TIGHT, LOOSE = 0.75, 0.65        # two of a family's units alike, in the middle: at or over the first is tight, under the second loose
+TIGHT, LOOSE = 0.75, 0.65        # two of a family's units alike, at the median: at or over the first is tight, under the second loose
 INSIDE = 0.75          # a family "belongs to an element" when this share of its arrays lies inside one piece of one
 CENSAT = {             # the labels of the centromere satellite annotation, said in full
     'none': 'none', 'ct': 'ct: between the satellites', 'censat': 'censat: other centromeric satellite',
@@ -78,6 +79,8 @@ STRIP_SAID = {'centromere satellite annotation': 'satellites of the centromere a
 REPOSITORY = 'https://github.com/jlanej/tandemrepeats'       # where the scripts are in public
 PAGES = 'https://jlanej.github.io/tandemrepeats/'            # where the site is served
 TABLES = ('hs1.arrays.tsv.gz', 'map.arrays.tsv.gz')          # the table of arrays and the table behind the map, as files of the repository's release
+GENOMES = ('genomes.html', '8 more haplotypes')              # the page beside these two that has more genomes on the same map, and what a link to it says
+MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
 
 
 def natural(name):
@@ -149,7 +152,7 @@ def drawing(ex):
     if ex['censat'] != 'none':
         tracks += f'; centromere satellite annotation: {esc(ex["censat"])}'
     if ex.get('gene'):
-        tracks += f'; shares bases with the coding sequence of {esc(ex["gene"])}'
+        tracks += f'; overlaps the coding sequence of {esc(ex["gene"])}'
     cap = (f'<b>{ex["chrom"]}:{n(ex["start"])}-{n(ex["end"])}</b> &nbsp; {n(ex["period"])}-base unit × {ex["copies"]:,.1f} copies, '
            f'{ex["identity"]:.1f}% alike, {ex["bounds"]} bounds. {tracks}.{more}')
     return f'<div class="ex"><div class="cap">{cap}</div><pre class="seq">' + '\n'.join(lines) + '</pre></div>'
@@ -176,10 +179,10 @@ def card(e, said):
             relation += (f', the array\'s middle at {pct(e["element_place"][1])} of the element\'s length '
                          f'(eight in ten between {pct(e["element_place"][0])} and {pct(e["element_place"][2])})')
     facts = [
-        ('Unit length', f'middle {n(e["period"][1])}; eight arrays in ten between {n(e["period"][0])} and {n(e["period"][2])} bases'),
-        ('Copies', f'middle {e["copies"][1]:,.1f}; {pct(e["two_copies"])} of arrays have fewer than 2.5'),
-        ('Copies alike', f'middle {e["identity"][1]:.1f}%; {pct(e["sharp"])} of arrays have sharp bounds'),
-        ('Array length', f'middle {n(e["length"][1])} bases; one in ten over {n(e["length"][2])}'),
+        ('Unit length', f'median {n(e["period"][1])}; eight arrays in ten between {n(e["period"][0])} and {n(e["period"][2])} bases'),
+        ('Copies', f'median {e["copies"][1]:,.1f}; {pct(e["two_copies"])} of arrays have fewer than 2.5'),
+        ('Copies alike', f'median {e["identity"][1]:.1f}%; {pct(e["sharp"])} of arrays have sharp bounds'),
+        ('Array length', f'median {n(e["length"][1])} bases; one in ten over {n(e["length"][2])}'),
         ('Commonest units', units),
         ('RepeatMasker has these arrays as', listing(e['rm']) + (f' (names: {listing(e["rm_names"], most=3)})' if e['rm_names'] else '')),
         ('What they are to interspersed elements', relation),
@@ -189,7 +192,7 @@ def card(e, said):
         ('In a segmental duplication (SEDEF)', f'{pct(e["sd"])} of arrays'),
     ]
     if e['coding'] >= 0.02:
-        facts.append(('On coding sequence', f'{pct(e["coding"])} of arrays share bases with the coding sequence of a RefSeq gene, {n(e["genes_distinct"])} genes'
+        facts.append(('On coding sequence', f'{pct(e["coding"])} of arrays overlap the coding sequence of a RefSeq gene, {n(e["genes_distinct"])} genes'
                       + (': ' + ', '.join(esc(name) for name, _ in e['genes'][:5]) + ' and others' if e['genes_distinct'] > 5 else
                          ': ' + ', '.join(esc(name) for name, _ in e['genes']))))
     facts.append(('Most arrays on', listing(e['chroms'], floor=0.02) + f'; by bases {listing(e["chroms_bp"], floor=0.02, most=3)}'))
@@ -230,7 +233,7 @@ def families_page(g, claims, title):
     w(f'<p class="lede">The {len(fams)} families of tandem repeat units that are described one by one, out of the {n(s["families"])} on '
       f'<a href="index.html">the map of the tandem repeats of T2T-CHM13</a>: those with most arrays, those with most bases, and those named by hand. '
       'Each has its counts, what five UCSC tracks have at its arrays, and three of its arrays read out of the genome.</p>')
-    w('<nav class="jump"><a href="index.html">The map</a>'
+    w(f'<nav class="jump"><a href="index.html">The map</a><a class="also" href="{GENOMES[0]}">{GENOMES[1]}</a>'
       + ''.join(f'<a href="#fam-{e["id"]}">{esc(e["label"] or e["name"])}</a>' for e in sorted(fams, key=lambda e: -e['bp'])[:14])
       + '<a href="#none">in no family</a></nav>')
     w('<div class="card panel">')
@@ -240,7 +243,7 @@ def families_page(g, claims, title):
       'join two families, and each card names the families most linked to it. The tracks of RepeatMasker, the centromere satellite annotation, Tandem Repeats Finder, '
       'the segmental duplications and the genes took no part: they are set beside each family afterwards. Where a track agrees with a family, two methods agree, and neither is taken as the truth. '
       'A name was given by hand after reading the sequence and the tracks; a family with no such name is called by its commonest unit.</p>')
-    w('<p><b>The counts.</b> Mb counts each base once, however many of the family\'s arrays hold it. "Eight in ten between" gives the tenth and the ninetieth part of a hundred. '
+    w('<p><b>The counts.</b> Mb counts each base once, however many of the family\'s arrays hold it. The median is the value half of the arrays are under, and "eight in ten between" gives the tenth and the ninetieth part of a hundred. '
       '"Sharp bounds" are those that hold under the strict score of Tandem Repeats Finder; the rest are loose.</p>')
     w('<p class="legendline"><b style="background:none;color:inherit;font-family:inherit;padding:0">How to read a drawing.</b> The top line is the unit, and each line under it is one copy, '
       'read from the genome starting at the position on the left. '
@@ -257,7 +260,7 @@ def families_page(g, claims, title):
             w(card(e, None))
     w(f'<section class="card fam" id="none"><div class="head"><h3>In no family</h3><span class="nums">{n(alone["arrays"])} arrays · {mb(alone["bp"])} Mb · '
       f'{n(alone["units"])} distinct units</span><a class="show" href="index.html#fam=0">Show on the map</a></div>'
-      f'<p class="what">Arrays whose unit is not {s["linked"]} alike to any of its {s["candidates"]} nearest units by word make-up. Their units are longer than most: middle {n(alone["period"][1])} bases, '
+      f'<p class="what">Arrays whose unit is not {s["linked"]} alike to any of its {s["candidates"]} nearest units by word make-up. Their units are longer than most: median {n(alone["period"][1])} bases, '
       f'eight in ten between {n(alone["period"][0])} and {n(alone["period"][2])}. RepeatMasker has them as {listing(alone["rm"], most=5)}. '
       f'{pct(alone["sharp"])} have sharp bounds. Some do have a relative that the search of {s["candidates"]} neighbours missed; '
       '<a href="index.html#limits">how many</a> is measured on the map page.</p></section>')
@@ -276,10 +279,10 @@ def families_table(g):
            f'The {len(g["families"])} families listed are the 50 with most arrays, the 30 with most bases and those named by hand; '
            'the arrays whose unit is in no family are the last line.', '',
            'Mb counts each base once, however many of the family\'s arrays hold it. '
-           '"Two of its units alike" is the middle value over 150 pairs of the family\'s units picked at random and laid base against base, '
+           '"Two of its units alike" is the median over 150 pairs of the family\'s units picked at random and laid base against base, '
            'beside the same for a unit of the family and one from another family. A value near 1 is a tight family; '
            'a low one is a chain of units in which each is like the next.', '',
-           '| family | arrays | Mb | distinct units | unit length: tenth, middle, nine tenths | copies, middle | copies alike, middle | sharp bounds '
+           '| family | arrays | Mb | distinct units | unit length: tenth, median, nine tenths | copies, median | copies alike, median | sharp bounds '
            '| two of its units alike | one of its units and another family\'s | RepeatMasker has most of its arrays as | inside one piece of an element '
            '| in a segmental duplication | most arrays on |',
            '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |']
@@ -343,7 +346,7 @@ def shows(g, claims, longer, sat):
     tight = [e for e in checked if e['check']['inside'][1] >= TIGHT]
     loose = [e for e in checked if e['check']['inside'][1] < LOOSE]
     base = float(np.median([e['check']['outside'][1] for e in checked]))
-    w(f'<li><b>Tight families and loose ones.</b> One unit of a family and one unit of another family are {base:.2f} alike in the middle: that is what "unrelated" comes to on this scale. '
+    w(f'<li><b>Tight families and loose ones.</b> One unit of a family and one unit of another family are {base:.2f} alike at the median: that is what "unrelated" comes to on this scale. '
       f'In {len(tight)} of the {len(fams)} described families two of the family\'s own units picked at random are {TIGHT} alike or more: satellites, and repeats that sit inside one kind of '
       f'transposable element. In {len(loose)} they are under {LOOSE} alike: the families of short, simple units, which are chains in which each unit is like the next and the two ends '
       'are not alike. Each family\'s figure is on its card, and <a href="#limits">what a link between short units is worth</a> is measured below.</li>')
@@ -394,16 +397,16 @@ def shows(g, claims, longer, sat):
           + ('nothing at any of them. ' if dict(fingers['rm']).get('none', 0) == 1 else f'nothing at {pct(dict(fingers["rm"]).get("none", 0))} of them. ')
           + f'{of(c["units_spaced"], c["units"], " of its units")} spell the cysteine and histidine spacing of a finger in a reading frame with no stop, against '
           f'{of(c["other_spaced"], c["other_units"], " other units of 84 bases")} and {c["shuffled_spaced"]} of the family\'s own units with their bases shuffled. '
-          f'{of(c["coding"], c["arrays"], " of its arrays")} share bases with the coding sequence of a RefSeq gene, {n(c["genes"])} genes, {n(c["genes_named"])} of them with the name of a zinc-finger gene. '
+          f'{of(c["coding"], c["arrays"], " of its arrays")} overlap the coding sequence of a RefSeq gene, {n(c["genes"])} genes, {n(c["genes_named"])} of them with the name of a zinc-finger gene. '
           + ('The family does not hold every such array: the finger array of PRDM9 itself is in another, small family.' if not c.get('prdm9_here', 1) else '') + '</li>')
 
     w(f'<li><b>Arrays in no family.</b> {n(alone["arrays"])} arrays ({pct(alone["arrays"] / total, 1)}, {mb(alone["bp"])} Mb) have a unit that is not {s["linked"]} alike to any of its '
-      f'{s["candidates"]} nearest units by word make-up: the scattered dots between the islands of the first map. Their units are longer than most (middle {n(alone["period"][1])} bases, '
+      f'{s["candidates"]} nearest units by word make-up: the scattered dots between the islands of the first map. Their units are longer than most (median {n(alone["period"][1])} bases, '
       f'a tenth over {n(alone["period"][2])}), and RepeatMasker has nothing for {pct(dict(alone["rm"]).get("none", 0))} of them. '
       f'<a href="families.html#none" data-show="fam:0">Highlight them</a>.</li>')
     rel = s['relation']
-    w(f'<li><b>Beside the rest of the genome.</b> {n(total - rel[RELATION[0]])} arrays ({pct(1 - rel[RELATION[0]] / total, 1)}) share 30 bases or more with an interspersed element (or half of the array, if it is shorter than 60), '
-      f'{n(s["sd"]["arrays"])} ({pct(s["sd"]["arrays"] / total, 1)}) lie in a segmental duplication, and {n(s["coding"]["arrays"])} share bases with the coding sequence of a gene. '
+    w(f'<li><b>Beside the rest of the genome.</b> {n(total - rel[RELATION[0]])} arrays ({pct(1 - rel[RELATION[0]] / total, 1)}) overlap an interspersed element by 30 bases or more (or by half of the array, if it is shorter than 60), '
+      f'{n(s["sd"]["arrays"])} ({pct(s["sd"]["arrays"] / total, 1)}) lie in a segmental duplication, and {n(s["coding"]["arrays"])} overlap the coding sequence of a gene. '
       f'{n(longer["summary"]["arrays"])} more repeats have a unit too long for <code>tandem.py</code> and are drawn as rings. Those are the next sections.</li>')
     w('</ul>')
     return '\n'.join(out)
@@ -424,8 +427,8 @@ def elements_section(elements):
       'A tandem repeat is a unit copied side by side. They are different things, and this section asks how they meet. It adds no dot to the maps and moves none: '
       'each array gets a label, read off UCSC\'s RepeatMasker track, and nothing more.</p>')
     w('<div class="scrollx"><table style="max-width:1000px;margin:8px 0 12px"><tr><th>What the array is to the elements RepeatMasker has there</th><th class="n">arrays</th><th class="n">share</th><th>most are</th><th></th></tr>')
-    said = ['No interspersed element shares 30 bases with it (or half of it, if it is shorter than 60)',
-            'It lies inside one piece of an element: one element shares bases with it, and holds nine tenths of it or more',
+    said = ['No interspersed element overlaps it by 30 bases (or by half of it, if it is shorter than 60)',
+            'It lies inside one piece of an element: one element overlaps it, and holds nine tenths of it or more',
             'It runs over two or more pieces, all of one class and on one strand',
             'Anything else: elements of different classes or strands, or one element that holds less than nine tenths of it']
     most = ['', top('inside one piece', 5), top('over two or more pieces of one class', 3), '']
@@ -687,7 +690,7 @@ def in_page(check, detector, s, units, fetched, demo_share=None):
       '<textarea id="place-text" rows="4" spellcheck="false" placeholder="CAGCAGCAGCAGCAG"></textarea>'
       '<div><button id="place-unit">Place it as one unit</button> '
       + ('<button id="place-search">Find its repeats and place them</button> '
-         '<label class="inline">or open a FASTA file: <input type="file" id="place-fasta" accept=".fa,.fasta,.fna,.gz,.txt,text/plain"></label> ' if detector else '')
+         '<label class="inline file">or open a FASTA file: <input type="file" id="place-fasta" accept=".fa,.fasta,.fna,.gz,.txt,text/plain"></label> ' if detector else '')
       + '<button id="place-stop" hidden>Stop</button></div>'
       '<div class="dim" id="place-status" hidden></div></div>')
     w('<p><b>As one unit.</b> What you paste is taken as the unit of a repeat, and a repeat written out is first read as its unit: CAGCAGCAG is AGC. '
@@ -779,7 +782,7 @@ def place_section(d, s, sat, check=None, detector=None, fetched=0, demo_share=No
     w('<pre class="seq">python3 scripts/map/place.py WORK new.fa &gt; placed.tsv              # one line per array, and one per record with no array\n'
       'python3 scripts/map/place.py WORK new.fa --json placed.json &gt; placed.tsv   # and a file this page can open</pre>')
     w('<p><button id="placed-demo">Show the demonstration on the maps</button> '
-      '<label class="inline">or open a file written by <code>place.py --json</code>: <input type="file" id="placed-file" accept=".json,application/json"></label> '
+      '<label class="inline file">or open a file written by <code>place.py --json</code>: <input type="file" id="placed-file" accept=".json,application/json"></label> '
       '<button id="placed-clear" hidden>Take it off the maps</button></p>')
     w('<p class="dim">The file is read by your browser and goes nowhere. On the first two maps ◆ is an array with the same unit as an array of the map, ◇ one that is alike, '
       'and × (second map only) one with no relative. A unit that was typed in has no copies to count, so it is marked on the first map only. '
@@ -869,7 +872,7 @@ def place_section(d, s, sat, check=None, detector=None, fetched=0, demo_share=No
     if nr.get('tested'):
         w(f'<li><b>"No relative" does not mean new.</b> Each of the {nr["arrays"]} arrays of {esc(a["name"])} with no relative was cut out with {n(nr["flank"])} bases either side and laid against CHM13 chr21 with minimap2. '
           f'{nr["matched"]} lie in a stretch that CHM13 has too (nine tenths of the stretch found, nine columns in ten the same), and at {nr["with_map_arrays"]} of those the map has arrays of its own. '
-          f'The most alike of those units is {nr["best_alike"][1]:.2f} alike to the new unit in the middle (a tenth under {nr["best_alike"][0]:.2f}, a tenth over {nr["best_alike"][2]:.2f}), mostly under the {s["linked"]} a link needs'
+          f'The most alike of those units is {nr["best_alike"][1]:.2f} alike to the new unit at the median (a tenth under {nr["best_alike"][0]:.2f}, a tenth over {nr["best_alike"][2]:.2f}), mostly under the {s["linked"]} a link needs'
           + (f'; at {nr["linked_after_all"]} it is {s["linked"]} or more, a link that the search by word make-up did not find' if nr.get('linked_after_all') else '')
           + '. These are repeats whose copies are far from one another, and such a repeat is read at one unit length in one assembly and at another in the next.')
         for e in nr['examples'][:1]:
@@ -966,7 +969,7 @@ def satellites_section(sat):
       'Every base is counted once. Families overlap, so the bases of the families named for one kind can add up to more than the kind has inside arrays.</p>')
     w(f'<p>Where the annotation has a satellite and no array holds it, neither is taken as right, and the sequence is asked. A stretch of {n(sat["floor"])} bases or more that lies outside every array is laid against '
       f'the genome 1, 2, 3 … {n(sat["reach"])} bases further on, and at each shift the share of its bases that are the same as the base that far on is counted. Sequence that does not repeat gives 0.25 to 0.3 at every shift; '
-      f'a tandem repeat gives a high share at its unit length. The stretch <i>stands again</i> when the best share is {sat["again"]} or more and at least {sat["above"]} above the middle share over all shifts. '
+      f'a tandem repeat gives a high share at its unit length. The stretch <i>stands again</i> when the best share is {sat["again"]} or more and at least {sat["above"]} above the median share over all shifts. '
       f'If it stands again within {own} bases, it is a repeat with a unit <code>tandem.py</code> looks for that is not in its table; if further on, its unit is longer than <code>tandem.py</code> looks for; '
       f'if not at all, this test sees no repeat there with a unit of up to {n(sat["reach"])} bases.</p>')
     w('<div class="scrollx"><table class="wide"><tr><th>the annotation\'s kind</th><th class="n">Mb it has</th><th class="n">inside arrays</th><th>in the families (Mb)</th>'
@@ -1002,7 +1005,7 @@ def satellites_section(sat):
     if k and k['outside']['again_far_bp'] >= 0.8 * k['outside']['tested_bp'] > 0:
         o = k['outside']
         w(f'<li><b>HSat1B.</b> {pct(k["in_arrays"] / k["bp"])} of it is inside arrays. Of the {mb(o["tested_bp"])} Mb outside them, {mb(o["again_far_bp"])} Mb stands again about {n(o["shifts"][0][0])} bases further on, '
-          f'or a multiple of that, with {pct(o["share_far"][1])} of bases the same in the middle. So the unit of this satellite is about {n(o["shifts"][0][0])} bases, longer than <code>tandem.py</code> looks for. '
+          f'or a multiple of that, with a median of {pct(o["share_far"][1])} of bases the same. So the unit of this satellite is about {n(o["shifts"][0][0])} bases, longer than <code>tandem.py</code> looks for. '
           'Its arrays hold a part of each unit, under shorter units of their own (the families in the table), and the rest of each unit lies outside them.' + drawn('hsat1B', 'far') + '</li>')
     k = by_kind.get('hor')
     if k and k['outside']['tested_bp'] >= 100000:
@@ -1017,10 +1020,10 @@ def satellites_section(sat):
         o = k['outside']
         rm = dict(o['rm_not_again'])
         text = (f'<li><b>{lead}.</b> {pct(k["in_arrays"] / k["bp"])} is inside arrays. Of the {mb(o["tested_bp"])} Mb outside them, {mb(o["not_again_bp"])} Mb does not stand again within {n(sat["reach"])} bases '
-                f'(the best share at any shift is {o["best_not_again"][1]} in the middle)')
+                f'(the best share at any shift has a median of {o["best_not_again"][1]})')
         if rm.get('satellite', 0) >= 0.5 and o['rm_satellite_diverged']:
             d = o['rm_satellite_diverged']
-            text += (f'. RepeatMasker has {pct(rm["satellite"])} of that as satellite, and reads those copies as {d[1]:.0f}% away from its consensus in the middle (a tenth of the bases under {d[0]:.0f}%, a tenth over {d[2]:.0f}%). '
+            text += (f'. RepeatMasker has {pct(rm["satellite"])} of that as satellite, and reads those copies as a median of {d[1]:.0f}% away from its consensus (a tenth of the bases under {d[0]:.0f}%, a tenth over {d[2]:.0f}%). '
                      'Copies that far from a consensus are further still from one another: too far for a test that lays the sequence against itself, and for <code>tandem.py</code>, which does the same, '
                      'and near enough for a method that lays each copy against a consensus it already has. The two kinds of method see different things here, and neither is wrong')
         elif rm.get('L1', 0) + rm.get('LTR', 0) + rm.get('Alu', 0) >= 0.7:
@@ -1216,6 +1219,7 @@ def made_section(g, repository):
     w('<li><code>elements.py</code>, <code>long.py</code>, <code>satellites.py</code>: the second layer: where arrays lie along transposable elements, the repeats with longer units, and the arrays beside two annotations of satellites.</li>')
     w('<li><code>checks.py</code>, <code>claims.py</code>, <code>twice.py</code>: the searches with units shuffled and read backwards, a recount by separate code of what the families\' names say, '
       'and the map set beside a second making of it.</li>')
+    w('<li><code>connections.py</code>: <a href="#connections">what the map joins and the tracks keep apart</a>, each count with what it is set beside.</li>')
     w('<li><code>place.py</code>, <code>place_demo.py</code>: new sequence placed on the map, and the demonstration on real reads and on sequence the map never saw.</li>')
     w('<li><code>placing.js</code>, <code>place_check.py</code>: the same placing done by this page for what is pasted into it, and the units and answers it was set beside the command line on.</li>')
     w('<li><code>pyodide_files.py</code>: the five files of Pyodide in <code>pyodide/</code>, with which the page runs <code>tandem.py</code>, and beside them its licence and that of the Python inside it: each as its source has it, checked against a digest written in the script.</li>')
@@ -1224,6 +1228,480 @@ def made_section(g, repository):
     w('<p class="dim">The pages are static files and load nothing from any other site. The table of arrays and the table behind the map are too large for the repository. '
       + (f'They are attached to <a href="{esc(repository)}/releases">its release</a> as <code>{TABLES[0]}</code> and <code>{TABLES[1]}</code>, and its README says how to make them again.</p>' if repository
          else 'Its README says how to make them again.</p>'))
+    return '\n'.join(out)
+
+
+# ---------------------------------------------------------------------------------------------- how the map is made, in six steps
+
+COMPLEMENT = str.maketrans('ACGT', 'TGCA')
+MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+PAGE_INK = {'ink': 'var(--ink)', 'dim': 'var(--ink2)', 'surface': 'var(--surface)', 'line': 'var(--axis)', 'wash': 'var(--wash)', 'one': 'var(--s1)', 'two': 'var(--s2)'}
+FILE_INK = {'ink': '#191919', 'dim': '#666666', 'surface': '#ffffff', 'line': '#c2c2c2', 'wash': '#e3eefb', 'one': '#257de0', 'two': '#f47230'}
+
+
+def example_pair(work, seqs, linked):
+    """Two real units of the map that are linked and differ only by changed bases: (one, the other turned to lie along it, how many bases the same,
+    the other as the map holds it, whether it was turned to its other strand, the base of that reading it starts on, counted from 0).
+
+    The first such pair in the order links.py wrote them, of two units of 22 to 26 bases with all four bases, {linked} to 0.9 alike."""
+    uv = np.fromfile(os.path.join(work, 'units.links.uv.i32'), np.int32).reshape(-1, 2)
+    alike = np.fromfile(os.path.join(work, 'units.links.alike.f32'), np.float32)
+    lengths = np.array([len(s) for s in seqs])
+    a, b = lengths[uv[:, 0]], lengths[uv[:, 1]]
+    for k in np.flatnonzero((a == b) & (a >= 22) & (a <= 26) & (alike >= linked) & (alike < 0.9))[:200000].tolist():
+        one, other = seqs[uv[k, 0]], seqs[uv[k, 1]]
+        if len(set(one)) < 4 or max(one.count(c) for c in 'ACGT') > 0.4 * len(one):
+            continue
+        best = max((sum(x == y for x, y in zip(one, strand[j:] + strand[:j])), strand[j:] + strand[:j], flipped, j)
+                   for flipped, strand in ((False, other), (True, other.translate(COMPLEMENT)[::-1])) for j in range(len(strand)))
+        if abs(best[0] / len(one) - float(alike[k])) < 1e-4:
+            return one, best[1], best[0], other, best[2], best[3]
+    return None
+
+
+def step_drawings(ink, array, pair):
+    """Six small drawings, one for each step, as the inside of an SVG 240 wide and 104 high. array: a drawn array of groups.json; pair: example_pair()."""
+    text = lambda x, y, s, fill='ink', size=9, weight=400, anchor='start', mono=False: (       # noqa: E731
+        f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" fill="{ink[fill]}"'
+        + (f' font-family="{MONO}"' if mono else '') + f'>{esc(s)}</text>')
+    wide = 5.8                                             # the room one base gets
+    bases = lambda x, y, s, fill='ink', size=9.2, weight=500: ''.join(text(x + (j + 0.5) * wide, y, c, fill, size, weight, 'middle', True) for j, c in enumerate(s))       # noqa: E731
+    out = []
+    # 1: a real array, copy after copy
+    row, per = array['rows'][0][:30], array['period']
+    under = array['unit'][:30]                             # the unit, as often as the row has copies: a base of a copy that differs from it is marked
+    apart = 4.4                                            # between two copies, so that no box touches a letter
+    at = lambda j: 12 + j * wide + (j // per) * apart      # noqa: E731       where base j of the row begins
+    d = [text(8, 16, f'{array["chrom"]}:{array["start"]:,}', 'dim', 8.5)]
+    for j in range(len(row) // per):
+        d.append(f'<rect x="{at(j * per) - 1.5:.1f}" y="26" width="{per * wide + 3:.1f}" height="15" rx="2" fill="{ink["wash"] if j % 2 == 0 else "none"}" stroke="{ink["one"]}" stroke-width="0.7"/>')
+    for j, (base, unit_base) in enumerate(zip(row, under)):
+        if base != unit_base:
+            d.append(f'<rect x="{at(j) + 0.2:.1f}" y="27.6" width="{wide - 0.4:.1f}" height="11.8" rx="1.5" fill="{ink["ink"]}"/>')
+        d.append(bases(at(j), 37, base, 'surface' if base != unit_base else 'ink'))
+    d.append(text(at(len(row) - 1) + wide + 5, 37, '…', 'dim', 9.2))
+    d.append(text(12, 60, f'one unit of {per} bases, {array["copies"]:g} times over', 'ink', 9))
+    d.append(text(12, 74, f'the copies are {array["identity"]:.0f}% alike: changed bases in black', 'dim', 8.5))
+    out.append(''.join(d))
+    # 2: its unit as a circle with no strand
+    unit = row[:per]
+    name = min(min(s[j:] + s[:j] for j in range(per)) for s in (unit, unit.translate(COMPLEMENT)[::-1]))
+    d = [f'<circle cx="52" cy="54" r="27" fill="none" stroke="{ink["line"]}" stroke-width="1"/>']
+    for j, base in enumerate(name):
+        angle = np.pi * (2 * j / per - 0.5)
+        d.append(f'<circle cx="{52 + 27 * np.cos(angle):.1f}" cy="{54 + 27 * np.sin(angle):.1f}" r="7.5" fill="{ink["surface"]}"/>')
+        d.append(text(52 + 27 * np.cos(angle), 54 + 27 * np.sin(angle) + 3.6, base, 'ink', 11, 650, 'middle', True))
+    other = unit.translate(COMPLEMENT)[::-1]
+    for j, (s, note) in enumerate(((unit, 'as read here'), (unit[2:] + unit[:2], 'from another base'), (other, 'on the other strand'))):
+        d.append(bases(104, 30 + 15 * j, s))
+        d.append(text(104 + per * wide + 6, 30 + 15 * j, note, 'dim', 8.5))
+    d.append(text(104, 82, 'all one unit: ' + name, 'ink', 9.2, 650))
+    out.append(''.join(d))
+    # 3: its words
+    one, turned, same, stored, flipped, begun = pair
+    words, forms = {}, {}
+    for j in range(len(one)):
+        w3 = (one + one)[j:j + 3]
+        key = min(w3, w3.translate(COMPLEMENT)[::-1])
+        words[key] = words.get(key, 0) + 1
+        forms.setdefault(key, set()).add(w3)
+    kinds = sorted(words.items(), key=lambda kv: (-kv[1], kv[0]))
+    shown, pitch = kinds[:17], min(15.2, 226 / min(17, len(kinds)))
+    first, last = 8 + 0.5 * wide, 8 + (len(one) - 0.5) * wide      # the middles of the first base and of the last: the arrow from one to the other says that the unit is a circle
+    d = [f'<rect x="7.5" y="6" width="{3 * wide + 1:.1f}" height="14" rx="2" fill="{ink["wash"]}" stroke="{ink["one"]}" stroke-width="1"/>', bases(8, 16, one),
+         f'<path d="M{last:.1f},7 C{last:.1f},-1.5 {first + 6:.1f},-1.5 {first + 0.4:.1f},3.2" fill="none" stroke="{ink["dim"]}" stroke-width="0.8"/>',
+         f'<path d="M{first - 2.2:.1f},1.6 L{first:.1f},5.6 L{first + 3.4:.1f},2.6 Z" fill="{ink["dim"]}"/>',
+         text(8 + len(one) * wide + 6, 16, 'words of 3, then 4, 5, 6', 'dim', 8)]
+    for j, (word, count) in enumerate(shown):
+        x, bar = 8 + j * pitch, pitch - 3.2
+        d.append(f'<rect x="{x:.1f}" y="{62 - 8 * count}" width="{bar:.1f}" height="{8 * count}" rx="2" fill="{ink["one"]}"/>')
+        d.append(text(x + bar / 2, 59.5 - 8 * count, str(count), 'dim', 6.6, anchor='middle'))
+        d.append(text(x + bar / 2, 71, word, 'dim', 6.6, anchor='middle', mono=True))
+    turned_word = next(((form, key) for key, _ in kinds for form in sorted(forms[key]) if form != key), None)       # a word that is counted under its other strand, of the commonest kind that has one
+    d.append(text(8, 84, f'round the circle that is {len(one)} words of 3, of {len(kinds)} kinds:', 'dim', 8))
+    d.append(text(8, 96, 'a word and its other strand are one' + (f' ({turned_word[0]} counts as {turned_word[1]})' if turned_word else '')
+                  + (f'; {len(kinds) - len(shown)} more not drawn' if len(kinds) > len(shown) else ''), 'dim', 8))
+    out.append(''.join(d))
+    # 4: two units, base against base
+    d = []
+    for j, (x, y) in enumerate(zip(one, turned)):
+        if x != y:
+            d.append(f'<rect x="{12 + j * wide:.1f}" y="4" width="{wide:.1f}" height="27" rx="1.5" fill="{ink["ink"]}"/>')
+        d.append(bases(12 + j * wide, 14, x, 'surface' if x != y else 'ink'))
+        d.append(bases(12 + j * wide, 27, y, 'surface' if x != y else 'ink'))
+    beside = 12 + len(one) * wide + 6
+    d.append(text(beside, 14, 'one unit', 'dim', 8.5))
+    d.append(text(beside, 27, 'the other, turned', 'dim', 8.5))
+    d.append(text(12, 45, f'{same} of {len(one)} bases the same: {same / len(one):.2f} alike', 'ink', 9))
+    d.append(text(12, 58, 'linked, because that is 0.8 or more', 'ink', 9, 650))
+    d.append(text(12, 75, 'turned: the map holds the other unit as', 'dim', 8.5))
+    d.append(bases(12, 87, stored, 'dim'))
+    how = ('and reads it on its other strand' if flipped else 'and reads it') + (f', from base {begun + 1}' if begun else '' if flipped else ' as it stands')
+    d.append(text(12, 99, how, 'dim', 8.5))
+    out.append(''.join(d))
+    # 5 and 6: the layout, and the families
+    left = [(38, 40), (54, 30), (60, 50), (44, 60), (70, 38), (30, 52), (56, 66)]
+    right = [(168, 48), (184, 38), (190, 58), (174, 66), (200, 46)]
+    alone = (118, 84)
+    ties = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 4), (2, 4), (0, 5), (3, 5), (2, 6), (3, 6)], [(0, 1), (0, 2), (0, 3), (1, 2), (1, 4), (2, 4), (2, 3)]
+    def dots(rings):       # noqa: E306
+        g = []
+        for pts, pairs, colour in ((left, ties[0], 'one'), (right, ties[1], 'two')):
+            if rings:
+                cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+                g.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{max(np.hypot(x - cx, y - cy) for x, y in pts) + 9:.1f}" fill="{ink["wash"]}" stroke="{ink[colour]}" stroke-width="1.2"/>')
+            g += [f'<line x1="{pts[i][0]}" y1="{pts[i][1]}" x2="{pts[j][0]}" y2="{pts[j][1]}" stroke="{ink["line"]}" stroke-width="0.9"/>' for i, j in pairs]
+            g += [f'<circle cx="{x}" cy="{y}" r="3.4" fill="{ink[colour] if rings else ink["ink"]}"/>' for x, y in pts]
+        if rings:
+            g.append(f'<circle cx="{alone[0]}" cy="{alone[1]}" r="3.4" fill="{ink["dim"]}"/>')
+        return g
+    d = dots(False)
+    d.append(text(8, 14, 'near: alike', 'ink', 9, 650))
+    d.append(f'<line x1="84" y1="46" x2="152" y2="50" stroke="{ink["dim"]}" stroke-width="0.9" stroke-dasharray="3 3"/>')
+    d.append(text(118, 40, 'how far apart:', 'dim', 8.5, anchor='middle'))
+    d.append(text(118, 62, 'means nothing', 'dim', 8.5, anchor='middle'))
+    d.append(text(8, 98, 'lines join the most alike; UMAP pulls them together', 'dim', 8))
+    out.append(''.join(d))
+    d = dots(True)
+    d.append(text(8, 14, 'a family', 'ink', 9, 650))
+    d.append(text(232, 14, 'another', 'ink', 9, 650, 'end'))
+    d.append(text(alone[0], alone[1] + 14, 'no link: in no family', 'dim', 8.5, anchor='middle'))
+    out.append(''.join(d))
+    return out
+
+
+def detector_limits():
+    """The longest unit tandem.py looks for and the fewest copies it reports, read from the script itself."""
+    text = open(os.path.join(HERE, '..', 'tandem.py')).read()
+    return int(re.search(r'^MAX_PERIOD = (\d+)', text, re.M).group(1)), float(re.search(r'^MIN_COPIES = ([\d.]+)', text, re.M).group(1))
+
+
+def how_steps(g, array):
+    """The six steps in words: (what is done, the sentence)."""
+    s = g['summary']
+    longest, fewest = detector_limits()
+    per = array['period']
+    unit = array['rows'][0][:per]
+    other = unit.translate(COMPLEMENT)[::-1]
+    name = min(min(v[j:] + v[:j] for j in range(per)) for v in (unit, other))
+    return [
+        ('Find the arrays', f'<code>tandem.py</code> reads the genome and reports every stretch in which a unit of 1 to about {n(longest)} bases stands side by side at least {fewest:g} times: '
+                            f'{n(s["arrays"])} arrays.'),
+        ('Read each unit as a circle', f'A repeat can be written from any of its bases and on either strand, so each array\'s unit is closed into a circle with no strand: {unit}, {unit[2:] + unit[:2]} and {other} '
+                                       f'are one unit, {name}. That leaves {n(s["units"])} distinct units.'),
+        ('Count each unit\'s words', f'The words of 3 to 6 bases are counted round the circle, and by those counts each unit\'s {s["candidates"]} nearest units are found: a quick first look at who might be a relative.'),
+        ('Lay them base against base', f'Each unit is laid along each of its nearest, base against base, and the share of bases that match is how alike the two are (each is written out as '
+                                       f'a repeat, copy after copy, so that unequal lengths can be compared; a base gained or lost counts against). {n(s["pairs_aligned"])} pairs were measured; '
+                                       f'the {n(s["links"])} that are {s["linked"]} alike or more are linked.'),
+        ('Draw the map', f'UMAP is given the {s["neighbours"]} most alike of each unit\'s {s["candidates"]} nearest and lays all units out so that these stand together. Near means alike. '
+                         'Farther off, distance means nothing: not between two islands, nor across the large mass, where units change little by little.'),
+        ('Find the families', f'A family is a community of the links (Leiden): units with many links among themselves and few to the rest. That gives {n(s["families"])} families, '
+                              f'and {n(s["alone"]["units"])} units with no link, in no family.'),
+    ]
+
+
+def how_section(g, array, pair):
+    """How the map is made, as six steps with a drawing each: the big picture, with the full account further down the page."""
+    steps, drawn = how_steps(g, array), step_drawings(PAGE_INK, array, pair)
+    out = ['<h2 id="how">How the map is made, in six steps</h2>',
+           '<p class="dim">The sequence alone makes the map. The drawings show a real array and two real units.</p>', '<ol class="steps">']
+    for k, ((head, said), inside) in enumerate(zip(steps, drawn)):
+        out.append(f'<li class="card"><svg viewBox="0 0 240 104" role="img" aria-label="{esc(head)}">{inside}</svg><div><b>{k + 1}. {esc(head)}.</b> {said}</div></li>')
+    out.append('</ol>')
+    out.append('<p>No annotation took part in any step. Four published ones, here called tracks (RepeatMasker, the centromere satellite annotation, segmental duplications and RefSeq genes), '
+               'are laid over the finished map, which is why <a href="#connections">what the map joins and a track keeps apart</a> can be counted. '
+               '<a href="#limits">What the map cannot show</a> and <a href="#made">every step, with its script</a>, are at the foot of the page.</p>')
+    return '\n'.join(out)
+
+
+def how_picture(g, array, pair):
+    """The six drawings as one SVG file, for the write-up."""
+    steps, drawn = how_steps(g, array), step_drawings(FILE_INK, array, pair)
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 276" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif">', '<rect width="756" height="276" fill="#ffffff"/>']
+    for k, ((head, _), inside) in enumerate(zip(steps, drawn)):
+        x, y = 8 + 250 * (k % 3), 8 + 136 * (k // 3)
+        out.append(f'<g transform="translate({x},{y})"><rect width="240" height="126" rx="6" fill="#ffffff" stroke="#e7e7e7"/>'
+                   f'<text x="8" y="16" font-size="10.5" font-weight="650" fill="#191919">{k + 1}. {esc(head)}</text><g transform="translate(0,20)">{inside}</g></g>')
+    out.append('</svg>')
+    return '\n'.join(out) + '\n'
+
+
+# ---------------------------------------------------------------------------------------------- connections
+
+KINDS = {      # each kind of connection: its heading, and what is counted
+    'genes': ('One family in several genes',
+              'A family with arrays in the coding sequence of {genes_n} RefSeq genes or more: at least {enriched} times as many arrays as expected. '
+              'Most are known families of genes, found here from the repeats alone. Arrays in segmental duplications are counted with the rest: there the genes are copies of one another, '
+              'which is why they hold the same repeat.'),
+    'quiet': ('Arrays in no track, in one family',
+              'Arrays where no track has anything: no RepeatMasker record over half of the array, no interspersed element touching it, and outside the centromere annotation, every segmental duplication '
+              'and all coding sequence. That is common: {quiet_arrays} arrays, {quiet_long} of them among the {arrays_longer} with a unit of {longer} bases or more ({quiet_share}). So the count is not the point. '
+              'The point is that the map joins several such arrays, on different chromosomes, in one family, and often ties them to a known repeat '
+              'that RepeatMasker has within {beside_bases} bases. Listed: a family with {quiet_n} such arrays or more on {quiet_chroms} chromosomes or more; each array\'s unit must be {longer} bases or longer, '
+              'and half of the family\'s units too.'),
+    'away': ('Known for one place, found in another',
+             'The unit of the chromosome ends more than {near_end} bases from any end, and a family of an annotated satellite outside the centromere satellite annotation.'),
+    'names': ('One track name over several families',
+              'A name of RepeatMasker, or of the centromere satellite annotation, whose arrays the map puts in two or three families with next to no link between them '
+              '(the links between two of them are under {apart} of the links inside the smaller): one name over repeats that do not read alike.'),
+}
+
+
+IN_SIGHT = 6           # connections of one kind that the page shows before the rest are folded away
+FIRST_LISTED = {'genes': 'with most genes', 'quiet': 'on most chromosomes', 'away': 'with most arrays', 'names': 'with most arrays'}       # which ones are listed, where more were found
+LIKE = ' and its like'                    # how groups.py ends the name of a family that it called after a unit
+
+
+def up(text):
+    return text[:1].upper() + text[1:]
+
+
+def of_said(k, total):
+    """'all 13', 'none of the 13', '59 of the 481'."""
+    return f'all {n(total)}' if k == total else f'none of the {n(total)}' if not k else f'{n(k)} of the {n(total)}'
+
+
+def expected_said(x):
+    """What the rate of other arrays would give, as a count of arrays and a sentence of its own."""
+    k = int(x + 0.5)
+    return 'At the rate of other arrays: ' + ('fewer than one array.' if x < 0.5 else f'about {n(k)} array{"" if k == 1 else "s"}.')
+
+
+def check_said(b, limit):
+    """The control on a family, said in its own entry: its units spelled backwards, and how many of them are placed in the family."""
+    if not b or b['units'] == b['again']:
+        return ''
+    tried = b['units'] - b['again']
+    said = (f'Control for simple sequence: spelled backwards, {n(b["home"]) if b["home"] else "none"} of {n(tried)} unit{"" if tried == 1 else "s"} '
+            f'{"is" if b["home"] <= 1 else "are"} placed in the family')
+    return said + ('.' if b['home'] <= limit * tried else ': what its units are made of may be what holds it together.')
+
+
+def short_name(t):
+    """A family as a line names it: by the short name it has on the map, or, where it has none, by the unit it is called after."""
+    return t.get('family_label') or (t['family_name'][:-len(LIKE)] if t['family_name'].endswith(LIKE) else t['family_name'])
+
+
+def times_said(times):
+    """'2 to 6 times', '2 or 4 times', 'twice': the whole numbers of times a unit length that some arrays have."""
+    ms = [m for m, _ in times]
+    if len(ms) == 1:
+        return 'twice' if ms[0] == 2 else f'{ms[0]} times'
+    if len(ms) > 2 and ms == list(range(ms[0], ms[-1] + 1)):
+        return f'{ms[0]} to {ms[-1]} times'
+    return ', '.join(str(m) for m in ms[:-1]) + f' or {ms[-1]} times'
+
+
+def chromosomes(k):
+    return f'{k} chromosome{"" if k == 1 else "s"}'
+
+
+def unit_label(t, whose=''):
+    """What stands over a unit shown in full: how many of the family's arrays have a unit that long, how many spell it as it is shown, and how long the units of the others are.
+
+    whose: the family's name, where the line is about more than one family."""
+    a = t['as_long']
+    said = (f'{whose}: ' if whose else '') + f'{n(a["length"])} bases in ' + (f'all {n(a["arrays"])} of its arrays' if a['exactly'] == a['arrays'] else f'{n(a["exactly"])} of its {n(a["arrays"])} arrays')
+    said += f' (spelled so in {n(t["top_unit_arrays"])})'
+    many = sum(k for _, k in a['times'])
+    if many and 2 * many >= a['others']['arrays']:       # most of the arrays whose unit is not about that long have one a whole number of times as long
+        if a['near'] > a['exactly']:
+            said += f', {n(a["length"] - a["within"])} to {n(a["length"] + a["within"])} in {n(a["near"])}'
+        said += f', {times_said(a["times"])} as long in {n(many)}'
+    elif a['unlike']['arrays']:
+        said += '; ' + (n(a['unlike']['least']) if a['unlike']['least'] == a['unlike']['most'] else f'{n(a["unlike"]["least"])} to {n(a["unlike"]["most"])}') + ' in the others'
+    return said
+
+
+def longest_said(examples, most=3):
+    return '; '.join(f'{e["where"]} ({n(e["unit_length"])} bases × {e["copies"]:g})' for e in examples[:most])
+
+
+def connection_said(c, limit, also=(), same_genes=()):
+    """One connection in a few sentences of plain text: what is counted, what the rate of other arrays would give, and the control.
+
+    limit: the share of a family's backward units that may be placed in it. also: the headings of the other connections that are about the same family.
+    same_genes: (how many of this line's genes, the heading of another line that holds them too).
+    A family is called by its short name on the map, or "this family" where the heading has named it after its unit; the unit lengths said of some arrays are those of these very arrays."""
+    out = []
+    fam = f'the family "{c["family_label"]}"' if c.get('family_label') else 'this family'
+
+    def whose(k):
+        "'17 of the 23 arrays of this family', 'all 9 arrays of this family'."
+        return f'all {n(k)} arrays of {fam}' if k == c['arrays'] else f'{n(k)} of the {n(c["arrays"])} arrays of {fam}'
+    if c['kind'] == 'genes':
+        if c['stem'] and c['stem_genes'] == c['genes']:
+            who = f', all {c["stem"]} genes ({", ".join(c["stem_examples"])})'
+        elif c['stem']:                                 # by the letters their names begin with, and the few that stand alone by name
+            groups = [f'{n(c["stem_genes"])} {c["stem"]}' + ('' if c['other_stems'] else f' ({", ".join(c["stem_examples"])})')] + [f'{n(k)} {stem}' for stem, k in c['other_stems']]
+            alone, more = c['other_genes'][:8], len(c['other_genes']) - 8
+            who = ': ' + ', '.join(groups) + ((', and ' if len(groups) > 1 or not c['other_stems'] else ' and ') + ', '.join(alone) + (f' and {n(more)} more' if more > 0 else '') if alone else '')
+        else:
+            who = f' ({", ".join(c["gene_names"])}{" and others" if c["genes"] > len(c["gene_names"]) else ""})'
+        out.append(f'{up(whose(c["count"]))} overlap the coding sequence of {n(c["genes"])} RefSeq genes on {chromosomes(c["chromosomes"])}{who}.')
+        out.append(expected_said(c['beside']['expected']))
+        sd = c['in_a_segmental_duplication']
+        out.append(f'{up(of_said(sd, c["count"]))} ' + ('lies in a segmental duplication.' if sd <= 1 and sd != c['count'] else 'lie in segmental duplications.'))
+        r = c.get('codons')
+        if r:                                           # the one frame of six in which the unit shown, read round its circle, meets no stop
+            start = ('as it is written' if r['strand'] == 'as written' else 'on its other strand') + (f', from base {r["frame"] + 1}' if r['frame'] else '')
+            said = f'Read as codons {start}, the unit\'s commonest spelling meets no stop, in that frame of {TENTHS[r["frames_read"]]} alone: {r["amino_acids"]}.'
+            if r['c2h2']:
+                said += ' That is one C2H2 zinc finger, with C, C, H and H in their places' + (f' and {r["link"]}, the link to the next finger' if r['link'] else '') + '.'
+            out.append(said)
+        out.append(check_said(c.get('backwards'), limit))
+        for k, title in same_genes:
+            out.append(f'{up(of_said(k, c["genes"]))} genes also hold a different repeat, listed under "{title}".')
+    elif c['kind'] == 'quiet':
+        inside = c['in_a_gene_outside_coding']
+        out.append(f'No track has anything at {whose(c["count"])}, on {chromosomes(c["chromosomes"])}'
+                   + (f' ({"all" if inside == c["count"] else n(inside)} inside a gene, outside its coding sequence)' if inside else '') + '.')
+        out.append(expected_said(c['beside']['expected']))
+        near = [(name, v) for name, v in c['neighbours']['names'] if v >= max(2, 0.25 * c['count'])][:2]      # a name beside one array alone says nothing of the family
+        if len(near) == 1 and near[0][1] == c['count']:
+            out.append(f'RepeatMasker has {near[0][0]} within {c["neighbours"]["bases"]} bases of all {n(c["count"])}.')
+        elif near:
+            out.append('RepeatMasker has ' + and_list(f'{name} within {c["neighbours"]["bases"]} bases of {n(v)}' for name, v in near) + f' of the {n(c["count"])}.')
+        rest = c['arrays'] - c['count']
+        rm = c['the_rest'].get('repeatmasker') or []
+        piece = c['the_rest'].get('inside_one_piece_of') or []
+        if rest and piece and piece[0][1] >= 0.5 * rest:                     # what the family's other arrays are, where a track says
+            out.append(f'{up(of_said(piece[0][1], rest))} other arrays of the family lie inside one piece of {piece[0][0]}.')
+        elif rest and rm and rm[0][0] != 'nothing':
+            out.append(f'RepeatMasker names {of_said(rm[0][1], rest)} other arrays of the family {rm[0][0]}.')
+        lengths, e = c['unit_lengths'], c['examples'][0]
+        out.append((f'Each has a unit of {n(lengths["least"])} bases' if lengths['least'] == lengths['most'] else f'Their units are {n(lengths["least"])} to {n(lengths["most"])} bases long')
+                   + f'; the longest array is {longest_said([e])}.')
+        out.append(check_said(c.get('backwards'), limit))
+    elif c['kind'] == 'away' and c['what'] == 'ends':
+        b = c['beside']
+        out.append(f'AACCCT is the unit of the arrays at the chromosome ends: {n(c["near"])} of the {n(c["arrays"])} arrays with exactly this unit lie within {n(c["parts"][0]["limit"])} bases of an end. '
+                   f'The other {n(c["count"])} do not, {n(c["over_1_mb"])} of them more than 1,000,000 bases from any end, on {chromosomes(c["chromosomes"])}.')
+        out.append(f'Of the {n(b["other_six_base_arrays"])} arrays with another unit of 6 bases, {n(b["near"])} lie that near an end.')
+        out.append(f'The longest of the {n(c["count"])}: ' + '; '.join(e['where'] for e in c['examples'][:3]) + '.')
+    elif c['kind'] == 'away':
+        rm = (c['the_outside'].get('repeatmasker') or [['nothing', 0]])[0]
+        out.append(f'{up(whose(c["count"]))} lie outside the centromere satellite annotation, on {chromosomes(c["chromosomes"])}, '
+                   f'{of_said(c["far_from_the_centromere"], c["count"])} more than 5 Mb from the centromere of their chromosome.')
+        out.append(f'RepeatMasker has {"no record" if rm[0] == "nothing" else rm[0]} at {of_said(rm[1], c["count"])}. The longest: {longest_said(c["examples"])}.')
+        out.append(check_said(c.get('backwards'), limit))
+    else:
+        fams = c['families']
+        out.append(f'{"RepeatMasker" if c["track"] == "RepeatMasker" else "The " + c["track"]} names {n(c["arrays"])} arrays {c["name"]}. The map puts '
+                   + and_list(f'{n(f["arrays"])} ' + ('of them ' if k == 0 else '') + f'in the family "{short_name(f)}"' for k, f in enumerate(fams)) + '.')
+        out.append('Links between ' + ('the two families' if len(fams) == 2 else 'two of the families') + ': ' + ', '.join(n(v) for _, _, v in c['links_between'])
+                   + '; inside them: ' + and_list(n(f['links_within']) for f in fams) + '.')
+        if c['also']:
+            out.append(f'The same holds for the name{"" if len(c["also"]) == 1 else "s"} {and_list(c["also"])}.')
+    if also:
+        out.append(('One of these families' if c['kind'] == 'names' else 'The same family') + ' is also listed under ' + and_list(f'"{t}"' for t in also) + '.')
+    return [s for s in out if s]
+
+
+def connections_meta(conn, cols, count):
+    """What the page needs of the connections: each with its sentences, and its groups as tests the page can make.
+
+    A test on what the page does not hold as a column (nothing in any track; how far from a chromosome end) becomes a list of arrays.
+    Every group is counted again here, from the page's own columns, and has to give the number connections.py gave.
+    The sentences and what is said over a unit are plain text: the section escapes them, the list beside the map sets them as text."""
+    stored = ('fam', 'unit', 'gpart', 'cen', 'rmn')
+    families = lambda c: [p['family'] for p in c['families']] if c['kind'] == 'names' else [c['family']]       # noqa: E731
+    listed = {}                                         # for each family, the headings of the connections it is in
+    for c in conn['connections']:
+        for f in families(c):
+            listed.setdefault(f, []).append(c['title'])
+    in_genes = [c for c in conn['connections'] if c['kind'] == 'genes']
+    same = {c['title']: [(len(set(c['gene_list']) & set(d['gene_list'])), d['title']) for d in in_genes if d is not c and set(c['gene_list']) & set(d['gene_list'])]
+            for c in in_genes}                          # for each line of genes, the other lines whose family lies in some of the same genes
+    if len({c['title'] for c in conn['connections']}) < len(conn['connections']):
+        raise SystemExit('connections.json: two connections have one heading, and a line that points at another by its heading would point at both')
+    out = []
+    for c in conn['connections']:
+        parts = []
+        for part in c['parts']:
+            keep = np.ones(count, bool)
+            for col, op, value in part['test']:
+                v = cols[col]
+                keep &= (v == value) if op == 'eq' else (v != value) if op == 'ne' else (v < value) if op == 'lt' else (v >= value)
+            if int(keep.sum()) != part['arrays']:
+                raise SystemExit(f'connections.json: "{c["title"]}", "{part["name"]}": {part["arrays"]} arrays there, {int(keep.sum())} by the page\'s columns. Run connections.py again.')
+            plain = [t for t in part['test'] if t[0] in stored]
+            one = {'name': part['name'], 'arrays': part['arrays'], 'test': plain}
+            if len(plain) < len(part['test']):
+                base = np.ones(count, bool)
+                for col, op, value in plain:
+                    base &= (cols[col] == value) if op == 'eq' else (cols[col] != value)
+                inside, outside = np.flatnonzero(keep), np.flatnonzero(base & ~keep)
+                one['ids'], one['keep'] = (inside.tolist(), True) if len(inside) <= len(outside) else (outside.tolist(), False)
+            for t in part['test']:
+                if t[0] == 'end' and t[1] == 'lt':
+                    part['limit'] = t[2]
+            parts.append(one)
+        if c['kind'] == 'names':
+            boxes = [{'said': unit_label(f, short_name(f)), 'unit': f['top_unit']} for f in c['families']]
+        elif c['kind'] == 'away' and c['what'] == 'ends':
+            boxes = [{'said': f'The unit itself: {n(len(c["top_unit"]))} bases, in {n(c["top_unit_arrays"])} arrays', 'unit': c['top_unit']}]
+        else:
+            boxes = [{'said': unit_label(c), 'unit': c['top_unit']}]
+        also = list(dict.fromkeys(t for f in families(c) for t in listed[f] if t != c['title']))
+        out.append({'kind': c['kind'], 'title': c['title'], 'parts': parts, 'said': connection_said(c, conn['home'], also, same.get(c['title'], ())), 'boxes': boxes})
+    return out
+
+
+def connections_fill(conn):
+    """The numbers that the sentences on the four kinds take."""
+    return {'genes_n': TENTHS[conn['genes_at_least']] if conn['genes_at_least'] < len(TENTHS) else conn['genes_at_least'],
+            'enriched': TENTHS[conn['enriched']] if conn['enriched'] < len(TENTHS) else conn['enriched'], 'longer': conn['longer'],
+            'quiet_arrays': n(conn['quiet_arrays']), 'quiet_long': n(conn['quiet_arrays_longer']), 'arrays_longer': n(conn['arrays_longer']),
+            'quiet_share': pct(conn['quiet_arrays_longer'] / conn['arrays_longer']), 'quiet_n': TENTHS[conn['quiet_at_least'][0]], 'quiet_chroms': TENTHS[conn['quiet_at_least'][1]],
+            'beside_bases': conn['beside_bases'], 'near_end': n(conn['near_end']), 'apart': pct(conn['apart'])}
+
+
+def connections_intro(conn):
+    """How the connections open, as plain paragraphs: what a track and a connection are, how a line is read, and the control. ** marks what the page sets in bold."""
+    f = conn['found']
+    left = [f.get('genes_left_out_by_the_backward_reading', 0), f.get('quiet_left_out_by_the_backward_reading', 0)]
+    classes = [f'{lo} to {hi}' if hi < 10000 else f'{lo} or more' for lo, hi in conn['classes']]
+    return [
+        'The map was made from the units alone. A **track** is a published annotation of this genome that took no part in it; four are laid over the map: RepeatMasker (interspersed and simple repeats), '
+        'the centromere satellite annotation, segmental duplications (SEDEF) and RefSeq genes. A **connection** is where the map joins arrays that a track keeps apart or does not name, '
+        'or parts arrays that a track joins.',
+        f'Each line counts arrays. **The rate of other arrays** is the number that all other arrays of like unit length would give; unit lengths are taken in {TENTHS[len(classes)]} classes, '
+        f'{classes[0]} bases, {", ".join(classes[1:-1])} and {classes[-1]}. Several lines are well known; none was checked against the literature, so take each as a pointer to look.',
+        '**Reading a line.** A family goes by the name the map shows for it where there is room, or by the start and length of a unit. That unit stands in full under the line, '
+        'in the family\'s commonest spelling: most arrays spell their unit a little differently. Over it stands how many arrays have a unit that long.',
+        f'**The control.** Alike units need not be relatives: units made of the same few bases in much the same order, such as runs of A, are alike too. So up to {conn["backwards_units"]} units of every '
+        'listed family are spelled backwards (letters in reverse order; not the other strand, which would be the same unit) and placed on the map like new sequence. That keeps what a unit is made of '
+        f'and destroys the rest, so a backward unit should be placed in its family only where make-up is what holds the family together. A family that gets back more than {pct(conn["home"])} of them '
+        'is left out of the first two lists' + (f': {TENTHS[left[0]]} of the first list were, and {TENTHS[left[1]]} of the second' if sum(left) else '') + '. '
+        f'Only families at least half of whose units are {conn["shortest"]} bases or longer were looked at, {n(conn["families_looked_at"])} of them: shorter units are alike too easily.',
+    ]
+
+
+def connections_section(conn, shown):
+    """The connections, kind by kind: what is counted, and every one that was found, with the commonest unit of each family in full."""
+    f, fill = conn['found'], connections_fill(conn)
+    out = []
+    w = out.append
+    w('<h2 id="connections">Connections</h2>')
+    intro = connections_intro(conn)
+    intro[1] += ' "Show on the map" colours a line\'s groups in every view.'
+    for p in intro:
+        w('<p>' + re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', esc(p)).replace('shorter units are alike too easily', '<a href="#limits">shorter units are alike too easily</a>') + '</p>')
+    for kind, (head, about) in KINDS.items():
+        mine = [(k, c) for k, c in enumerate(shown) if c['kind'] == kind]
+        if not mine:
+            continue
+        w(f'<h3 id="conn-{kind}">{head}</h3>')
+        w(f'<p>{esc(about.format(**fill))} Found: {n(f[kind])}' + (f'; listed: the {len(mine)} {FIRST_LISTED[kind]}' if len(mine) < f[kind] else '') + '.</p><ul class="conns">')
+        for j, (k, c) in enumerate(mine):
+            if j == IN_SIGHT and len(mine) > IN_SIGHT + 1:      # the later ones of a long list are folded away
+                w(f'</ul><details class="rest"><summary>{len(mine) - IN_SIGHT} more</summary><ul class="conns">')
+            w(f'<li><b>{esc(c["title"])}</b> <a class="show" href="#" data-conn="{k}">Show on the map</a><br>' + ' '.join(esc(s) for s in c['said']))
+            for b in c['boxes']:
+                w(f'<div class="dim small">{esc(b["said"])}</div><div class="seqbox">{esc(b["unit"])}</div>')
+            w('</li>')
+        w('</ul>' + ('</details>' if len(mine) > IN_SIGHT + 1 else ''))
     return '\n'.join(out)
 
 
@@ -1300,7 +1778,7 @@ def front(path, values):
     return seen
 
 
-def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twice=None, check=None, detector=None, demo_share=None):
+def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twice=None, check=None, detector=None, demo_share=None, conn=None, shown=(), steps=()):
     """The write-up beside the figures, for reading without a browser: the same numbers as the page, in fewer words."""
     s = g['summary']
     fams = g['families']
@@ -1341,20 +1819,36 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('This file is written by `scripts/map/page.py` together with the page, from the same files, so its numbers are the page\'s numbers. '
       'The page has more: every family with three of its arrays drawn base by base, the tables behind each statement, and the sequence wherever two methods differ.')
     w('')
-    w('![Every distinct unit of the arrays, placed by what it is made of](map_units.png)')
+    w('![Every distinct unit of the arrays: units whose bases mostly match lie together](map_units.png)')
     w('')
+    if steps:
+        plain = lambda s: re.sub(r'</?code>', '`', s)       # noqa: E731
+        w('## How the map is made, in six steps')
+        w('')
+        w('The sequence alone makes the map. The drawings show a real array and two real units.')
+        w('')
+        w('![The six steps, each with a drawing](map_made.svg)')
+        w('')
+        for k, (head, said) in enumerate(steps):
+            w(f'{k + 1}. **{head}.** {plain(said)}')
+        w('')
+        w('No annotation took part in any step. Four published ones, called tracks below (RepeatMasker, the centromere satellite annotation, segmental duplications and RefSeq genes), are laid over the finished map.')
+        w('')
     w('## Three views of the same arrays')
     w('')
     w('The same arrays are in all three views.')
     w('')
-    w(f'- **What the unit is made of.** One mark is one distinct unit, and stands for every array that has it: the {n(s["arrays"])} arrays have {n(s["units"])} units. '
+    w(f'- **Which units are alike.** One mark is one distinct unit, and stands for every array that has it: the {n(s["arrays"])} arrays have {n(s["units"])} units. '
       'Units that read alike, base against base, lie together. A unit that many arrays have gets a slightly larger mark, growing with the number of digits in the count and not with the count, '
-      f'so that no mark hides its neighbours; the {NAMED_UNITS} units with most arrays are named on the map with their count. Pointing at a mark says its unit and how many arrays have it, and a click leads on to those arrays. '
+      f'so that no mark hides its neighbours; the {NAMED_UNITS} units with most arrays are outlined and named on the map with their count. Pointing at a mark says its unit and how many arrays have it, and a click leads on to those arrays. '
       'Only who is next to whom means anything; how far apart two islands lie does not.')
     w('- **How the array is built.** One dot is one array, placed by two things measured on it, unit length across and copies up to begin with.')
     w('- **Where the array is.** The chromosomes, each array at its place.')
     w('')
-    w('Highlight a family, a stretch of a chromosome, a unit you type or a loop you draw, and the same arrays light up in the other two views: on the first, the marks of their units.')
+    w('On the page the first view and the chromosomes share the first screen. Pointing at the map lights, on the chromosomes, every array of the marks round the pointer; '
+      'pointing at a chromosome lights, on the map, the unit of every array in that stretch. A click keeps one unit, with its arrays marked on the chromosomes.')
+    w('')
+    w('Highlight a family, a stretch of a chromosome, a unit you type or a loop you draw, and the same arrays take a colour in all three views: on the first, the marks of their units.')
     w('')
     w('![Three families in three views](map_views.png)')
     w('')
@@ -1375,7 +1869,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
         w('4. **The large satellites come out of the sequence alone.** Starting from the centromere satellite annotation, which took no part: '
           + '; '.join(f'{pct(k["in_arrays"] / k["bp"], 1)} of its {mb(k["bp"])} Mb of {CENSAT_SAID.get(k["kind"], k["kind"])} lies inside arrays' for k in agree)
           + '. Two methods agree there; where they differ is under "Beside the satellite annotation" below.')
-    w(f'5. **Tight families and loose ones.** One unit of a family and one of another family are {base:.2f} alike in the middle, which is what "unrelated" comes to on this scale. '
+    w(f'5. **Tight families and loose ones.** One unit of a family and one of another family are {base:.2f} alike at the median, which is what "unrelated" comes to on this scale. '
       f'In {len(tight)} of the {len(fams)} described families two of the family\'s own units are {TIGHT} alike or more (satellites, and repeats inside one kind of transposable element); '
       f'in {len(loose)} they are under {LOOSE} (families of short, simple units, which are chains in which each unit is like the next).')
     alu = [by_name[name] for name in counts if name in by_name and 'arrangement' in counts[name]]
@@ -1395,13 +1889,32 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
           'That such arrays exist is well known (the finger array of PRDM9 is a textbook minisatellite). What the map adds is that they come out as one family from the sequence alone and that RepeatMasker has '
           + ('nothing at any of them. ' if dict(fingers['rm']).get('none', 0) == 1 else f'nothing at {pct(dict(fingers["rm"]).get("none", 0))} of them. ')
           + f'{n(c["units_spaced"])} of its {n(c["units"])} units ({pct(c["units_spaced"] / c["units"])}) spell the spacing of a finger\'s cysteines and histidines in a frame '
-          f'with no stop, against {n(c["other_spaced"])} of {n(c["other_units"])} other 84-base units ({pct(c["other_spaced"] / c["other_units"])}); {n(c["coding"])} of its {n(c["arrays"])} arrays share bases with the coding sequence of '
+          f'with no stop, against {n(c["other_spaced"])} of {n(c["other_units"])} other 84-base units ({pct(c["other_spaced"] / c["other_units"])}); {n(c["coding"])} of its {n(c["arrays"])} arrays overlap the coding sequence of '
           f'{n(c["genes"])} RefSeq genes.' + (' The finger array of PRDM9 itself is in another, small family.' if not c.get('prdm9_here', 1) else ''))
     w(f'8. **Arrays in no family.** {n(alone["arrays"])} arrays ({pct(alone["arrays"] / total, 1)}, {mb(alone["bp"])} Mb) have a unit that is not {s["linked"]} alike to any of its {s["candidates"]} nearest units. '
-      f'Their units are longer than most (middle {n(alone["period"][1])} bases), and RepeatMasker has nothing for {pct(dict(alone["rm"]).get("none", 0))} of them.')
+      f'Their units are longer than most (median {n(alone["period"][1])} bases), and RepeatMasker has nothing for {pct(dict(alone["rm"]).get("none", 0))} of them.')
     w('')
     w('[claims.txt](claims.txt) counts again, by code the rest of the map does not use, what the names of the families say (items 6 and 7, and that the array at each chromosome end is in the AACCCT family).')
     w('')
+    if conn:
+        f = conn['found']
+        w('## Connections')
+        w('')
+        for p in connections_intro(conn):
+            w(p)
+            w('')
+        w('On the page each line colours its groups in every view.')
+        w('')
+        fill = connections_fill(conn)
+        for kind, (head, about) in KINDS.items():
+            mine = [c for c in shown if c['kind'] == kind]
+            if not mine:
+                continue
+            w(f'**{head}.** {about.format(**fill)} Found: {n(f[kind])}' + (f'; listed: the {len(mine)} {FIRST_LISTED[kind]}' if len(mine) < f[kind] else '') + '.')
+            w('')
+            for c in mine:
+                w(f'- **{c["title"]}.** ' + ' '.join(c['said']))
+            w('')
     w('## The second layer')
     w('')
     w('The tracks of UCSC for this genome were read after the map was made. They place and group nothing: each array gets labels, and where a track and the arrays differ the page shows sequence.')
@@ -1410,7 +1923,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('')
     w('### Arrays and transposable elements')
     w('')
-    w(f'{n(rel[0])} arrays ({pct(rel[0] / total, 1)}) share under 30 bases with any interspersed element that RepeatMasker has (under half of the array, if it is shorter than 60); '
+    w(f'{n(rel[0])} arrays ({pct(rel[0] / total, 1)}) overlap no interspersed element that RepeatMasker has by 30 bases or more (or by half of the array, if it is shorter than 60); '
       f'{n(rel[1])} ({pct(rel[1] / total, 1)}) lie inside one piece of an element; '
       f'{n(rel[2])} ({pct(rel[2] / total, 1)}) run over two or more pieces of one class on one strand, most of them the Alu pairs above; {n(rel[3])} ({pct(rel[3] / total, 1)}) are anything else. '
       'RepeatMasker gives each piece its place in the element\'s own consensus, so for the arrays inside one piece the place along the element can be read off. '
@@ -1450,11 +1963,11 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
         w(f'| {CENSAT_SAID.get(k["kind"], k["kind"])} | {mb(k["bp"])} | {mb(k["in_arrays"])} ({pct(k["in_arrays"] / k["bp"], 1)}) | {mb(o["tested_bp"])} | {mb(o["again_near_bp"])} | {mb(o["again_far_bp"])} | {mb(o["not_again_bp"])} |')
     w('')
     w(f'A stretch that the annotation has and no array holds was laid against the genome 1 to {n(sat["reach"])} bases further on, and "stands again" means that at some shift at least {sat["again"]} of its bases are the same as the base that far on '
-      f'and that this is at least {sat["above"]} above the middle over all shifts. '
+      f'and that this is at least {sat["above"]} above the median over all shifts. '
       + (f'HSat1B is the clearest case: {mb(kinds["hsat1B"]["outside"]["again_far_bp"])} Mb of it stands again about {n(kinds["hsat1B"]["outside"]["shifts"][0][0])} bases on, so its unit is longer than `tandem.py` looks for, '
          'and the arrays hold only a part of each unit. ' if 'hsat1B' in kinds and kinds['hsat1B']['outside']['shifts'] else '')
-      + (f'Most of the beta satellite outside arrays ({mb(kinds["bsat"]["outside"]["not_again_bp"])} of {mb(kinds["bsat"]["outside"]["tested_bp"])} Mb) does not stand again at all: RepeatMasker reads its copies as '
-         f'{kinds["bsat"]["outside"]["rm_satellite_diverged"][1]:.0f}% away from its consensus in the middle, too far apart for a method that lays the sequence against itself.'
+      + (f'Most of the beta satellite outside arrays ({mb(kinds["bsat"]["outside"]["not_again_bp"])} of {mb(kinds["bsat"]["outside"]["tested_bp"])} Mb) does not stand again at all: RepeatMasker reads its copies as a median of '
+         f'{kinds["bsat"]["outside"]["rm_satellite_diverged"][1]:.0f}% away from its consensus, too far apart for a method that lays the sequence against itself.'
          if 'bsat' in kinds and kinds['bsat']['outside']['rm_satellite_diverged'] else ''))
     w('')
     w(f'**Beside Tandem Repeats Finder.** {mb(F["outside_bp"])} Mb of the {mb(F["bp"])} Mb it reports lies outside every array; most of that is the edges of arrays that the two draw a few bases apart '
@@ -1511,7 +2024,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
         w('')
         if nr.get('tested'):
             w(f'- **"No relative" does not mean new.** Of the {nr["arrays"]} arrays of {a["name"]} with no relative, {nr["matched"]} lie in a stretch that CHM13 chr21 has too, and at {nr["with_map_arrays"]} of those the map has arrays of its own, '
-              f'with units {nr["best_alike"][1]:.2f} alike to the new one in the middle. A repeat whose copies are far from one another is read at one unit length in one assembly and at another in the next.')
+              f'with units {nr["best_alike"][1]:.2f} alike to the new one at the median. A repeat whose copies are far from one another is read at one unit length in one assembly and at another in the next.')
         wrong = [r for r in m['arrays'] if r['how'] == 'alike' and r['shuffles'] and len(r['unit']) >= 20]
         if wrong:
             r = wrong[0]
@@ -1587,6 +2100,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('| file | what it is |')
     w('| --- | --- |')
     w(f'| `map_units.png` | the first view: one mark per distinct unit, shaded by unit length; the families and the {NAMED_UNITS} units with most arrays named |')
+    w('| `map_made.svg` | how the map is made, in six drawings: written by `page.py`, with a real array and two real units |')
     w('| `map_views.png` | three families picked out in all three views |')
     w('| `map_tracks.png` | the first view eight times, with the units of the arrays of one RepeatMasker kind picked out in each |')
     w('| `map_long.png` | every array by unit length and copies, with the longer units as rings |')
@@ -1619,6 +2133,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('python3 scripts/map/checks.py WORK                       # full searches; units shuffled and read backwards: 14 min')
     w('python3 scripts/map/claims.py WORK --sizes hs1.chrom.sizes.txt > docs/repeat_map/claims.txt')
     w('python3 scripts/map/twice.py WORK OTHER                  # only where there is a second map: which units keep their company')
+    w('python3 scripts/map/connections.py WORK                  # what the map joins and the tracks keep apart, counted: 1 min')
     w(f'python3 scripts/map/place_demo.py WORK FETCHED           # new sequence placed on the map: {round(demo["seconds"] / 60) if demo else 8} min, fetches 25 MB')
     w('python3 scripts/map/page.py WORK docs                    # the two pages, their data, this file, and the map\'s numbers in the README at the top')
     w('Rscript scripts/map/figure.R WORK docs/repeat_map hs1.chrom.sizes.txt')
@@ -1670,6 +2185,12 @@ def main():
     if check and check.get('units_on_the_map') != g['summary']['units']:
         print('place_check.json was counted on another build of the map: left out', file=sys.stderr)
         check = None
+    conn = load('connections.json') if os.path.exists(os.path.join(args.work, 'connections.json')) else None      # what connections.py counted
+    if conn and conn.get('units') != g['summary']['units']:
+        print('connections.json was counted on another build of the map: left out', file=sys.stderr)
+        conn = None
+    if conn and 'quiet_arrays_longer' not in conn:
+        raise SystemExit('connections.json does not hold what this page.py reads. Run connections.py again.')
     detector = detector_files(args.site)
     shown_demo = os.path.join(args.work, 'placed.demo.json')
     demo_share = share_in_arrays(load('placed.demo.json')) if os.path.exists(shown_demo) else None      # how much of the demonstration lies in arrays
@@ -1732,7 +2253,10 @@ def main():
         cx, cy = np.average(x[mine]), np.average(y[mine])
         near = mine[np.argmin((x[mine] - cx) ** 2 + (y[mine] - cy) ** 2)]
         labels.append({'name': e['label'], 'x': round(float((x[near] - x0) / span), 5), 'y': round(float(1 - (y[near] - y0) / span), 5),
-                       'arrays': e['arrays']})
+                       'arrays': e['arrays'], 'id': e['id']})
+    # the page puts a name where there is room, in this order: the families that a connection names come first, so that a line and the map use one name
+    spoken = {f for c in (conn or {}).get('connections', []) for f in ([part['family'] for part in c['families']] if c['kind'] == 'names' else [c['family']])}
+    labels.sort(key=lambda one: one['id'] not in spoken)
 
     kinds = [str(v) for v in lab['rm_broad_names']]
     covered = lab['rm_any'][order] >= 0.5
@@ -1752,6 +2276,11 @@ def main():
     rm_names = [str(v) for v in lab['rm_names']]
     gene_names = [str(v) for v in lab['gene_names']]
     cen_names = [str(v) for v in lab['censat_kinds']]
+
+    # the connections, each group counted again from the columns the page gets
+    nothing = ~covered & (lab['censat'][order] == cen_names.index('none')) & (lab['sd'][order] == 0) & (rel == 0) & (gpart != 2)
+    shown_conn = connections_meta(conn, {'fam': fam, 'unit': unit, 'gpart': gpart, 'cen': lab['censat'][order], 'rmn': rmn, 'quiet': (nothing & (a['period'][order] >= conn['longer'])).astype(np.int64),
+                                         'end': lab['end_dist'][order]}, count) if conn else []
 
     def kind_for(values):
         return 'u8' if values.max() < 256 else 'u16' if values.max() < 65536 else 'u32'
@@ -1809,13 +2338,14 @@ def main():
             'sd': {'label': 'Segmental duplications (SEDEF)', 'names': ['in none', 'in one whose other copy is on the same chromosome',
                                                                        'in one whose other copy is on another chromosome', 'in both kinds']},
             'cen': {'label': 'Centromere satellite annotation', 'names': [cen(v) for v in cen_names]},
-            'gpart': {'label': 'RefSeq genes', 'names': ['in no gene', 'in a gene, outside its coding sequence', 'shares bases with coding sequence']},
+            'gpart': {'label': 'RefSeq genes', 'names': ['in no gene', 'in a gene, outside its coding sequence', 'overlaps coding sequence']},
             'bounds': {'label': 'Bounds', 'names': ['loose', 'sharp']},
             'trf': {'label': 'Tandem Repeats Finder', 'names': ['no record there', 'a record with another unit length', 'a record with the same unit length']},
         },
         'strips': [STRIP_SAID.get(v, v) for v in strip_names], 'bin': int(strips['bin']), 'binsTotal': bin_first,
         'elements': [dict({key: r[key] for key in keep}, families=r['families'][:1]) for r in elements['elements']],
         'long': [{key: r[key] for key in rings} for r in sorted(longer['arrays'], key=lambda r: -r['bp'])],
+        'connections': shown_conn, 'connectionKinds': {key: head for key, (head, _) in KINDS.items()},
     }
     with open(os.path.join(data, 'meta.json'), 'w') as handle:
         json.dump(meta, handle, separators=(',', ':'))
@@ -1849,20 +2379,29 @@ def main():
     # ------------------------------------------------------------ the two pages
     genome_bp = int(lab['chrom_size'].sum())
     s = g['summary']
-    lede = ('A tandem repeat is a stretch of DNA in which one unit of bases comes again and again, copy after copy. '
-            f'<code>tandem.py</code> found {count:,} such arrays, with units of 1 to 2,000 bases, in the complete human genome T2T-CHM13v2.0; together they cover {mb(s["bp"])} Mb, '
-            f'{pct(s["bp"] / genome_bp, 1)} of it. Here is every one of them, three times over: placed by what its unit is made of, by how the array is built, and by where it is. '
-            'Highlight a group in one view and it lights up in the other two. A second layer says what each array is to the transposable elements, the segmental duplications, '
-            'the genes and the annotated satellites of the same genome, and adds the repeats whose unit is too long for <code>tandem.py</code>. '
-            'Sequence the map has never seen can be <a href="#place">placed on it</a>.')
-    body = '\n'.join([shows(g, claims, longer, sat), elements_section(elements), long_section(longer),
+    detector_said = f'<a href="{esc(args.repository)}/blob/main/scripts/tandem.py"><code>tandem.py</code></a>' if args.repository else '<code>tandem.py</code>'
+    lede = ('A tandem repeat is a unit of DNA that comes twice or more in a row: two Alu elements side by side are one. '
+            f'The detector {detector_said} found {count:,} such arrays in the complete human genome T2T-CHM13v2.0: {mb(s["bp"])} Mb, {pct(s["bp"] / genome_bp, 1)} of it. '
+            'Each distinct unit is one mark, near the units whose bases mostly match its own; the chromosomes below show its arrays. '
+            f'The same map shows where <a href="{GENOMES[0]}">8 more haplotypes of 4 people</a> differ.')
+    laid = time.localtime(os.path.getmtime(os.path.join(args.work, 'units.layout.tsv')))        # when the map was laid out: the day layout.R wrote its file
+    made = f'{MONTHS[laid.tm_mon - 1]} {laid.tm_year}'
+    # who made the map and when, and where its table is: the owner of the repository, as its address names them
+    imprint = ((f'<span><a href="{esc(args.repository)}">{esc(args.repository.rstrip("/").split("/")[-2])}</a>, {made}</span>'
+                f'<a href="{esc(args.repository)}/releases">Download the arrays</a>') if args.repository else f'<span>{made}</span>')
+    body = '\n'.join(([connections_section(conn, shown_conn)] if conn else []) + [shows(g, claims, longer, sat), elements_section(elements), long_section(longer),
                       satellites_section(sat), place_section(demo, g['summary'], sat, check, detector, files['ufar'] + os.path.getsize(os.path.join(HERE, 'placing.js')), demo_share),
                       known_section(os.path.join(HERE, 'known.tsv')),
                       limits_section(g, checks, longer, sat, info, twice), made_section(g, args.repository)])
     page = open(os.path.join(HERE, 'page.html')).read()
-    source = f'<a href="{esc(args.repository)}">The source</a>' if args.repository else ''
-    for key, value in (('__TITLE__', esc(args.title)), ('__LEDE__', lede), ('__N__', f'{count:,}'), ('__BODY__', body), ('__SOURCE__', source),
-                       ('__LIMIT__', str(SEARCHED_UP_TO)), ('__SLOW__', str(SEARCH_SLOW_FROM)), ('__SHUFFLED__', str(SHUFFLED_UP_TO))):
+    nav = f'<a class="also" href="{GENOMES[0]}">{GENOMES[1]}</a>' + ''.join(f'<a href="{href}">{said}</a>' for href, said in (
+        ('#how', 'How it is made'), ('#connections', 'Connections'), ('#built', 'Array view'), ('#shows', 'Findings'),
+        ('#elements', 'In elements'), ('#long', 'Longer units'), ('#satellites', 'Satellites'), ('#finder', 'Beside Tandem Repeats Finder'),
+        ('#place', 'Place a sequence'), ('#known', 'Already known'), ('#limits', 'Limits'), ('families.html', 'Families')))
+    drawn = next(e for e in g['families'] if e['name'].startswith('AACCCT'))['examples'][0]       # a real array for the drawings: one of the unit of the chromosome ends
+    pair = example_pair(args.work, seqs, g['summary']['linked'])
+    for key, value in (('__TITLE__', esc(args.title)), ('__LEDE__', lede), ('__N__', f'{count:,}'), ('__BODY__', body), ('__NAV__', nav), ('__IMPRINT__', imprint), ('__HOW__', how_section(g, drawn, pair)),
+                       ('__FAMILIES__', n(g['summary']['families'])), ('__LIMIT__', str(SEARCHED_UP_TO)), ('__SLOW__', str(SEARCH_SLOW_FROM)), ('__SHUFFLED__', str(SHUFFLED_UP_TO))):
         page = page.replace(key, value)
     with open(os.path.join(args.site, 'index.html'), 'w') as handle:
         handle.write(page)
@@ -1878,7 +2417,9 @@ def main():
     with open(os.path.join(notes_dir, 'families.md'), 'w') as handle:
         handle.write(families_table(g))
     with open(os.path.join(notes_dir, 'README.md'), 'w') as handle:
-        handle.write(notes(g, claims, elements, longer, sat, checks, demo, args.pages, args.repository, twice, check, detector, demo_share))
+        handle.write(notes(g, claims, elements, longer, sat, checks, demo, args.pages, args.repository, twice, check, detector, demo_share, conn, shown_conn, how_steps(g, drawn)))
+    with open(os.path.join(notes_dir, 'map_made.svg'), 'w') as handle:
+        handle.write(how_picture(g, drawn, pair))
     if args.readme and os.path.exists(args.readme):
         s['genome_bp'] = genome_bp
         written = front(args.readme, front_door(g, longer, sat, demo, twice, check, detector, demo_share))

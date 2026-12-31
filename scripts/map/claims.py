@@ -152,7 +152,7 @@ def main():
                     gap = int(first[0]) - int(before[1]) if forward else int(before[0]) - int(first[1])
                     if before[2] == second[2] and -NEAR <= gap <= NEAR and abs(int(second[5]) - int(before[6]) - 1) <= NEAR:
                         goes_on[name] += 1
-    print('Alu families: the Alu elements that share 30 bases or more with each array, read along the element (RepeatMasker)')
+    print('Alu families: the Alu elements that overlap each array by 30 bases or more, read along the element (RepeatMasker)')
     for name in alu_names:
         print(f'\n{name}: {total[name]:,} arrays')
         for what, count in table[name].most_common(5):
@@ -199,7 +199,7 @@ def main():
         coding = arrays[lab['gene_part'][arrays] == 2]
         genes = Counter(str(lab['gene_names'][k]) for k in lab['gene'][coding])
         zinc = sum(1 for name in genes if FINGER_GENE.match(name))
-        note(FINGERS, f'{len(coding):,} of its {len(arrays):,} arrays ({pct(len(coding), len(arrays))}) share bases with the coding sequence of a RefSeq curated gene: {len(genes):,} genes, '
+        note(FINGERS, f'{len(coding):,} of its {len(arrays):,} arrays ({pct(len(coding), len(arrays))}) overlap the coding sequence of a RefSeq curated gene: {len(genes):,} genes, '
                       f'of which {zinc:,} have a name that begins ZNF, ZFP, ZSCAN, ZKSCAN, ZBTB, ZIK, ZIM, ZFX, ZFY, ZXD or PRDM.',
              arrays=len(arrays), coding=len(coding), genes=len(genes), genes_named=zinc)
         # the textbook case: is the finger array of PRDM9 in this family?
@@ -220,11 +220,11 @@ def main():
                 to_here = int((family_of_unit[others] == f).sum())
                 units_there = int((family_of_unit == family[k]).sum()) if family[k] else 0
                 home = (f'another, small family of {units_there:,} units ("{g["names"][family[k]]}")' if family[k] else 'no family')
-                note(FINGERS, f'The family does not hold every zinc-finger array. The finger array of PRDM9 itself ({where}, {what}) shares bases with that gene\'s coding sequence, '
+                note(FINGERS, f'The family does not hold every zinc-finger array. The finger array of PRDM9 itself ({where}, {what}) overlaps that gene\'s coding sequence, '
                               f'and its unit {spaced} the same test, but it is in {home}: of the {len(others):,} units its unit is linked to, {to_here:,} are in this family.',
                      prdm9_here=0, prdm9_family=int(family[k]), prdm9_links=len(others), prdm9_links_here=to_here)
         if not len(prdm9):
-            print('  no array with an 84-base unit shares bases with the coding sequence of PRDM9')
+            print('  no array with an 84-base unit overlaps the coding sequence of PRDM9')
     else:
         print(f'no family is named {FINGERS!r}: skipped')
 
@@ -265,8 +265,8 @@ def main():
         print(f'{len(together)} families of long AT-rich units, taken together: {len(steps) + 1:,} arrays in the order of the genome')
         for name in together:
             mine = family == by_name[name]
-            note(name, f'Its arrays are {int(np.median(a["bp"][mine])):,} bases long in the middle. Taking the arrays of the {len(together)} families of long AT-rich units together, in the order of the genome, '
-                       f'the next array begins {middle:,} bases after this one in the middle: {near:,} of the {len(steps):,} steps ({pct(near, len(steps))}) are within 4% of that, and {twice:,} ({pct(twice, len(steps))}) '
+            note(name, f'The median length of its arrays is {int(np.median(a["bp"][mine])):,} bases. Taking the arrays of the {len(together)} families of long AT-rich units together, in the order of the genome, '
+                       f'the next array begins a median of {middle:,} bases after this one: {near:,} of the {len(steps):,} steps ({pct(near, len(steps))}) are within 4% of that, and {twice:,} ({pct(twice, len(steps))}) '
                        f'within 4% of twice that. So an array is one part of a unit of about {middle:,} bases, longer than the {tandem_reach:,} that tandem.py looks for.',
                  length=int(np.median(a['bp'][mine])), step=middle, steps=len(steps), steps_near=near, steps_twice=twice)
 

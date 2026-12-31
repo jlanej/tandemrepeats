@@ -384,7 +384,7 @@ def main():
         a = np.load(os.path.join(args.out, name + '.arrays.npz'))
         unit = a['unit'].astype(np.int64)
         records = [str(r) for r in a['records']]
-        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor', 'from', 'paper', 'doi', 'row')}
+        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor', 'from', 'paper', 'doi', 'row', 'read')}
         if gi == 0:
             rec_rank = rank[a['rec']]
             pos = (a['start'] + a['end']) // 2

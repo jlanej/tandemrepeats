@@ -559,6 +559,14 @@ def sources(meta):
             uniq.append(f'**{a_list(people)}.** {key}')
     if uniq:
         out.append(('ul', uniq))
+    after = [g['label'] for g in in_order(meta) if g.get('read') == 'after']
+    before = [g['label'] for g in in_order(meta) if g.get('read') == 'before']
+    if after and before:
+        rest = before[0] + (f' and the {n(len(before) - 1)} others on this page' if len(before) > 1 else '')
+        out.append(('p', f'**`tandem.py` was mended before it read {a_list(after)}.** On chr16 of PAN027 mat the program stopped: at one place it had two candidates for an array '
+                    'that were alike in all it orders them by, and no rule for which to take first. It now has one. '
+                    f'{a_list(after)} {"was" if len(after) == 1 else "were"} read after the mend; {rest} were read before it. The mend changes nothing where no two candidates tie: '
+                    'I002C mat and chr21 of T2T-CHM13, read again after it, gave the same tables byte for byte, so the tables read before it stand.'))
     out.append(('p', 'No assembly is copied into this page or into the repository. The page holds, for each genome, where its arrays lie, how long they are and what their '
                 'units are, and for the arrays chosen for spelling the sequence of those arrays. Each file was checked against the length and the digest its archive gives '
                 'before anything read it.'))

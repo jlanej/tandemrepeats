@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="genomes/page.css">
+</head>
+<body class="viz-root">
+<main>
+<h1>__TITLE__</h1>
+<p class="lede">__LEDE__</p>
+<nav class="jump"><a href="#views">The views</a><a href="#one">From a family to one array</a><a href="#measured">What was measured</a><a href="#sources">The genomes and their sources</a><a href="#made">How it was made</a><a href="#limits">What it cannot show</a><a href="index.html">The map of T2T-CHM13 alone</a></nav>
+
+<div id="loading">Fetching the genomes…</div>
+<div id="app" hidden>
+<div class="chips" id="starts"></div>
+<div class="genomes" id="genomes"></div>
+
+<div class="controls" id="views">
+  <span class="seg" id="measure" role="group" aria-label="What the colour shows">
+    <button data-m="amount" aria-pressed="true" title="The lengths of a genome's arrays here, added up, beside the same for T2T-CHM13: blue is less, red is more. Where arrays overlap, a base counts once for each array.">Amount of repeat</button>
+    <button data-m="alleles" aria-pressed="false" title="Of T2T-CHM13's arrays here, the share whose array in this genome has another length">Arrays that differ in length</button>
+    <button data-m="only" aria-pressed="false" title="Of this genome's arrays here, the share that has no array of T2T-CHM13 at its place and whose unit T2T-CHM13's own sequence holds there in under a quarter as many exact copies in a row. Such a repeat is shorter in T2T-CHM13, or its copies are less alike there, or it is not there.">Few exact copies in T2T-CHM13</button>
+  </span>
+  <span class="scale" id="scale"></span>
+</div>
+<div class="chips" id="chips"></div>
+
+<div class="top">
+  <div class="side">
+  <figure class="card">
+    <div class="title" id="map-title"></div>
+    <div class="sub" id="map-sub"></div>
+    <div class="stage"><canvas class="view" id="c-map"></canvas></div>
+    <div class="lit" id="map-lit" aria-live="polite"></div>
+    <figcaption>The first view of the T2T-CHM13 map, cut into small squares: a square holds the units that lie there, and units that read alike lie together. Any unit that comes twice or more in a row is on it, so runs of A, Alus that stand side by side and repeats inside an L1 are here beside the satellites. A square is coloured by what it and its nearest neighbours hold together. Point at a square to read every genome there and to see, on the chromosomes, where the arrays of those units lie; click it, or drag over several, to show only those arrays. A family's name can be pointed at and clicked too.</figcaption>
+  </figure>
+  <div class="tiles" id="tiles"></div>
+  </div>
+  <figure class="card" id="chroms-fig">
+    <div class="title">Where it lies</div>
+    <div class="sub" id="chr-sub"></div>
+    <div class="stage"><canvas class="view" id="c-chr"></canvas></div>
+    <div class="lit" id="chr-lit" aria-live="polite"></div>
+    <figcaption>Each chromosome of T2T-CHM13 in steps of 1 Mb, in T2T-CHM13's coordinates: an array of another genome is drawn where its partner in T2T-CHM13 lies. Inside a long satellite arrays are not paired one by one, so there a lane has one colour for the whole stretch: how much the genome has in it is right, and where within it is not known. A lane is empty where nothing ties the genome to T2T-CHM13, or the genome has no such chromosome. A line under a person's lane: that stretch runs the other way in that haplotype. T2T-CHM13's chrY is HG002's own, so there HG002 pat is the same DNA in a later assembly. Point at a megabase to read it and to see on the map which units its arrays have; click to show only the arrays there.</figcaption>
+  </figure>
+</div>
+
+<h2 id="one">From a family to one array</h2>
+<div class="bottom">
+  <div class="card" id="families">
+    <h3>Families, genome by genome</h3>
+    <div class="dim" id="fam-sub" style="font-size:12.5px;margin-bottom:6px"></div>
+    <div class="tablewrap" id="fam-wrap"><table class="strip" id="fam-table"></table></div>
+  </div>
+  <div class="card" style="padding:10px 10px 8px">
+    <h3 id="loci-title">Arrays</h3>
+    <div class="dim" id="loci-sub" style="font-size:12.5px;margin-bottom:6px"></div>
+    <div class="tablewrap" id="loci-wrap"><table class="loci" id="loci-table"></table></div>
+  </div>
+</div>
+<div class="chips" id="genes"></div>
+<div class="card" id="locus"><h3>One array in every genome</h3><div class="dim">Click a row of the list of arrays, or a gene above, to see the array at that place in each genome.</div></div>
+</div>
+
+<h2 id="measured">What was measured</h2>
+__MEASURED__
+
+<h2 id="sources">The genomes, and where they come from</h2>
+__SOURCES__
+
+<h2 id="made">How it was made</h2>
+__MADE__
+
+<h2 id="limits">What it cannot show</h2>
+__LIMITS__
+</main>
+<div id="tip"></div>
+<script type="module" src="genomes/page.js"></script>
+</body>
+</html>

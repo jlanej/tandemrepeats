@@ -12,6 +12,28 @@ This file is written by `scripts/map/page.py` together with the page, from the s
 
 ![Every distinct unit of the arrays: units whose bases mostly match lie together](map_units.png)
 
+## What we learned
+
+### The shape of repeat space
+
+1. **Two regimes.** Long units form tight islands that match annotated satellites and transposable elements, with no annotation used; short units form one mass without borders. [Mapped a second time](https://jlanej.github.io/tandemrepeats/#twice), 6.4% of units under 20 bases changed family, 0.8% of those of 100 or more.
+2. **Few units, reused.** 43% of the 897,888 arrays use one of [366 units](https://jlanej.github.io/tandemrepeats/#shows) of 6 bases or under.
+
+### What a sequence-only catalogue turns up
+
+3. **About 9% is not what people mean by a tandem repeat:** 27.0 of the 312.3 Mb in arrays are [two neighbouring pieces of one transposable element](https://jlanej.github.io/tandemrepeats/#elements), mostly Alu. At least 45% of the arrays with units of about 136 or 170 bases are [one Alu landed inside another](https://jlanej.github.io/tandemrepeats/#shows).
+4. **Some repeats belong to something.** 91% of [LTR12](https://jlanej.github.io/tandemrepeats/#elements) pieces hold an array, most at one place along it. One 84-base family is the [C2H2 zinc finger](https://jlanej.github.io/tandemrepeats/#conn-genes): 481 of 691 arrays lie in the coding sequence of 397 genes (about 8 expected), none named by RepeatMasker.
+
+### What eight more haplotypes add
+
+5. **Place is kept, length is not.** Of T2T-CHM13's arrays on chromosomes 1 to 22, [76.1% keep their place](https://jlanej.github.io/tandemrepeats/genomes.html#measured) in all eight haplotypes and 40.1% their length; 29.0% of pairs differ in length, 0.5 to 4.7% in the controls.
+6. **What a repeat is decides how much it varies.** [Pairs that differ in length](https://jlanej.github.io/tandemrepeats/genomes.html#families): AC 51.5%, AT 50.1%, alpha satellite 47.1%, HSat2 and HSat3 44.7% (11 to 16% in the controls), A 42.1%; zinc fingers 7.0%, inside Alu 3.4%, MER11 2.9%, LTR7 1.7%, inside L1 1.3%. By unit length: 46.7% (1 to 6 bases), 8.2% (13 to 19), 26.4% (100 and over). Part of an element or of a protein, a repeat mostly keeps its length.
+7. **New amounts, not new kinds.** 94.2% of the 200,396 [units not on the map](https://jlanej.github.io/tandemrepeats/genomes.html#measured) are alike to one that is. HSat2 and HSat3: 73.7 Mb in T2T-CHM13, 39.4 to 57.7 in the others; alpha satellite 75.7 against 75.2 to 86.9 (chromosomes 1 to 22).
+
+**Pointers, not checked.** [90 zinc-finger arrays](https://jlanej.github.io/tandemrepeats/#conn-quiet) in no track, 54 in a gene outside its coding sequence; [161 telomere-repeat arrays](https://jlanej.github.io/tandemrepeats/#conn-away) away from chromosome ends; 599 HSat2 and HSat3 arrays outside the centromere annotation; [HSat1B](https://jlanej.github.io/tandemrepeats/#satellites), repeating about every 2,400 bases, longer than the detector looks for.
+
+**How far to trust it.** A [literature search](https://jlanej.github.io/tandemrepeats/#known) on 25 December 2026 found points 1, 3 and 4 known in part, but not such a layout of all units, the Alu inside an Alu behind those two unit lengths, or zinc fingers as one family of repeats. Points 5 to 7 were not searched for and rest on eight haplotypes of four people. [Near means alike](https://jlanej.github.io/tandemrepeats/#limits); distance across the mass or between islands means nothing.
+
 ## How the map is made, in six steps
 
 The sequence alone makes the map. The drawings show a real array and two real units.
@@ -259,7 +281,8 @@ python3 scripts/map/claims.py WORK --sizes hs1.chrom.sizes.txt > docs/repeat_map
 python3 scripts/map/twice.py WORK OTHER                  # only where there is a second map: which units keep their company
 python3 scripts/map/connections.py WORK                  # what the map joins and the tracks keep apart, counted: 1 min
 python3 scripts/map/place_demo.py WORK FETCHED           # new sequence placed on the map: 7 min, fetches 25 MB
-python3 scripts/map/page.py WORK docs                    # the two pages, their data, this file, and the map's numbers in the README at the top
+python3 scripts/map/page.py WORK docs --genomes-meta docs/genomes/meta.json     # the two pages, their data, this file, and the map's numbers in the README at the top;
+                                                         # without --genomes-meta, "What we learned" leaves out what the page of more genomes adds
 Rscript scripts/map/figure.R WORK docs/repeat_map hs1.chrom.sizes.txt
 ```
 
@@ -269,7 +292,7 @@ The page's own placing is checked through the page, which takes a browser and ab
 python3 scripts/map/pyodide_files.py docs                           # only if docs/pyodide/ is not there: the five files of Pyodide, its licence and Python's (fetches 6.8 MB)
 python3 scripts/map/place_check.py WORK FETCHED docs/check.json     # the units and sequences, and what the command line answers for them: 1 min
 cd docs && python3 -m http.server 8000      # then open http://localhost:8000/#check=check.json and save what it offers as WORK/place_check.json
-rm docs/check.json && python3 scripts/map/page.py WORK docs         # the page and this file then say what was counted
+rm docs/check.json && python3 scripts/map/page.py WORK docs --genomes-meta docs/genomes/meta.json      # the page and this file then say what was counted
 ```
 
 `twice.py` needs a second map of the same genome in a folder of its own (`OTHER`), made by the steps above from another table of arrays; with one map only it is left out, and the page says nothing on that head. The times are from one run on 10 cores. The scripts need Python 3.10 or later with `numpy`, a C compiler (as `tandem.py` does), and R with `uwot`, `igraph`, `data.table`, `jsonlite` and `ragg`. Nothing else is fetched, apart from the five tracks from the UCSC API, the three downloads of the demonstration and, once, the archive of Pyodide and the texts of two licences. `place_demo.py` uses `minimap2` for two of its checks if that is installed; laying reads on the whole genome takes about 17 GB of memory. The pages load nothing from any other site.

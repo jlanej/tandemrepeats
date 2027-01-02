@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the site of the map of repeats: two light pages, and beside them the data the first one fetches.
 
-  python3 scripts/map/page.py WORK SITE
+  python3 scripts/map/page.py WORK SITE [--genomes-meta SITE/genomes/meta.json]
 
 Reads what the other scripts of scripts/map wrote to WORK and writes to SITE
 
@@ -1734,6 +1734,184 @@ def connections_section(conn, shown):
     return '\n'.join(out)
 
 
+# ---------------------------------------------------------------------------------------------- what we learned
+
+LEARNED_VARY = ('AC', 'AT', 'alpha satellite', 'HSat2 and HSat3', 'A')                 # point 6: five families of free-standing repeats, by their short names,
+LEARNED_HOLD = ('zinc fingers', 'inside Alu', 'MER11', 'LTR7', 'inside L1')           # and five whose repeat is part of an element or of a protein
+LEARNED_SEARCHED = ('Sorting every repeat unit', 'Two Alu elements side by side', 'Zinc-finger arrays')      # the rows of known.tsv that points 1, 3 and 4 lean on
+
+
+def covered_once(chrom, start0, end):
+    """The bases that some arrays cover, each base counted once."""
+    total = 0
+    for c in np.unique(chrom):
+        mine = np.flatnonzero(chrom == c)
+        mine = mine[np.argsort(start0[mine], kind='stable')]
+        s, e = start0[mine].astype(np.int64), end[mine].astype(np.int64)
+        reach = np.maximum.accumulate(e)
+        total += int(np.maximum(0, e - np.r_[s[:1], np.maximum(s[1:], reach[:-1])]).sum())
+    return total
+
+
+def learned_numbers(g, a, lab, elements, conn, sat, twice, claims, fam, measured=None):
+    """Every number of "What we learned", from the files of the build.
+
+    fam: each array's family. measured: what the page of more genomes measured (the part of that name in its meta.json), or None;
+    points 5 to 7 are left out without it."""
+    s = g['summary']
+    F = {'arrays': s['arrays'], 'bp': s['bp'], 'few': s['units_of_6_or_under']}
+    rows = twice['by_unit_length']                                   # 1: the map made a second time
+    short = [r for r in rows if r['unit_length'][1] <= 19]
+    F['parted_short'] = sum(r['parted'] for r in short) / sum(r['units'] for r in short)
+    F['short_under'] = short[-1]['unit_length'][1] + 1
+    F['parted_long'] = rows[-1]['parted'] / rows[-1]['units']
+    F['long_from'] = rows[-1]['unit_length'][0]
+    two = (lab['el_rel'] == 2) & (a['copies'] < 3)                   # 3: under three copies, over two or more pieces of one class of element
+    kinds = [str(v) for v in lab['rm_broad_names']]
+    kind = np.where(lab['rm_any'] >= 0.5, lab['rm_broad_of_class'][lab['rm_class']], kinds.index('none'))
+    F['two_arrays'], F['two_bp'] = int(two.sum()), covered_once(a['chrom'][two], a['start'][two] - 1, a['end'][two])
+    F['two_alu'] = int((kind[two] == kinds.index('Alu')).sum())
+    counts, by_name = claims['counts'], {e['name']: e for e in g['families']}
+    cut = [(by_name[name], c) for name, c in counts.items() if name in by_name and 'goes_on' in c]       # families whose unit is a cut Alu beside a whole one
+    first = {}
+    for e, c in cut:
+        first.setdefault(c['arrangement'], e)
+    F['cut_units'] = sorted(int(e['period'][1]) for e in first.values())
+    F['cut_seen'], F['cut_of'] = sum(c['goes_on'] for _, c in cut), sum(c['arrays'] for _, c in cut)       # seen to go on beyond the whole Alu, of all the arrays of those families
+    ltr = next(e for e in elements['elements'] if e['name'] == 'LTR12')                                  # 4
+    F['ltr12'] = (ltr['pieces_with'], ltr['pieces'])
+    conns = conn['connections']
+    genes = max((c for c in conns if c['kind'] == 'genes'), key=lambda c: c['genes'])
+    if genes.get('family_label') != 'zinc fingers':
+        raise SystemExit('the connection with most genes is no longer the zinc-finger family: read "What we learned" again')
+    quiet = next(c for c in conns if c['kind'] == 'quiet' and c['family'] == genes['family'])
+    mine = fam == genes['family']
+    F['fingers'] = {'unit': genes['unit_lengths']['commonest'], 'arrays': genes['arrays'], 'coding': genes['count'], 'genes': genes['genes'],
+                    'expected': genes['beside']['expected'], 'repeatmasker': int((lab['rm_any'][mine] >= 0.5).sum()),
+                    'quiet': quiet['count'], 'in_a_gene': quiet['in_a_gene_outside_coding']}
+    if int(mine.sum()) != genes['arrays']:
+        raise SystemExit('connections.json and the layout disagree on the arrays of the zinc-finger family')
+    F['ends'] = next(c for c in conns if c['kind'] == 'away' and c.get('what') == 'ends')['count']
+    F['satellite_away'] = next(c for c in conns if c['kind'] == 'away' and c.get('what') == 'satellite' and c.get('family_label') == 'HSat2 and HSat3')['count']
+    F['hsat1b_shift'] = next(k for k in sat['kinds'] if k['kind'] == 'hsat1B')['outside']['shifts'][0][0]
+    if measured:                                                     # 5 to 7: other genomes on the map
+        M, S = measured, measured['shared']
+        on = S['arrays_on_chromosomes_1_to_22']
+        pairs = sum(k['people']['pairs'] for k in M['by_kind_of_pair'])
+        controls = sorted(sum(k['controls'][name]['differ'] for k in M['by_kind_of_pair']) / sum(k['controls'][name]['pairs'] for k in M['by_kind_of_pair'])
+                          for name in M['controls'])
+        fams = {f['label']: f for f in M['families']}
+        missing = [name for name in LEARNED_VARY + LEARNED_HOLD if name not in fams]
+        if missing:
+            raise SystemExit(f'the file of more genomes has no family called {" or ".join(missing)}')
+        by_length = {tuple(r['unit_length']): r['people']['differ'] / r['people']['pairs'] for r in M['by_unit_length']}
+        hsat, alpha = fams['HSat2 and HSat3'], fams['alpha satellite']
+        F['genomes'] = {
+            'haplotypes': len(M['people']), 'place': S['an_array_at_the_place_in_every_genome'] / on, 'length': S['the_same_length_in_every_genome'] / on,
+            'differ': sum(k['people']['differ'] for k in M['by_kind_of_pair']) / pairs, 'controls': (controls[0], controls[-1]),
+            'vary': [(name, fams[name]['differ'] / fams[name]['pairs']) for name in LEARNED_VARY],
+            'hold': [(name, fams[name]['differ'] / fams[name]['pairs']) for name in LEARNED_HOLD],
+            'by_length': [(lo, hi, by_length[(lo, hi)]) for lo, hi in ((1, 6), (13, 19), (100, 100000))],
+            'new_units': M['new_units']['units'], 'new_alike': M['new_units']['alike'] / M['new_units']['units'],
+            'hsat': (hsat['bases_t2t_1_to_22'], min(hsat['bases_people_1_to_22']), max(hsat['bases_people_1_to_22'])),
+            'alpha': (alpha['bases_t2t_1_to_22'], min(alpha['bases_people_1_to_22']), max(alpha['bases_people_1_to_22'])),
+            'hsat_controls': sorted(c['differ'] / c['pairs'] for c in hsat['controls'].values())}
+    searched = {}                                                    # what the search of the literature made of points 1, 3 and 4
+    with open(os.path.join(HERE, 'known.tsv')) as handle:
+        for line in handle:
+            f = line.rstrip('\n').split('\t')
+            for start in LEARNED_SEARCHED:
+                if f[0].startswith(start):
+                    searched[start] = (f[1], (f + [''] * 4)[3])
+    if sorted(searched) != sorted(LEARNED_SEARCHED) or any(status != 'known in part' or not missing for status, missing in searched.values()):
+        raise SystemExit('known.tsv no longer has points 1, 3 and 4 of "What we learned" as known in part: read its last paragraph again')
+    return F
+
+
+def learned_blocks(F):
+    """"What we learned" as blocks: ('h3', text), ('item', number, text) or ('p', text). A text has **bold** and [words](address); an address is an
+    anchor of the map page or a page beside it."""
+    one = lambda v: pct(v, 1)                                        # noqa: E731
+    fg, out = F['fingers'], []
+    cut_units = and_list(str(v) for v in F['cut_units'])
+    out.append(('h3', 'The shape of repeat space'))
+    out.append(('item', 1, '**Two regimes.** Long units form tight islands that match annotated satellites and transposable elements, with no annotation used; '
+                f'short units form one mass without borders. [Mapped a second time](#twice), {one(F["parted_short"])} of units under {F["short_under"]} bases changed family, '
+                f'{one(F["parted_long"])} of those of {F["long_from"]} or more.'))
+    out.append(('item', 2, f'**Few units, reused.** {pct(F["few"]["arrays"] / F["arrays"])} of the {n(F["arrays"])} arrays use one of [{n(F["few"]["units"])} units](#shows) of 6 bases or under.'))
+    out.append(('h3', 'What a sequence-only catalogue turns up'))
+    out.append(('item', 3, f'**About {pct(F["two_bp"] / F["bp"])} is not what people mean by a tandem repeat:** {mb(F["two_bp"])} of the {mb(F["bp"])} Mb in arrays are '
+                f'[two neighbouring pieces of one transposable element](#elements), {"mostly" if F["two_alu"] > 0.5 * F["two_arrays"] else "often"} Alu. '
+                f'At least {pct(F["cut_seen"] / F["cut_of"])} of the arrays with units of about {cut_units.replace(" and ", " or ")} bases are [one Alu landed inside another](#shows).'))
+    out.append(('item', 4, f'**Some repeats belong to something.** {pct(F["ltr12"][0] / F["ltr12"][1])} of [LTR12](#elements) pieces hold an array, most at one place along it. '
+                f'One {fg["unit"]}-base family is the [C2H2 zinc finger](#conn-genes): {n(fg["coding"])} of {n(fg["arrays"])} arrays lie in the coding sequence of '
+                f'{n(fg["genes"])} genes (about {fg["expected"]:.0f} expected), '
+                + ('none' if not fg['repeatmasker'] else n(fg['repeatmasker'])) + ' named by RepeatMasker.'))
+    G = F.get('genomes')
+    if G:
+        floor = f'{100 * G["hsat_controls"][0]:.0f} to {pct(G["hsat_controls"][-1])} in the controls'
+        said = lambda pairs: ', '.join(f'{name} {one(v)}' + (f' ({floor})' if name == 'HSat2 and HSat3' else '') for name, v in pairs)      # noqa: E731
+        lengths = ', '.join(f'{one(v)} ({lo} to {hi}' + (' bases)' if k == 0 else ')') if hi < 10000 else f'{one(v)} ({lo} and over)' for k, (lo, hi, v) in enumerate(G['by_length']))
+        eight = TENTHS[G['haplotypes']]
+        out.append(('h3', f'What {eight} more haplotypes add'))
+        out.append(('item', 5, f'**Place is kept, length is not.** Of T2T-CHM13\'s arrays on chromosomes 1 to 22, [{one(G["place"])} keep their place]({GENOMES[0]}#measured) '
+                    f'in all {eight} haplotypes and {one(G["length"])} their length; {one(G["differ"])} of pairs differ in length, '
+                    f'{100 * G["controls"][0]:.1f} to {one(G["controls"][1])} in the controls.'))
+        out.append(('item', 6, f'**What a repeat is decides how much it varies.** [Pairs that differ in length]({GENOMES[0]}#families): {said(G["vary"])}; {said(G["hold"])}. '
+                    f'By unit length: {lengths}. Part of an element or of a protein, a repeat mostly keeps its length.'))
+        out.append(('item', 7, f'**New amounts, not new kinds.** {one(G["new_alike"])} of the {n(G["new_units"])} [units not on the map]({GENOMES[0]}#measured) are alike to one that is. '
+                    f'HSat2 and HSat3: {G["hsat"][0] / 1e6:.1f} Mb in T2T-CHM13, {G["hsat"][1] / 1e6:.1f} to {G["hsat"][2] / 1e6:.1f} in the others; '
+                    f'alpha satellite {G["alpha"][0] / 1e6:.1f} against {G["alpha"][1] / 1e6:.1f} to {G["alpha"][2] / 1e6:.1f} (chromosomes 1 to 22).'))
+    out.append(('p', f'**Pointers, not checked.** [{n(fg["quiet"])} zinc-finger arrays](#conn-quiet) in no track, {n(fg["in_a_gene"])} in a gene outside its coding sequence; '
+                f'[{n(F["ends"])} telomere-repeat arrays](#conn-away) away from chromosome ends; {n(F["satellite_away"])} HSat2 and HSat3 arrays outside the centromere annotation; '
+                f'[HSat1B](#satellites), repeating about every {n(F["hsat1b_shift"])} bases, longer than the detector looks for.'))
+    trust = ('**How far to trust it.** A [literature search](#known) on 25 December 2026 found points 1, 3 and 4 known in part, but not such a layout of all units, '
+             'the Alu inside an Alu behind those two unit lengths, or zinc fingers as one family of repeats. ')
+    if G:
+        trust += f'Points 5 to 7 were not searched for and rest on {eight} haplotypes of {TENTHS[G["haplotypes"] // 2]} people. '
+    trust += '[Near means alike](#limits); distance across the mass or between islands means nothing.'
+    out.append(('p', trust))
+    return out
+
+
+def learned_html(blocks):
+    """The section for the page: the groups of points side by side where the page is wide, what the map alone shows on the left and what
+    other genomes add on the right, and the two notes under them."""
+    def text(t):
+        t = esc(t)
+        t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t)
+        return re.sub(r'\[([^\]]+)\]\(([^)]+)\)', r'<a href="\2">\1</a>', t)
+    groups, notes = [], []
+    for block in blocks:
+        if block[0] == 'h3':
+            groups.append([f'<h3>{esc(block[1])}</h3>', []])
+        elif block[0] == 'item':
+            groups[-1][1].append(block)
+        else:
+            notes.append(f'<p class="note">{text(block[1])}</p>')
+    said = ['\n'.join([head, f'<ol start="{items[0][1]}">'] + [f'<li>{text(item[2])}</li>' for item in items] + ['</ol>']) for head, items in groups]
+    columns = [said[:2], said[2:]] if len(said) > 2 else [said]
+    return '\n'.join(['<h2 id="learned">What we learned</h2>', f'<div class="learned{" two" if len(columns) > 1 else ""}">']
+                     + ['<div>\n' + '\n'.join(column) + '\n</div>' for column in columns] + notes + ['</div>'])
+
+
+def learned_md(blocks, pages, level='###'):
+    """The section for the write-up and for the README: the same words, with the addresses written out in full."""
+    def text(t):
+        return re.sub(r'\]\(([^)]+)\)', lambda m: f']({pages}{m.group(1)})', t)
+    out = []
+    for block in blocks:
+        if block[0] == 'h3':
+            out += [f'{level} {block[1]}', '']
+        elif block[0] == 'item':
+            out.append(f'{block[1]}. {text(block[2])}')
+        else:
+            out += ['', text(block[1])]
+        if block[0] == 'item' and block[1] in (2, 4, 7):
+            out.append('')
+    return re.sub(r'\n{3,}', '\n\n', '\n'.join(out)).strip('\n')
+
+
 # ---------------------------------------------------------------------------------------------- the write-up beside the figures
 
 def front_door(g, longer, sat, demo, twice=None, check=None, detector=None, demo_share=None):
@@ -1808,7 +1986,7 @@ def front(path, values):
     return seen
 
 
-def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twice=None, check=None, detector=None, demo_share=None, conn=None, shown=(), steps=()):
+def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twice=None, check=None, detector=None, demo_share=None, conn=None, shown=(), steps=(), learned=()):
     """The write-up beside the figures, for reading without a browser: the same numbers as the page, in fewer words."""
     s = g['summary']
     fams = g['families']
@@ -1850,6 +2028,11 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('')
     w('![Every distinct unit of the arrays: units whose bases mostly match lie together](map_units.png)')
     w('')
+    if learned:
+        w('## What we learned')
+        w('')
+        w(learned_md(learned, pages))
+        w('')
     if steps:
         plain = lambda s: re.sub(r'</?code>', '`', s)       # noqa: E731
         w('## How the map is made, in six steps')
@@ -2168,7 +2351,8 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('python3 scripts/map/twice.py WORK OTHER                  # only where there is a second map: which units keep their company')
     w('python3 scripts/map/connections.py WORK                  # what the map joins and the tracks keep apart, counted: 1 min')
     w(f'python3 scripts/map/place_demo.py WORK FETCHED           # new sequence placed on the map: {round(demo["seconds"] / 60) if demo else 8} min, fetches 25 MB')
-    w('python3 scripts/map/page.py WORK docs                    # the two pages, their data, this file, and the map\'s numbers in the README at the top')
+    w('python3 scripts/map/page.py WORK docs --genomes-meta docs/genomes/meta.json     # the two pages, their data, this file, and the map\'s numbers in the README at the top;')
+    w('                                                         # without --genomes-meta, "What we learned" leaves out what the page of more genomes adds')
     w('Rscript scripts/map/figure.R WORK docs/repeat_map hs1.chrom.sizes.txt')
     w('```')
     w('')
@@ -2179,7 +2363,7 @@ def notes(g, claims, elements, longer, sat, checks, demo, pages, repository, twi
     w('python3 scripts/map/pyodide_files.py docs                           # only if docs/pyodide/ is not there: the five files of Pyodide, its licence and Python\'s (fetches 6.8 MB)')
     w('python3 scripts/map/place_check.py WORK FETCHED docs/check.json     # the units and sequences, and what the command line answers for them: 1 min')
     w('cd docs && python3 -m http.server 8000      # then open http://localhost:8000/#check=check.json and save what it offers as WORK/place_check.json')
-    w('rm docs/check.json && python3 scripts/map/page.py WORK docs         # the page and this file then say what was counted')
+    w('rm docs/check.json && python3 scripts/map/page.py WORK docs --genomes-meta docs/genomes/meta.json      # the page and this file then say what was counted')
     w('```')
     w('')
     w('`twice.py` needs a second map of the same genome in a folder of its own (`OTHER`), made by the steps above from another table of arrays; with one map only it is left out, and the page says nothing on that head. '
@@ -2200,6 +2384,8 @@ def main():
     ap.add_argument('--pages', default=PAGES, help='the address the site is served at, for the write-up and the README to link to (default %(default)s)')
     ap.add_argument('--table', help='where to write the table behind the map, one row per array (default WORK/map.arrays.tsv)')
     ap.add_argument('--repository', default=REPOSITORY, help='the address of the repository the scripts are in, for the pages to link to (default %(default)s)')
+    ap.add_argument('--genomes-meta', help='the file the page of more genomes draws from (docs/genomes/meta.json), for what "What we learned" says of them; '
+                                           'without it those points are left out')
     ap.add_argument('--readme', default=os.path.join(HERE, '..', '..', 'README.md'),
                     help='the README whose marked numbers and paragraphs are written anew (default: the one at the top of the repository; "" for none)')
     args = ap.parse_args()
@@ -2278,6 +2464,10 @@ def main():
 
     fam_unit = lay['family'].astype(np.int64)
     fam = fam_unit[unit]
+    measured = json.load(open(args.genomes_meta))['measured'] if args.genomes_meta else None
+    if measured is None:
+        print('no file of the page of more genomes was given (--genomes-meta): "What we learned" leaves out what they add', file=sys.stderr)
+    learned = learned_blocks(learned_numbers(g, a, lab, elements, conn, sat, twice, claims, fam_unit[a['unit']], measured)) if conn and twice else []
     labels = []
     for e in g['families']:
         if not e['label']:
@@ -2428,12 +2618,12 @@ def main():
                       limits_section(g, checks, longer, sat, info, twice), made_section(g, args.repository)])
     page = open(os.path.join(HERE, 'page.html')).read()
     nav = f'<a class="also" href="{GENOMES[0]}">{GENOMES[1]}</a>' + ''.join(f'<a href="{href}">{said}</a>' for href, said in (
-        ('#how', 'How it is made'), ('#connections', 'Connections'), ('#built', 'Array view'), ('#shows', 'Findings'),
+        ('#learned', 'Findings'), ('#how', 'How it is made'), ('#connections', 'Connections'), ('#built', 'Array view'),
         ('#elements', 'In elements'), ('#long', 'Longer units'), ('#satellites', 'Satellites'), ('#finder', 'Beside Tandem Repeats Finder'),
         ('#place', 'Place a sequence'), ('#known', 'Already known'), ('#limits', 'Limits'), ('families.html', 'Families')))
     drawn = next(e for e in g['families'] if e['name'].startswith('AACCCT'))['examples'][0]       # a real array for the drawings: one of the unit of the chromosome ends
     pair = example_pair(args.work, seqs, g['summary']['linked'])
-    for key, value in (('__TITLE__', esc(args.title)), ('__LEDE__', lede), ('__N__', f'{count:,}'), ('__BODY__', body), ('__NAV__', nav), ('__IMPRINT__', imprint), ('__HOW__', how_section(g, drawn, pair)),
+    for key, value in (('__TITLE__', esc(args.title)), ('__LEDE__', lede), ('__N__', f'{count:,}'), ('__BODY__', body), ('__NAV__', nav), ('__IMPRINT__', imprint), ('__LEARNED__', learned_html(learned) if learned else ''), ('__HOW__', how_section(g, drawn, pair)),
                        ('__FAMILIES__', n(g['summary']['families'])), ('__LIMIT__', str(SEARCHED_UP_TO)), ('__SLOW__', str(SEARCH_SLOW_FROM)), ('__SHUFFLED__', str(SHUFFLED_UP_TO))):
         page = page.replace(key, value)
     with open(os.path.join(args.site, 'index.html'), 'w') as handle:
@@ -2450,12 +2640,14 @@ def main():
     with open(os.path.join(notes_dir, 'families.md'), 'w') as handle:
         handle.write(families_table(g))
     with open(os.path.join(notes_dir, 'README.md'), 'w') as handle:
-        handle.write(notes(g, claims, elements, longer, sat, checks, demo, args.pages, args.repository, twice, check, detector, demo_share, conn, shown_conn, how_steps(g, drawn)))
+        handle.write(notes(g, claims, elements, longer, sat, checks, demo, args.pages, args.repository, twice, check, detector, demo_share, conn, shown_conn, how_steps(g, drawn), learned))
     with open(os.path.join(notes_dir, 'map_made.svg'), 'w') as handle:
         handle.write(how_picture(g, drawn, pair))
     if args.readme and os.path.exists(args.readme):
         s['genome_bp'] = genome_bp
-        written = front(args.readme, front_door(g, longer, sat, demo, twice, check, detector, demo_share))
+        values = front_door(g, longer, sat, demo, twice, check, detector, demo_share)
+        values['learned'] = learned_md(learned, args.pages) if learned else ''
+        written = front(args.readme, values)
         print(f'{os.path.relpath(args.readme)}: {len(written)} marked numbers and paragraphs written' if written else f'{os.path.relpath(args.readme)} marks nothing for page.py to write', file=sys.stderr)
 
     total = 0

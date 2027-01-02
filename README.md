@@ -21,6 +21,30 @@ A tandem repeat is a stretch of DNA in which one unit of bases comes twice or mo
 
 It is exploratory work, not finished software. Each part says what it was checked against and where it is still weak.
 
+## What we learned
+
+<!--map:learned-->
+### The shape of repeat space
+
+1. **Two regimes.** Long units form tight islands that match annotated satellites and transposable elements, with no annotation used; short units form one mass without borders. [Mapped a second time](https://jlanej.github.io/tandemrepeats/#twice), 6.4% of units under 20 bases changed family, 0.8% of those of 100 or more.
+2. **Few units, reused.** 43% of the 897,888 arrays use one of [366 units](https://jlanej.github.io/tandemrepeats/#shows) of 6 bases or under.
+
+### What a sequence-only catalogue turns up
+
+3. **About 9% is not what people mean by a tandem repeat:** 27.0 of the 312.3 Mb in arrays are [two neighbouring pieces of one transposable element](https://jlanej.github.io/tandemrepeats/#elements), mostly Alu. At least 45% of the arrays with units of about 136 or 170 bases are [one Alu landed inside another](https://jlanej.github.io/tandemrepeats/#shows).
+4. **Some repeats belong to something.** 91% of [LTR12](https://jlanej.github.io/tandemrepeats/#elements) pieces hold an array, most at one place along it. One 84-base family is the [C2H2 zinc finger](https://jlanej.github.io/tandemrepeats/#conn-genes): 481 of 691 arrays lie in the coding sequence of 397 genes (about 8 expected), none named by RepeatMasker.
+
+### What eight more haplotypes add
+
+5. **Place is kept, length is not.** Of T2T-CHM13's arrays on chromosomes 1 to 22, [76.1% keep their place](https://jlanej.github.io/tandemrepeats/genomes.html#measured) in all eight haplotypes and 40.1% their length; 29.0% of pairs differ in length, 0.5 to 4.7% in the controls.
+6. **What a repeat is decides how much it varies.** [Pairs that differ in length](https://jlanej.github.io/tandemrepeats/genomes.html#families): AC 51.5%, AT 50.1%, alpha satellite 47.1%, HSat2 and HSat3 44.7% (11 to 16% in the controls), A 42.1%; zinc fingers 7.0%, inside Alu 3.4%, MER11 2.9%, LTR7 1.7%, inside L1 1.3%. By unit length: 46.7% (1 to 6 bases), 8.2% (13 to 19), 26.4% (100 and over). Part of an element or of a protein, a repeat mostly keeps its length.
+7. **New amounts, not new kinds.** 94.2% of the 200,396 [units not on the map](https://jlanej.github.io/tandemrepeats/genomes.html#measured) are alike to one that is. HSat2 and HSat3: 73.7 Mb in T2T-CHM13, 39.4 to 57.7 in the others; alpha satellite 75.7 against 75.2 to 86.9 (chromosomes 1 to 22).
+
+**Pointers, not checked.** [90 zinc-finger arrays](https://jlanej.github.io/tandemrepeats/#conn-quiet) in no track, 54 in a gene outside its coding sequence; [161 telomere-repeat arrays](https://jlanej.github.io/tandemrepeats/#conn-away) away from chromosome ends; 599 HSat2 and HSat3 arrays outside the centromere annotation; [HSat1B](https://jlanej.github.io/tandemrepeats/#satellites), repeating about every 2,400 bases, longer than the detector looks for.
+
+**How far to trust it.** A [literature search](https://jlanej.github.io/tandemrepeats/#known) on 25 December 2026 found points 1, 3 and 4 known in part, but not such a layout of all units, the Alu inside an Alu behind those two unit lengths, or zinc fingers as one family of repeats. Points 5 to 7 were not searched for and rest on eight haplotypes of four people. [Near means alike](https://jlanej.github.io/tandemrepeats/#limits); distance across the mass or between islands means nothing.
+<!--/map-->
+
 ## The map
 
 [docs/repeat_map/](docs/repeat_map/) is the write-up: what the map shows, what was already known, what it cannot show, five still pictures and the commands that build it. In short:

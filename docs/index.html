@@ -72,12 +72,12 @@
 <div>
 <h3>The shape of repeat space</h3>
 <ol start="1">
-<li><b>Two regimes.</b> Long units form tight islands that match annotated satellites and transposable elements, with no annotation used: the three largest satellites each lie <a href="#shows">90% or more in one family</a>. Short units form one mass whose families shade into one another, and 43% of arrays have a unit of 6 bases or under. <a href="#twice">Made again</a> from the table the detector wrote before one change to its code, the map has 6.4% of units under 20 bases in another family, 0.8% of those of 100 or more.</li>
+<li><b>Two regimes.</b> Long units form tight islands that match annotated satellites and transposable elements, with no annotation used: of the three largest satellites, alpha satellite in higher-order repeats lies <a href="#shows">99.9% in one family</a>, and HSat2 (99.7%) and HSat3 (about nine tenths) lie together in another. Short units form one mass whose families shade into one another, and 43% of arrays have a unit of 6 bases or under. <a href="#twice">Made again</a> from the table the detector wrote before one change to its code, the map has 6.4% of units under 20 bases in another family, 0.8% of those of 100 or more.</li>
 </ol>
 <h3>What a sequence-only catalogue turns up</h3>
 <ol start="2">
 <li><b>About 9% of the bases in arrays are not what people mean by a tandem repeat</b> but <a href="#elements">two copies, or parts, of one kind of transposable element side by side</a>, mostly Alu. In 45% of the 26,265 arrays with half an Alu as the unit, RepeatMasker has part of an Alu, a whole Alu, then the rest of the first: <a href="#shows">one Alu landed inside another</a>.</li>
-<li><b>Some repeats are part of something larger.</b> 91% of <a href="#elements">LTR12</a> pieces hold an array, about half of those arrays at one place along it. One family of 84-base units is the <a href="#conn-genes">C2H2 zinc finger</a>: 481 of its 691 arrays lie in the coding sequence of 397 genes (about 8 would at the rate of other arrays with units as long), and RepeatMasker names none.</li>
+<li><b>Some repeats are part of something larger.</b> 91% of <a href="#elements">LTR12</a> pieces hold an array. One family of 84-base units is the <a href="#conn-genes">C2H2 zinc finger</a>: 481 of its 691 arrays lie in the coding sequence of 397 genes (about 8 would at the rate of other arrays with units as long), and RepeatMasker names none.</li>
 </ol>
 </div>
 <div>
@@ -85,12 +85,12 @@
 <p class="terms">A pair is an array of T2T-CHM13 and the array at its place in one haplotype. The controls are T2T-CHM13 itself, cut in pieces, cut with half the pieces turned over, or assembled again.</p>
 <ol start="4">
 <li><b>Place is kept, length is not.</b> Of T2T-CHM13&#x27;s 810,320 arrays on chromosomes 1 to 22, <a href="genomes.html#measured">76.1% have an array at their place</a> in all eight haplotypes, and 40.1% of all 810,320 one of the same length. 29.0% of pairs differ in length, 0.5 to 4.7% in the controls.</li>
-<li><b>How much a repeat varies goes with what it is.</b> <a href="genomes.html#families">Pairs that differ in length</a>: AC 51.5%, AT 50.1%, runs of A 42.1%. Zinc fingers (7.0%) and repeats inside Alu (3.4%) or L1 (1.3%) mostly keep their length. Units of 6 bases or under differ most (46.7%).</li>
+<li><b>How much a repeat varies goes with what it is.</b> <a href="genomes.html#families">Pairs that differ in length</a>: AC 51.5%, AT 50.1%, runs of A 42.1%. Zinc fingers (7.0%) and repeats inside Alu (3.4%) or L1 (1.3%) mostly keep their length.</li>
 <li><b>New amounts, not new kinds.</b> The eight have 200,396 <a href="genomes.html#measured">units not on the map</a>: 94.2% are 0.8 alike or more to one that is, 11,593 are not. On chromosomes 1 to 22, T2T-CHM13 holds 73.7 Mb of HSat2 and HSat3 (its controls 73.8 to 75.7) and the eight 39.4 to 57.7; its alpha satellite is within their range.</li>
 </ol>
 </div>
 <p class="note"><b>Pointers, not checked.</b> <a href="#conn-quiet">90 zinc-finger arrays</a> in no track, 54 of them in a gene outside its coding sequence. <a href="#conn-away">161 telomere-repeat arrays</a> away from chromosome ends; 599 HSat2 and HSat3 arrays outside the centromere annotation. <a href="#satellites">HSat1B</a> repeats about every 2,400 bases, longer than the detector looks for, so its arrays hold a part of each unit.</p>
-<p class="note"><b>How far to trust it.</b> The numbers of the points are counted by the build from its tables and again by separate code. A <a href="#known">literature search</a> of 25 December 2026 found points 1 to 3 known in part, but not a layout of all units by sequence, the half-Alu repeats as one Alu inside another, or zinc-finger arrays as one family in a repeat catalogue (PRDM9&#x27;s finger array is a known minisatellite). Points 4 to 6 were not searched for: that short repeats and satellites differ in length between people is long known, and what is counted here is how much, family by family.</p>
+<p class="note"><b>How far to trust it.</b> The numbers of points 1 to 5 are counted by the builds and again by <a href="https://github.com/jlanej/tandemrepeats/blob/main/scripts/map/learned_check.py"><code>learned_check.py</code></a>, which shares no code with them; those of point 6 it only reads off the page of eight haplotypes. A <a href="#known">literature search</a> of 25 December 2026 found points 1 to 3 known in part, but not a layout of all units by sequence, the half-Alu repeats as one Alu inside another, or zinc-finger arrays as one family in a repeat catalogue (PRDM9&#x27;s finger array is a known minisatellite). Points 4 to 6 were not searched for: that short repeats and satellites differ in length between people is long known, and what is counted here is how much, family by family.</p>
 </div>
 
 <h2 id="how">How the map is made, in six steps</h2>

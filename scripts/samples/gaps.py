@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Count the gaps of each assembly: its runs of N, where they lie, and what lies beside them.
+"""Count the runs of N of each assembly: where they lie, and what lies beside them.
 
   python3 scripts/samples/gaps.py WORK OUT ASSEMBLIES --table scripts/samples/genomes.tsv [NAME ...]
 
-An assembly that is not finished has stretches its makers could not read,
-written as runs of the letter N. Where one lies, the page cannot count what
-the genome has: a repeat that runs into a gap is at least as long as what
-was read of it, and a gap inside a satellite makes the amount of that
-satellite a floor. So the page has to say where the gaps are.
+Where its makers could not put a stretch together, an assembly has a run of
+the letter N. Where one lies, the page cannot count what the genome has: a
+repeat that runs into a gap is at least as long as what was read of it, and
+a gap inside a satellite makes the amount of that satellite a floor. So the
+page has to say where the runs are. It is the only kind of gap this counts:
+an array that an assembly collapsed or left out shows no N.
 
 For every genome of the table (or only those named), from the assembly as
 prepare.py left it (ASSEMBLIES/NAME.fa with its samtools index):

@@ -142,18 +142,18 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
     if big:
         f = WD.widest_family(measured)
         text = f'{mb(min(f["bases_people_1_to_22"]))} to {mb(max(f["bases_people_1_to_22"]))} Mb in the {len(people)} haplotypes'
-        # and in those whose assemblies have no gap: what they lack of T2T-CHM13's amount, no gap can hold
+        # and in those whose assemblies have no run of N: what they have less than T2T-CHM13 is not in a gap marked with N
         whole = (measured.get('gaps') or {}).get('satellite') or {}
         if whole.get('family') == f['id']:
             none = len(measured['gaps']['people_with_none'])
-            text += (' (none has a gap)' if none == len(people) else
-                     f' ({mb(whole["bases_people_with_none_1_to_22"][0])} to {mb(whole["bases_people_with_none_1_to_22"][1])} in the {none} with no gap)')
+            text += (' (none has a run of N)' if none == len(people) else
+                     f' ({mb(whole["bases_people_with_none_1_to_22"][0])} to {mb(whole["bases_people_with_none_1_to_22"][1])} in the {none} with no run of N)')
         text += f', {mb(f["bases_t2t_1_to_22"])} in T2T-CHM13'
         # beside it what the controls have, which are T2T-CHM13 read or assembled again: a family's total needs no place, so they
         # can be set beside it here although their lanes are empty inside a long satellite
         held = f.get('bases_controls_1_to_22') or []
         if held:
-            text += f' and {mb(min(held))} to {mb(max(held))} in its controls' if len(held) > 1 else f' and {mb(held[0])} in its control'
+            text += f', {mb(min(held))} to {mb(max(held))} in its controls' if len(held) > 1 else f', {mb(held[0])} in its control'
         # and the largest other family, so that a reader sees whether the haplotypes are short of every satellite or of this one
         rest = [x for x in big if x is not f]
         if rest:
@@ -192,13 +192,16 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
 
 
 APART = 10_000_000       # the arrays on either side of a gap are drawn on T2T-CHM13's chromosomes; further apart than this there, they do not bound one stretch
+FIVE = ('chr13', 'chr14', 'chr15', 'chr21', 'chr22')     # on their short arms HG002 and PAN027 have runs of N, and arrays there pair across the five
 
 
-def gaps_into(genomes, measured, counted, chroms, groups):
+def gaps_into(genomes, measured, counted, chroms, groups, arms):
     """What gaps.py counted, put where the page and the write-up read it. On each genome: its bases and runs of N, and each run with
-    what lies beside it and the megabases of the lanes where the arrays on either side of it are drawn (the pointer box says there
-    that the genome has a gap). In `measured`: the counts side by side, and what the haplotypes with no gap hold of the satellite
-    the page starts with."""
+    what lies beside it, whether it lies on a short arm of chr13, chr14, chr15, chr21 or chr22, and the megabases of the lanes where
+    the arrays on either side of it are drawn (the pointer box says there that the genome has a run of N). In `measured`: the counts
+    side by side, what the haplotypes with no run of N hold of the satellite the page starts with, and what each holds of it on
+    those five short arms.
+    arms: for T2T-CHM13 and each haplotype, what short_arms() counted."""
     if not counted:
         return
     by_name = {c['name']: c for c in chroms}
@@ -210,6 +213,8 @@ def gaps_into(genomes, measured, counted, chroms, groups):
         runs = []
         for r in c['runs']:
             run = {k: r[k] for k in ('record', 'chromosome', 'start', 'end', 'bases')}
+            last = r['record_length'] - r['start'] + 1 if r.get('turned') else r['end']          # in the record as it was read, on T2T-CHM13's strand
+            run['short_arm'] = bool(last < arms.get(g['name'], {}).get('centromere', {}).get(r['record'], 0))
             for side in ('before', 'after'):
                 b = r.get(side)
                 run[side] = b and {'bases_between': b['bases_between'], 'bases': b['bases'], 'unit_length': b['unit_length'], 'family': b['family'],
@@ -238,10 +243,21 @@ def gaps_into(genomes, measured, counted, chroms, groups):
         satellite = {'family': fam['id'], 'label': fam['label'], 'bases_people_with_none_1_to_22': [min(held), max(held)], 'people_with_a_gap_beside_it': beside,
                      'runs_beside_it': [runs[x] for x in beside]}
     stage = next((g for g in genomes if g['role'] == 'stage'), {})
+    # the short arms of the five: what T2T-CHM13 and each haplotype hold of that satellite there, each haplotype's runs of N there,
+    # and how often a paired array there has its partner on another chromosome
+    short = None
+    if fam and stage.get('name') in arms and all(by_label[x]['name'] in arms for x in people):
+        on = lambda x: [r for r in by_label[x].get('gaps', []) if r['short_arm']]      # noqa: E731
+        theirs = [arms[by_label[x]['name']] for x in people]
+        short = {'chromosomes': list(FIVE), 'family': fam['id'], 'label': fam['label'],
+                 'bases_t2t': int(arms[stage['name']]['held'][fam['id']]), 'bases_people': [int(a['held'][fam['id']]) for a in theirs],
+                 'runs_of_n_people': [len(on(x)) for x in people], 'bases_of_n_people': [sum(r['bases'] for r in on(x)) for x in people],
+                 'paired_arrays_people': sum(a['paired'] for a in theirs), 'partner_on_another_chromosome': sum(a['partner_elsewhere'] for a in theirs),
+                 'of_those_on_another_of_the_five': sum(a['partner_on_another_of_the_five'] for a in theirs)}
     measured['gaps'] = {'beside': counted['beside'], 'long': counted['long'], 'bases_of_n_t2t': stage.get('bases_of_n'),
                         'bases_of_n_people': of(people, 'bases_of_n'), 'runs_of_n_people': of(people, 'runs_of_n'),
                         'bases_of_n_controls': of(controls, 'bases_of_n'), 'runs_of_n_controls': of(controls, 'runs_of_n'),
-                        'people_with_none': none, 'satellite': satellite}
+                        'people_with_none': none, 'satellite': satellite, 'short_arms': short}
 
 
 def read_new_units(path):
@@ -447,7 +463,38 @@ def main():
         bins = np.bincount(b, weights=bp[placed], minlength=n_bins)
         return cell, fam_n, fam_bp, bins, int(bp[~placed].sum()), fam_bp_auto, major
 
+    five = {k for k, c in enumerate(chroms) if c['name'] in FIVE}
+    of_alpha = np.array([bool(label) and label.startswith('alpha satellite') for label in groups['labels']])
+
+    def short_arms(unit, rec, start, end, bp, records, major, rec_rank, paired):
+        """The short arms of chr13, chr14, chr15, chr21 and chr22 in one genome: the bases in arrays of each family there, each base
+        once, and how many of its paired arrays there have their partner on another chromosome of T2T-CHM13. A record's short arm
+        is what lies before its largest array of alpha satellite, which is the map's sign for a centromere.
+        paired: for each array whether it has a partner, or None for T2T-CHM13 itself."""
+        fam = np.where(unit >= 0, family[np.maximum(unit, 0)], 0)
+        out = {'centromere': {}, 'held': np.zeros(n_fam, np.int64), 'paired': 0, 'partner_elsewhere': 0, 'partner_on_another_of_the_five': 0}
+        for r, name in enumerate(records):
+            if int(major[r]) not in five:
+                continue
+            mine = np.flatnonzero(rec == r)
+            alpha = mine[of_alpha[fam[mine]]]
+            if not len(alpha):
+                continue
+            first = int(start[alpha[np.argmax(bp[alpha])]])
+            out['centromere'][name] = first
+            arm = mine[end[mine] < first]
+            if len(arm):
+                out['held'] += covered_by(fam[arm], start[arm].astype(np.int64), end[arm].astype(np.int64), n_fam)
+            if paired is not None:
+                pairs = arm[paired[arm]]
+                elsewhere = rec_rank[pairs] != major[r]
+                out['paired'] += int(len(pairs))
+                out['partner_elsewhere'] += int(elsewhere.sum())
+                out['partner_on_another_of_the_five'] += int(np.isin(rec_rank[pairs][elsewhere], list(five)).sum())
+        return out
+
     columns = {}
+    arms = {}
     cell_bp, fam_n, fam_bp, bin_bp, fam_bp_auto = [], [], [], [], []
     out_genomes = []
     kept = {}
@@ -569,6 +616,9 @@ def main():
         fam_bp_auto.append(fb_auto)
         bin_bp.append(b)
         entry['records_of_no_chromosome'] = int((major < 0).sum())
+        if g['role'] in ('stage', 'genome'):                 # a control cut in pieces or left in contigs has no whole short arm
+            arms[name] = short_arms(unit, a['rec'].astype(np.int64), a['start'].astype(np.int64), a['end'].astype(np.int64), a['bp'].astype(np.int64), records, major,
+                                    rec_rank, None if gi == 0 else z['partner'] >= 0)
         mine = unit[unit >= 0]
         entry.update(
             arrays=int(len(unit)), left_out=int((unit < 0).sum()), records=len(records),
@@ -641,7 +691,7 @@ def main():
              'controls': [{'label': e['label'], 'differ': e['measured_floor']['pairs_that_differ_in_length'] / max(1, e['measured_floor']['pairs'])} for e in controls]}
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},
                           {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp, fam_bp_auto)
-    gaps_into(out_genomes, measured, load('gaps.json'), chroms, groups)
+    gaps_into(out_genomes, measured, load('gaps.json'), chroms, groups, arms)
 
     def only_shown(name):
         """A file with one entry for each genome a step was run on: the entries of the genomes on this page, in the page's order

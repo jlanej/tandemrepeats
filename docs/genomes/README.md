@@ -12,7 +12,7 @@ This file is written by `scripts/samples/build.py` together with the page, from 
 
 ## The genomes, and where they come from
 
-| shown as | whose | ancestry, or what it is | haplotype | assembly | gaps: runs of N | taken from | paper | terms |
+| shown as | whose | ancestry, or what it is | haplotype | assembly | runs of N | taken from | paper | terms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | T2T-CHM13 | CHM13 | European; a hydatidiform mole | one haplotype, twice over | T2T-CHM13v2.0 | none | UCSC Genome Browser, hs1 | Nurk and others 2022, Science, [doi:10.1126/science.abj6987](https://doi.org/10.1126/science.abj6987); its chrY: Rhie and others 2023, Nature, [doi:10.1038/s41586-023-06457-y](https://doi.org/10.1038/s41586-023-06457-y) | public domain |
 | HG002 mat | HG002 | Ashkenazi Jewish | maternal | HG002 Q100 v1.2 | 23,417,769 N in 5 runs: chr13, chr14, chr15, chr21, chr22 | T2T Consortium, the human-pangenomics bucket on Amazon S3 | Hansen and others 2026, Cell, [doi:10.1016/j.cell.2026.06.016](https://doi.org/10.1016/j.cell.2026.06.016) | CC0 |
@@ -56,7 +56,7 @@ Two still pictures of it, drawn by `scripts/samples/figure.R` from the page's da
 
 - **Shared.** Of the 810,320 arrays of T2T-CHM13 on chromosomes 1 to 22, 76.1% have an array at the same place in all 8 other haplotypes, and 40.1% have one of the same length to the base in all of them.
 - **Differing.** Of the 5,933,029 pairs of an array of T2T-CHM13 and the array at its place in a haplotype, on every chromosome the haplotype has, 29.0% differ in length (1.3% in CHM13 assembled again and 0.5% in CHM13 cut in pieces, which are the same genome as T2T-CHM13); with units of 1 to 6 bases it is 46.7%.
-- **In bases, the satellites.** The family "HSat2 and HSat3" holds from 39.4 Mb to 57.7 Mb in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has 73.7 Mb, and its controls 75.7 Mb in CHM13 assembled again and 73.8 Mb in CHM13 cut in pieces. The 4 haplotypes whose assemblies have no gap hold 39.4 Mb to 56.2 Mb, so the lower amounts do not come from gaps; PAN027 mat has 2 gaps at arrays of this family, and what it holds is a floor.
+- **In bases, the satellites.** The family "HSat2 and HSat3" holds from 39.4 Mb to 57.7 Mb in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has 73.7 Mb, and its controls 75.7 Mb in CHM13 assembled again and 73.8 Mb in CHM13 cut in pieces. The 4 haplotypes whose assemblies have no run of N hold 39.4 Mb to 56.2 Mb, so for these 4 the lower amount is not in a gap marked with N; "Runs of N in the assemblies" says what holds for the other 4.
 - **Units the map lacks.** A haplotype has 46,053 to 59,779 units that are not on the map, 200,396 between them; 94.2% are 0.8 alike or more to a unit of the map and stand beside it, and 11,593 have no relative.
 - **Arrays with no partner.** About 65,885 arrays of a haplotype have no array of T2T-CHM13 at their place. Read with no detector, T2T-CHM13's own sequence there holds exact copies of the unit, one after another, about as long as the array's own in 57.1% of those that could be read, and under a quarter as long in 16.7%, 6,583 arrays a haplotype: there the repeat is shorter in T2T-CHM13, or its copies are less alike, or it is not there.
 
@@ -105,11 +105,29 @@ One chromosome is the same DNA in two of these assemblies: CHM13 has no chrY, so
 | YAO pat: another man | 47,536 | 42,670 (89.8%) | 22,881 (53.6%) | 18,187 (42.6%) | 15,137 (66.2%) |
 | I002C pat: another man | 47,536 | 38,504 (81.0%) | 22,974 (59.7%) | 18,717 (48.6%) | 16,037 (69.8%) |
 
-### The gaps of the assemblies
+### Runs of N in the assemblies
 
-A stretch that the makers of an assembly could not read is written as a run of the letter N. `gaps.py` counted the runs of N in each assembly as it was read here. T2T-CHM13, YAO mat, YAO pat, I002C mat, I002C pat, CHM13 assembled again, CHM13 cut in pieces and CHM13 cut and half turned have none. HG002 mat has 23,417,769 N in 5 runs, HG002 pat 7,634,253 in 4, PAN027 mat 1,394,984 in 8 and PAN027 pat 2,450,994 in 9. Beside each run stands the longest array `tandem.py` found within 1,000 bases of it, before and after, and where the page's lanes draw the run: from the place of the nearest array before it to that of the nearest after it, in T2T-CHM13's coordinates. That place says where to look in the lanes and no more. An array with no partner is drawn where its paired neighbours put it, which across a gap can be off by the length of the run; and 14 of the 26 runs are drawn on another chromosome than their own, all of them in the first 9 Mb of chr13, chr14, chr15, chr21 or chr22.
+Where its makers could not put a stretch together, an assembly has a run of the letter N. `gaps.py` counted them in each assembly: 26, in 4 of the 8 haplotypes; T2T-CHM13, its 3 controls and the other 4 haplotypes have none. A run marks a gap and need not measure it: 11 of the 26 are exactly 5,000 or 1,000,001 N long, a placeholder; HG002's are of uneven length, and what they measure is its makers' to say. No run of N does not mean whole: an array that was collapsed or left out shows none.
 
-| genome | record | first to last base | N | the longest array before it | the longest array after it | drawn in the lanes at |
+| haplotype | N | runs of N | HSat2 and HSat3, chromosomes 1 to 22 | of that, on the short arms of chr13, chr14, chr15, chr21 and chr22 |
+| --- | ---: | ---: | ---: | ---: |
+| T2T-CHM13 | 0 | 0 | 73.7 Mb | 13.0 Mb |
+| HG002 mat | 23,417,769 | 5 | 57.7 Mb | 13.9 Mb |
+| HG002 pat | 7,634,253 | 4 | 56.9 Mb | 11.4 Mb |
+| YAO mat | 0 | 0 | 39.4 Mb | 10.5 Mb |
+| YAO pat | 0 | 0 | 46.4 Mb | 11.2 Mb |
+| I002C mat | 0 | 0 | 56.2 Mb | 8.05 Mb |
+| I002C pat | 0 | 0 | 54.3 Mb | 14.8 Mb |
+| PAN027 mat | 1,394,984 | 8 | 45.6 Mb | 12.1 Mb |
+| PAN027 pat | 2,450,994 | 9 | 50.9 Mb | 10.6 Mb |
+
+**What runs of N can explain.** The 4 haplotypes with none hold 39.4 Mb to 56.2 Mb of HSat2 and HSat3, against 73.7 Mb in T2T-CHM13: what these 4 have less is not in a run of N. PAN027 mat has 2 runs at arrays of this family, so its 45.6 Mb is a floor. PAN027 pat has none at this family.
+
+**The runs of HG002.** All 9 lie on the short arms of chr13, chr14, chr15, chr21 and chr22, before each one's largest array of alpha satellite. Those arms hold HSat2 and HSat3 too: HG002 mat has 13.9 Mb there and HG002 pat 11.4 Mb, T2T-CHM13 13.0 Mb. That the runs stand for ribosomal DNA arrays is its makers' word: they say of v1.2 that it has "gaps (scaffolded stretches of N's) for nine out of ten of the rDNA arrays" ([the assembly's notes](https://github.com/marbl/HG002), read on 2 January 2027). `tandem.py` can neither confirm nor refute it: it finds units of up to 2,000 bases, and the unit of ribosomal DNA is far longer. 1 of the 9 runs has an array of one of the map's ribosomal DNA families within 1,000 bases.
+
+Every run, with the longest array within 1,000 bases before and after it. An array is named by the family of the map its unit was placed in: a long unit that is nearly all A and G, or C and T on the other strand, is placed with AG.
+
+| genome | record | first to last base | N | the longest array before it | the longest array after it | the arrays beside it are drawn at |
 | --- | --- | --- | --- | --- | --- | --- |
 | HG002 mat | chr13_MATERNAL | 3,742,122 to 9,627,269 | 5,885,148 | AG: 650 bases, unit of 4 | none | chr13: 3.3 to 9.2 Mb |
 | HG002 mat | chr14_MATERNAL | 3,495,748 to 8,567,880 | 5,072,133 | AG: 1,492 bases, unit of 412 | AG: 314 bases, unit of 4 | chr13: 5.8 to 10.9 Mb |
@@ -138,11 +156,9 @@ A stretch that the makers of an assembly could not read is written as a run of t
 | PAN027 pat | chr22, CM101416.2 | 3,507,651 to 3,512,650 | 5,000 | none | rDNA, 54 bases: 189 bases, unit of 54 | chr14: 2.2 Mb |
 | PAN027 pat | chr22, CM101416.2 | 11,723,607 to 12,149,387 | 425,781 | alpha satellite: 1,471,434 bases, unit of 1,364 | alpha satellite: 157,190 bases, unit of 1,364 | chr22: 14.3 to 15.6 Mb |
 
-**What its makers say of HG002.** They say of v1.2 that it has "gaps (scaffolded stretches of N's) for nine out of ten of the rDNA arrays" ([the assembly's notes](https://github.com/marbl/HG002), read on 2 January 2027). Counted here: 9 runs of N, in HG002 mat on chr13, chr14, chr15, chr21 and chr22 and in HG002 pat on chr14, chr15, chr21 and chr22. Of the 9, 1 has an array of a family of ribosomal DNA beside it (HG002 pat on chr15); beside the others `tandem.py` found short arrays of other families, or none.
+**What the 17 runs of PAN027 have beside them.** 6 have an array of 30,000 bases or more within 1,000 bases: PAN027 mat on chr1 twice (HSat2 and HSat3) and chr19 (alpha satellite); PAN027 pat on chr4 (HSat1A), chr10 (alpha satellite) and chr22 (alpha satellite). 2 lie between two shorter arrays of one unit: PAN027 pat on chr14 (unit of 102 bases) and chr17 (unit of 46 bases). There the repeat may run into the gap, and then what the haplotype holds of it is a floor. 3 have an array of a family of ribosomal DNA within 1,000 bases, and the other 6 short arrays of other families, or none.
 
-**What the 17 runs of PAN027 mat and PAN027 pat lie at.** 6 lie at a long array, one of 30,000 bases or more: PAN027 mat on chr1 twice (HSat2 and HSat3) and chr19 (alpha satellite); PAN027 pat on chr4 (HSat1A), chr10 (alpha satellite) and chr22 (alpha satellite). 2 lie inside a shorter array, with the same unit on both sides: PAN027 pat on chr14 (unit of 102 bases) and chr17 (unit of 46 bases). There the repeat runs into the gap, and what the haplotype holds of it is a floor. 3 lie beside an array of a family of ribosomal DNA: PAN027 mat on chr13 and chr15; PAN027 pat on chr22. The other 6 have short arrays of other families beside them, or none: PAN027 mat on chr13, chr14 and chr22; PAN027 pat on chr13, chr14 and chr21.
-
-A run of N says that bases are missing, not how many: 9 of the 26 runs are exactly 5,000 N long and 2 exactly 1,000,001. What this does to the page's largest difference: the 4 haplotypes with no gap (YAO mat, YAO pat, I002C mat and I002C pat) hold 39.4 Mb to 56.2 Mb of HSat2 and HSat3 on chromosomes 1 to 22, against 73.7 Mb in T2T-CHM13. No gap can hold what they lack of it. PAN027 mat has 2 gaps at arrays of that family, so its amount is a floor.
+In the lanes a run is marked where the arrays beside it are drawn, which says where to look and no more. 14 of the 26 runs are drawn on another chromosome than their own; all 14 lie on those five short arms, whose repeats are alike: of the 75,853 paired arrays of the 8 haplotypes there, 25.2% have their partner on another of the five.
 
 ### What the genomes share
 
@@ -396,7 +412,7 @@ The search is `place.py`'s own, run on several threads: for 500 of 500 units it 
 - **T2T-CHM13 is the stage.** A repeat that T2T-CHM13 lacks altogether has no mark of its own: its arrays stand beside the most alike unit, or are counted as having no relative. Nothing is laid out again, so nothing here can show a family that only other genomes have.
 - **Length, not sequence.** Two arrays of the same length count as the same. The spelled alleles show what is inside an array, for the arrays chosen for spelling only.
 - **The long satellites are compared as a whole.** Two genomes are not cut into arrays alike inside a satellite of megabases, and where a stretch holds too many arrays of one kind they are not paired one by one. So on the chromosomes a genome is compared over the whole of such a satellite: megabases in a row that arrays of 30,000 bases or more fill for the most part. How much a genome has there is right; where within the satellite it lies is not known. A genome some of whose arrays could not be placed, as the controls here, is not compared in a satellite at all.
-- **Not every assembly is whole.** T2T-CHM13, YAO mat, YAO pat, I002C mat, I002C pat, CHM13 assembled again, CHM13 cut in pieces and CHM13 cut and half turned have no run of N. HG002 mat has 5 runs of N and HG002 pat 4, which its makers say are in its ribosomal DNA arrays. PAN027 mat has 8 runs of N and PAN027 pat 9: of the 17, 6 lie at a long array (HSat1A; HSat2 and HSat3; alpha satellite), 2 inside a shorter array, 3 beside ribosomal DNA and 6 at none of these. Where a run lies at or inside an array the repeat runs into the gap, so what that haplotype holds of it is a floor. Wherever an assembly has a run of N the page counts what was read and no more, and the length of a run need not be the length of what is missing. The table of sources gives each genome's runs, and "The gaps of the assemblies" every one of them.
+- **Gaps are counted as runs of N, and no run of N does not mean whole.** An array that an assembly collapsed or left out shows no N: this count cannot see it, and no control here tests it for the 8 haplotypes, since the one control that was assembled again is CHM13 itself, which has one haplotype and not two to tell apart. HG002 mat has 5 runs of N and HG002 pat 4, which its makers say are in its ribosomal DNA arrays. PAN027 mat has 8 runs of N and PAN027 pat 9: of the 17, 6 have a long array within 1,000 bases (HSat1A; HSat2 and HSat3; alpha satellite) and 2 lie between two arrays of one unit, so what PAN027 holds of those repeats may be a floor. A run's length need not be the length of what is missing. "Runs of N in the assemblies" has every run.
 - **An assembly is a reading too.** Ribosomal DNA is left as gaps in some of these assemblies and written out from a model in others, so its families differ for that reason alone. What the controls differ by is the least that any difference must exceed.
 - **Places are T2T-CHM13's.** An array of another genome is drawn where its partner lies, or where its paired neighbours put it. A stretch that is turned round or moved in one genome is paired only if it holds five ties or more.
 - **Every limit of the map of T2T-CHM13 holds here too:** units over 2,000 bases are not found, old satellite whose copies have drifted apart is missed, and a family of short units is one cut through a continuum.

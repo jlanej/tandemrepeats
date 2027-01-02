@@ -1824,6 +1824,14 @@ def learned_numbers(g, a, lab, elements, conn, sat, twice, claims, fam, genomes=
         hsat, alpha = fams['HSat2 and HSat3'], fams['alpha satellite']
         if not min(alpha['bases_people_1_to_22']) <= alpha['bases_t2t_1_to_22'] <= max(alpha['bases_people_1_to_22']):
             raise SystemExit('the alpha satellite of T2T-CHM13 is no longer within the range of the other haplotypes: read point 6 of "What we learned" again')
+        gaps = M.get('gaps')                                         # the runs of N in the assemblies, as the page of more genomes counted them
+        if not gaps:
+            raise SystemExit('the file of more genomes has no count of the runs of N in the assemblies (measured.gaps): build that page again')
+        none = [name for name, bases in zip(M['people'], gaps['bases_of_n_people']) if not bases]
+        theirs = [bases for name, bases in zip(M['people'], hsat['bases_people_1_to_22']) if name in none]
+        if (not none or len(none) == len(M['people']) or none != gaps['people_with_none'] or gaps['satellite']['label'] != 'HSat2 and HSat3'
+                or [min(theirs), max(theirs)] != gaps['satellite']['bases_people_with_none_1_to_22']):
+            raise SystemExit('what the file of more genomes says of the haplotypes with no run of N does not hold together: read point 6 of "What we learned" again')
         F['genomes'] = {
             'haplotypes': len(M['people']), 'people': len({name.split()[0] for name in M['people']}), 'on': on,
             'place': S['an_array_at_the_place_in_every_genome'] / on, 'length': S['the_same_length_in_every_genome'] / on,
@@ -1833,7 +1841,8 @@ def learned_numbers(g, a, lab, elements, conn, sat, twice, claims, fam, genomes=
             'new_units': M['new_units']['units'], 'new_alike': M['new_units']['alike'] / M['new_units']['units'], 'no_relative': M['new_units']['no_relative'],
             'linked': genomes['placing']['linked'],
             'hsat': (hsat['bases_t2t_1_to_22'], min(hsat['bases_people_1_to_22']), max(hsat['bases_people_1_to_22'])),
-            'hsat_controls': (min(hsat['bases_controls_1_to_22']), max(hsat['bases_controls_1_to_22']))}
+            'hsat_controls': (min(hsat['bases_controls_1_to_22']), max(hsat['bases_controls_1_to_22'])),
+            'hsat_no_n': (len(none), min(theirs), max(theirs))}
     searched, day = {}, False                                        # what the search of the literature made of points 1 to 3
     with open(os.path.join(HERE, 'known.tsv')) as handle:
         for line in handle:
@@ -1886,7 +1895,9 @@ def learned_blocks(F, repository=''):
         out.append(('item', 6, f'**New amounts, not new kinds.** The {eight} have {n(G["new_units"])} [units not on the map]({GENOMES[0]}#measured): {one(G["new_alike"])} are '
                     f'{G["linked"]} alike or more to one that is, {n(G["no_relative"])} are not. On chromosomes 1 to 22, T2T-CHM13 holds {megabases(G["hsat"][0])} Mb of HSat2 and HSat3 '
                     f'(its controls {megabases(G["hsat_controls"][0])} to {megabases(G["hsat_controls"][1])}) and the {eight} {megabases(G["hsat"][1])} to {megabases(G["hsat"][2])}; '
-                    'its alpha satellite is within their range.'))
+                    f'the {TENTHS[G["hsat_no_n"][0]]} whose assemblies have no run of N hold {megabases(G["hsat_no_n"][1])} to {megabases(G["hsat_no_n"][2])}. '
+                    f'An assembly that collapsed a satellite or left some of it out shows no N either, and [nothing here tests that]({GENOMES[0]}#limits). '
+                    f'T2T-CHM13\'s alpha satellite is within the {eight}\'s range.'))
     out.append(('p', f'**Pointers, not checked.** [{n(fg["quiet"])} zinc-finger arrays](#conn-quiet) in no track, {n(fg["in_a_gene"])} of them in a gene outside its coding sequence. '
                 f'[{n(F["ends"])} telomere-repeat arrays](#conn-away) away from chromosome ends; {n(F["satellite_away"])} HSat2 and HSat3 arrays outside the centromere annotation. '
                 f'[HSat1B](#satellites) repeats about every {n(F["hsat1b_shift"])} bases, longer than the detector looks for, so its arrays hold a part of each unit.'))

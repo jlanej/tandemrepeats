@@ -27,8 +27,8 @@ What each number is counted from:
   point 2   the table; and for the Alu that landed inside another the RepeatMasker track, record by record
   point 3   the table, and the RepeatMasker track for the pieces of LTR12
   points 4 and 5   the columns the page of more genomes fetches, unpacked as that page unpacks them
-  point 6   NOT counted again. The units that are not on the map and the bases of a family in each genome are not in those
-            columns, so the numbers are only set beside the counts in genomes/meta.json
+  point 6   NOT counted again. The units that are not on the map, the bases of a family in each genome and the runs of N in
+            the assemblies are not in those columns, so the numbers are only set beside the counts in genomes/meta.json
   pointers  the table. The shift at which HSat1B repeats is only set beside satellites.json
 
 The table's labels are taken as the table has them: which element an array lies in, which gene, what the centromere annotation
@@ -476,7 +476,8 @@ def main():
 
         print('Point 6')
         m = sentence(r'The (\w+) have ([\d,]+) units not on the map: ([\d.]+)% are ([\d.]+) alike or more to one that is, ([\d,]+) are not\. On chromosomes 1 to 22, T2T-CHM13 holds ([\d.]+) Mb of HSat2 and HSat3 '
-                     r'\(its controls ([\d.]+) to ([\d.]+)\) and the (\w+) ([\d.]+) to ([\d.]+); its alpha satellite is within their range\.')
+                     r'\(its controls ([\d.]+) to ([\d.]+)\) and the (\w+) ([\d.]+) to ([\d.]+); the (\w+) whose assemblies have no run of N hold ([\d.]+) to ([\d.]+)\. '
+                     r"An assembly that collapsed a satellite or left some of it out shows no N either, and nothing here tests that\. T2T-CHM13's alpha satellite is within the (\w+)'s range\.")
         measured, new = meta['measured'], meta['measured']['new_units']
         read_off('units of the haplotypes that are not on the map; % of them alike to a unit of the map; at what likeness; those with no relative',
                  (number(m.group(2)), m.group(3), m.group(4), number(m.group(5))), (new['units'], f'{100 * new["alike"] / new["units"]:.1f}', str(meta['placing']['linked']), new['no_relative']),
@@ -489,10 +490,18 @@ def main():
                  (m.group(6), m.group(7), m.group(8), m.group(10), m.group(11)),
                  (mb(f['bases_t2t_1_to_22']), mb(min(f['bases_controls_1_to_22'])), mb(max(f['bases_controls_1_to_22'])), mb(min(f['bases_people_1_to_22'])), mb(max(f['bases_people_1_to_22']))),
                  'genomes/meta.json')
+        gaps = measured['gaps']                                # the runs of N in the assemblies, as that page counted them
+        none = [name for name, bases in zip(measured['people'], gaps['bases_of_n_people']) if not bases]
+        read_off('haplotypes whose assemblies have no run of N; Mb of HSat2 and HSat3 they hold on chromosomes 1 to 22, least and most',
+                 (m.group(12), m.group(13), m.group(14)), (WORDS[len(gaps['people_with_none'])],) + tuple(mb(v) for v in gaps['satellite']['bases_people_with_none_1_to_22']),
+                 'genomes/meta.json')
+        theirs = [bases for name, bases in zip(measured['people'], f['bases_people_1_to_22']) if name in none]
+        need('that file holds together on them: they are the haplotypes with no base of N, and the least and most are among their megabases', (True, True),
+             (none == gaps['people_with_none'], [min(theirs), max(theirs)] == gaps['satellite']['bases_people_with_none_1_to_22']), ', '.join(none))
         f = by_label['alpha satellite']
         read_off('the alpha satellite of T2T-CHM13 is within the range of the haplotypes', True, min(f['bases_people_1_to_22']) <= f['bases_t2t_1_to_22'] <= max(f['bases_people_1_to_22']),
                  'genomes/meta.json')
-        need('the haplotypes the sentence speaks of', (m.group(1), m.group(9)), (WORDS[len(people)], WORDS[len(people)]))
+        need('the haplotypes the sentence speaks of', (m.group(1), m.group(9), m.group(15)), (WORDS[len(people)],) * 3)
 
     # ---------------------------------------------------------------- the pointers
     print('Pointers')

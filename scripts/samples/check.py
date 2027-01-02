@@ -13,6 +13,11 @@ beside the one in meta.json, and beside the one figure.R wrote if it has run
 (genomes_recount.tsv). A line that does not agree is marked WRONG and the
 script ends with an error.
 
+The gaps of the assemblies are not in the columns, only in meta.json: for
+those the script adds up each genome's runs of N from its list of runs, and
+works out again what the haplotypes with no gap hold of the satellite the
+page starts with, and sets both beside what meta.json says in its summary.
+
 Needs numpy.
 """
 import gzip
@@ -84,6 +89,25 @@ def main():
         if r:
             need('pairs, as figure.R counts them', int(paired.sum()), int(r['pairs']))
             need('pairs of another length, as figure.R counts them', int((paired & (d != 0)).sum()), int(r['differ']))
+    gaps = meta['measured'].get('gaps')
+    if gaps:
+        print('the gaps of the assemblies')
+        by_label = {e['label']: e for e in meta['genomes']}
+        for e in meta['genomes']:
+            if 'gaps' not in e:
+                continue
+            need(f'{e["label"]}: runs of N', len(e['gaps']), e['runs_of_n'])
+            need(f'{e["label"]}: bases of N, the runs added up by their ends', sum(r['end'] - r['start'] + 1 for r in e['gaps']), e['bases_of_n'])
+        people = meta['measured']['people']
+        need('bases of N over the haplotypes, as the summary has them', sum(gaps['bases_of_n_people']), sum(by_label[x]['bases_of_n'] for x in people))
+        none = [x for x in people if by_label[x]['bases_of_n'] == 0]
+        need('haplotypes with no gap', len(none), len(gaps['people_with_none']))
+        sat = gaps.get('satellite')
+        if sat:
+            fam = next(f for f in meta['measured']['families'] if f['id'] == sat['family'])
+            held = [b for x, b in zip(people, fam['bases_people_1_to_22']) if x in none]
+            need(f'the least of {sat["label"]} in a haplotype with no gap, chromosomes 1 to 22', min(held), sat['bases_people_with_none_1_to_22'][0])
+            need(f'the most of {sat["label"]} in a haplotype with no gap, chromosomes 1 to 22', max(held), sat['bases_people_with_none_1_to_22'][1])
     if wrong:
         sys.exit(f'{wrong} count{"" if wrong == 1 else "s"} do not agree')
     print('every count agrees')

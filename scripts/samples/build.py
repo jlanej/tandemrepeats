@@ -140,9 +140,15 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
     mb = lambda x: f'{x / 1e6:.1f}' if x >= 1e7 else f'{x / 1e6:.2f}'      # noqa: E731
     big = [f for f in measured['families'] if f['bases_t2t_1_to_22'] >= 1_000_000]
     if big:
-        spread = lambda f: max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]) - min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']])      # noqa: E731
-        f = max(big, key=spread)
-        text = f'{mb(min(f["bases_people_1_to_22"]))} to {mb(max(f["bases_people_1_to_22"]))} Mb in the {len(people)} haplotypes, {mb(f["bases_t2t_1_to_22"])} in T2T-CHM13'
+        f = WD.widest_family(measured)
+        text = f'{mb(min(f["bases_people_1_to_22"]))} to {mb(max(f["bases_people_1_to_22"]))} Mb in the {len(people)} haplotypes'
+        # and in those whose assemblies have no gap: what they lack of T2T-CHM13's amount, no gap can hold
+        whole = (measured.get('gaps') or {}).get('satellite') or {}
+        if whole.get('family') == f['id']:
+            none = len(measured['gaps']['people_with_none'])
+            text += (' (none has a gap)' if none == len(people) else
+                     f' ({mb(whole["bases_people_with_none_1_to_22"][0])} to {mb(whole["bases_people_with_none_1_to_22"][1])} in the {none} with no gap)')
+        text += f', {mb(f["bases_t2t_1_to_22"])} in T2T-CHM13'
         # beside it what the controls have, which are T2T-CHM13 read or assembled again: a family's total needs no place, so they
         # can be set beside it here although their lanes are empty inside a long satellite
         held = f.get('bases_controls_1_to_22') or []
@@ -183,6 +189,59 @@ def places_to_start(genomes, kept, measured, named, t_bp, t_period, chroms):
             sizes = [int(t_bp[i])] + [int(t_bp[i] + kept[g]['delta'][i]) for g in people if kept[g]['kind'][i] >= 2]
             out.append({'title': 'A repeat worked out by hand: COL18A1, intron 32', 'text': f'{min(sizes):,} to {max(sizes):,} bases', 'locus': i})
     return out
+
+
+APART = 10_000_000       # the arrays on either side of a gap are drawn on T2T-CHM13's chromosomes; further apart than this there, they do not bound one stretch
+
+
+def gaps_into(genomes, measured, counted, chroms, groups):
+    """What gaps.py counted, put where the page and the write-up read it. On each genome: its bases and runs of N, and each run with
+    what lies beside it and the megabases of the lanes where the arrays on either side of it are drawn (the pointer box says there
+    that the genome has a gap). In `measured`: the counts side by side, and what the haplotypes with no gap hold of the satellite
+    the page starts with."""
+    if not counted:
+        return
+    by_name = {c['name']: c for c in chroms}
+    label = lambda f: (groups['labels'][f] or groups['names'][f]) if f else 'in no family'      # noqa: E731
+    for g in genomes:
+        c = counted['genomes'].get(g['name'])
+        if c is None:
+            continue
+        runs = []
+        for r in c['runs']:
+            run = {k: r[k] for k in ('record', 'chromosome', 'start', 'end', 'bases')}
+            for side in ('before', 'after'):
+                b = r.get(side)
+                run[side] = b and {'bases_between': b['bases_between'], 'bases': b['bases'], 'unit_length': b['unit_length'], 'family': b['family'],
+                                   'label': label(b['family']), 'long': b['long']}
+            # the megabases of the lanes where the run shows: from where the array before it is drawn to where the one after it is,
+            # if both are on one chromosome of T2T-CHM13 and not too far apart; else the megabase of each
+            spots = [(w['chromosome'], w['position']) for w in (r['drawn'].get('before'), r['drawn'].get('after')) if w and w['chromosome'] in by_name]
+            at = lambda name, pos: by_name[name]['binFirst'] + min(by_name[name]['bins'] - 1, pos // BIN)      # noqa: E731
+            if len(spots) == 2 and spots[0][0] == spots[1][0] and abs(spots[0][1] - spots[1][1]) <= APART:
+                lo, hi = sorted(pos for _, pos in spots)
+                run['bins'] = [[at(spots[0][0], lo), at(spots[0][0], hi)]]
+            else:
+                run['bins'] = [[at(name, pos), at(name, pos)] for name, pos in spots]
+            run['drawn'] = [{'chromosome': name, 'position': pos} for name, pos in spots]
+            runs.append(run)
+        g['bases_of_n'], g['runs_of_n'], g['gaps'] = c['bases_of_n'], c['runs_of_n'], runs
+    by_label = {g['label']: g for g in genomes}
+    people, controls = measured.get('people', []), measured.get('controls', [])
+    of = lambda names, key: [by_label[x].get(key) for x in names]      # noqa: E731
+    none = [x for x in people if by_label[x].get('bases_of_n') == 0]
+    fam, satellite = WD.widest_family(measured), None
+    if fam and none:
+        held = [b for x, b in zip(people, fam['bases_people_1_to_22']) if x in none]
+        runs = {x: sum(any(s and s['family'] == fam['id'] for s in (r['before'], r['after'])) for r in by_label[x].get('gaps', [])) for x in people}
+        beside = [x for x in people if runs[x]]
+        satellite = {'family': fam['id'], 'label': fam['label'], 'bases_people_with_none_1_to_22': [min(held), max(held)], 'people_with_a_gap_beside_it': beside,
+                     'runs_beside_it': [runs[x] for x in beside]}
+    stage = next((g for g in genomes if g['role'] == 'stage'), {})
+    measured['gaps'] = {'beside': counted['beside'], 'long': counted['long'], 'bases_of_n_t2t': stage.get('bases_of_n'),
+                        'bases_of_n_people': of(people, 'bases_of_n'), 'runs_of_n_people': of(people, 'runs_of_n'),
+                        'bases_of_n_controls': of(controls, 'bases_of_n'), 'runs_of_n_controls': of(controls, 'runs_of_n'),
+                        'people_with_none': none, 'satellite': satellite}
 
 
 def read_new_units(path):
@@ -397,7 +456,7 @@ def main():
         a = np.load(os.path.join(args.out, name + '.arrays.npz'))
         unit = a['unit'].astype(np.int64)
         records = [str(r) for r in a['records']]
-        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor', 'from', 'paper', 'doi', 'row', 'read')}
+        entry = {k: g.get(k, '') for k in ('name', 'label', 'person', 'population', 'group', 'haplotype', 'assembly', 'source', 'terms', 'role', 'note', 'floor', 'from', 'paper', 'doi', 'row', 'read', 'gaps_are', 'gaps_said')}
         if gi == 0:
             rec_rank = rank[a['rec']]
             pos = (a['start'] + a['end']) // 2
@@ -582,6 +641,8 @@ def main():
              'controls': [{'label': e['label'], 'differ': e['measured_floor']['pairs_that_differ_in_length'] / max(1, e['measured_floor']['pairs'])} for e in controls]}
     measured = MS.measure(out_genomes, kept, {'chrom': t_rank, 'bp': t_bp, 'period': t_period, 'unit': t_unit, 'family': fam_map[t_unit]},
                           {'n_map': n_map, 'family': family, 'how': how, 'length': length, 'root': root}, groups['names'], groups['labels'], chroms, fam_bp, fam_bp_auto)
+    gaps_into(out_genomes, measured, load('gaps.json'), chroms, groups)
+
     def only_shown(name):
         """A file with one entry for each genome a step was run on: the entries of the genomes on this page, in the page's order
         (the file has them in the order the step happened to be run)."""

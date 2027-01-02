@@ -12,20 +12,20 @@ This file is written by `scripts/samples/build.py` together with the page, from 
 
 ## The genomes, and where they come from
 
-| shown as | whose | ancestry, or what it is | haplotype | assembly | taken from | paper | terms |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| T2T-CHM13 | CHM13 | European; a hydatidiform mole | one haplotype, twice over | T2T-CHM13v2.0 | UCSC Genome Browser, hs1 | Nurk and others 2022, Science, [doi:10.1126/science.abj6987](https://doi.org/10.1126/science.abj6987); its chrY: Rhie and others 2023, Nature, [doi:10.1038/s41586-023-06457-y](https://doi.org/10.1038/s41586-023-06457-y) | public domain |
-| HG002 mat | HG002 | Ashkenazi Jewish | maternal | HG002 Q100 v1.2 | T2T Consortium, the human-pangenomics bucket on Amazon S3 | Hansen and others 2026, Cell, [doi:10.1016/j.cell.2026.06.016](https://doi.org/10.1016/j.cell.2026.06.016) | CC0 |
-| HG002 pat | HG002 | Ashkenazi Jewish | paternal | HG002 Q100 v1.2 | T2T Consortium, the human-pangenomics bucket on Amazon S3 | Hansen and others 2026, Cell, [doi:10.1016/j.cell.2026.06.016](https://doi.org/10.1016/j.cell.2026.06.016) | CC0 |
-| YAO mat | YAO | Han Chinese | maternal | T2T-YAO v2.0 | NGDC Genome Warehouse, GWHGEYC00000000.1 | He and others 2023, Genomics Proteomics Bioinformatics, [doi:10.1016/j.gpb.2023.08.001](https://doi.org/10.1016/j.gpb.2023.08.001); Chu and others 2026, The Innovation, [doi:10.1016/j.xinn.2026.101543](https://doi.org/10.1016/j.xinn.2026.101543) | CC0 1.0 |
-| YAO pat | YAO | Han Chinese | paternal | T2T-YAO v2.0 | NGDC Genome Warehouse, GWHGEYB00000000.1 | He and others 2023, Genomics Proteomics Bioinformatics, [doi:10.1016/j.gpb.2023.08.001](https://doi.org/10.1016/j.gpb.2023.08.001); Chu and others 2026, The Innovation, [doi:10.1016/j.xinn.2026.101543](https://doi.org/10.1016/j.xinn.2026.101543) | CC0 1.0 |
-| I002C mat | I002C | Indian, in Singapore | maternal | I002C v0.7 | figshare, [doi:10.6084/m9.figshare.28656626.v3](https://doi.org/10.6084/m9.figshare.28656626.v3) | Sarashetti and others 2025, bioRxiv (a preprint), [doi:10.1101/2025.07.12.664550](https://doi.org/10.1101/2025.07.12.664550) | no licence stated |
-| I002C pat | I002C | Indian, in Singapore | paternal | I002C v0.7 | figshare, [doi:10.6084/m9.figshare.28665698.v3](https://doi.org/10.6084/m9.figshare.28665698.v3) | Sarashetti and others 2025, bioRxiv (a preprint), [doi:10.1101/2025.07.12.664550](https://doi.org/10.1101/2025.07.12.664550) | no licence stated |
-| PAN027 mat | PAN027 | African American | maternal | PAN027 v1.1 | NCBI GenBank, GCA_046332005.3 | Cechova and others 2025, bioRxiv (a preprint), [doi:10.64898/2025.12.14.693655](https://doi.org/10.64898/2025.12.14.693655) | GenBank |
-| PAN027 pat | PAN027 | African American | paternal | PAN027 v1.1 | NCBI GenBank, GCA_046332035.2 | Cechova and others 2025, bioRxiv (a preprint), [doi:10.64898/2025.12.14.693655](https://doi.org/10.64898/2025.12.14.693655) | GenBank |
-| CHM13 assembled again | CHM13 | the same cell line, assembled by a program alone | one haplotype | Verkko v1.0 beta2, HiFi and ONT | Zenodo, [doi:10.5281/zenodo.7400747](https://doi.org/10.5281/zenodo.7400747) | Rautiainen and others 2023, Nature Biotechnology, [doi:10.1038/s41587-023-01662-6](https://doi.org/10.1038/s41587-023-01662-6) | public domain |
-| CHM13 cut in pieces | CHM13 | the same sequence, cut into pieces | one haplotype | T2T-CHM13v2.0 through cut.py | made here by cut.py |  | made here |
-| CHM13 cut and half turned | CHM13 | the same sequence, cut into pieces, half of them turned over | one haplotype | T2T-CHM13v2.0 through cut.py | made here by cut.py |  | made here |
+| shown as | whose | ancestry, or what it is | haplotype | assembly | gaps: runs of N | taken from | paper | terms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T2T-CHM13 | CHM13 | European; a hydatidiform mole | one haplotype, twice over | T2T-CHM13v2.0 | none | UCSC Genome Browser, hs1 | Nurk and others 2022, Science, [doi:10.1126/science.abj6987](https://doi.org/10.1126/science.abj6987); its chrY: Rhie and others 2023, Nature, [doi:10.1038/s41586-023-06457-y](https://doi.org/10.1038/s41586-023-06457-y) | public domain |
+| HG002 mat | HG002 | Ashkenazi Jewish | maternal | HG002 Q100 v1.2 | 23,417,769 N in 5 runs: chr13, chr14, chr15, chr21, chr22 | T2T Consortium, the human-pangenomics bucket on Amazon S3 | Hansen and others 2026, Cell, [doi:10.1016/j.cell.2026.06.016](https://doi.org/10.1016/j.cell.2026.06.016) | CC0 |
+| HG002 pat | HG002 | Ashkenazi Jewish | paternal | HG002 Q100 v1.2 | 7,634,253 N in 4 runs: chr14, chr15, chr21, chr22 | T2T Consortium, the human-pangenomics bucket on Amazon S3 | Hansen and others 2026, Cell, [doi:10.1016/j.cell.2026.06.016](https://doi.org/10.1016/j.cell.2026.06.016) | CC0 |
+| YAO mat | YAO | Han Chinese | maternal | T2T-YAO v2.0 | none | NGDC Genome Warehouse, GWHGEYC00000000.1 | He and others 2023, Genomics Proteomics Bioinformatics, [doi:10.1016/j.gpb.2023.08.001](https://doi.org/10.1016/j.gpb.2023.08.001); Chu and others 2026, The Innovation, [doi:10.1016/j.xinn.2026.101543](https://doi.org/10.1016/j.xinn.2026.101543) | CC0 1.0 |
+| YAO pat | YAO | Han Chinese | paternal | T2T-YAO v2.0 | none | NGDC Genome Warehouse, GWHGEYB00000000.1 | He and others 2023, Genomics Proteomics Bioinformatics, [doi:10.1016/j.gpb.2023.08.001](https://doi.org/10.1016/j.gpb.2023.08.001); Chu and others 2026, The Innovation, [doi:10.1016/j.xinn.2026.101543](https://doi.org/10.1016/j.xinn.2026.101543) | CC0 1.0 |
+| I002C mat | I002C | Indian, in Singapore | maternal | I002C v0.7 | none | figshare, [doi:10.6084/m9.figshare.28656626.v3](https://doi.org/10.6084/m9.figshare.28656626.v3) | Sarashetti and others 2025, bioRxiv (a preprint), [doi:10.1101/2025.07.12.664550](https://doi.org/10.1101/2025.07.12.664550) | no licence stated |
+| I002C pat | I002C | Indian, in Singapore | paternal | I002C v0.7 | none | figshare, [doi:10.6084/m9.figshare.28665698.v3](https://doi.org/10.6084/m9.figshare.28665698.v3) | Sarashetti and others 2025, bioRxiv (a preprint), [doi:10.1101/2025.07.12.664550](https://doi.org/10.1101/2025.07.12.664550) | no licence stated |
+| PAN027 mat | PAN027 | African American | maternal | PAN027 v1.1 | 1,394,984 N in 8 runs: chr1 (2), chr13 (2), chr14, chr15, chr19, chr22 | NCBI GenBank, GCA_046332005.3 | Cechova and others 2025, bioRxiv (a preprint), [doi:10.64898/2025.12.14.693655](https://doi.org/10.64898/2025.12.14.693655) | GenBank |
+| PAN027 pat | PAN027 | African American | paternal | PAN027 v1.1 | 2,450,994 N in 9 runs: chr4, chr10, chr13, chr14 (2), chr17, chr21, chr22 (2) | NCBI GenBank, GCA_046332035.2 | Cechova and others 2025, bioRxiv (a preprint), [doi:10.64898/2025.12.14.693655](https://doi.org/10.64898/2025.12.14.693655) | GenBank |
+| CHM13 assembled again | CHM13 | the same cell line, assembled by a program alone | one haplotype | Verkko v1.0 beta2, HiFi and ONT | none | Zenodo, [doi:10.5281/zenodo.7400747](https://doi.org/10.5281/zenodo.7400747) | Rautiainen and others 2023, Nature Biotechnology, [doi:10.1038/s41587-023-01662-6](https://doi.org/10.1038/s41587-023-01662-6) | public domain |
+| CHM13 cut in pieces | CHM13 | the same sequence, cut into pieces | one haplotype | T2T-CHM13v2.0 through cut.py | none | made here by cut.py |  | made here |
+| CHM13 cut and half turned | CHM13 | the same sequence, cut into pieces, half of them turned over | one haplotype | T2T-CHM13v2.0 through cut.py | none | made here by cut.py |  | made here |
 
 - **T2T-CHM13.** Its chrY is HG002's, since CHM13 has none.
 - **HG002 pat.** Its chrY is the same man's chrY as in T2T-CHM13v2.0, in a later assembly.
@@ -56,7 +56,7 @@ Two still pictures of it, drawn by `scripts/samples/figure.R` from the page's da
 
 - **Shared.** Of the 810,320 arrays of T2T-CHM13 on chromosomes 1 to 22, 76.1% have an array at the same place in all 8 other haplotypes, and 40.1% have one of the same length to the base in all of them.
 - **Differing.** Of the 5,933,029 pairs of an array of T2T-CHM13 and the array at its place in a haplotype, on every chromosome the haplotype has, 29.0% differ in length (1.3% in CHM13 assembled again and 0.5% in CHM13 cut in pieces, which are the same genome as T2T-CHM13); with units of 1 to 6 bases it is 46.7%.
-- **In bases, the satellites.** The family "HSat2 and HSat3" holds from 39.4 Mb to 57.7 Mb in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has 73.7 Mb, and its controls 75.7 Mb in CHM13 assembled again and 73.8 Mb in CHM13 cut in pieces.
+- **In bases, the satellites.** The family "HSat2 and HSat3" holds from 39.4 Mb to 57.7 Mb in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has 73.7 Mb, and its controls 75.7 Mb in CHM13 assembled again and 73.8 Mb in CHM13 cut in pieces. The 4 haplotypes whose assemblies have no gap hold 39.4 Mb to 56.2 Mb, so the lower amounts do not come from gaps; PAN027 mat has 2 gaps at arrays of this family, and what it holds is a floor.
 - **Units the map lacks.** A haplotype has 46,053 to 59,779 units that are not on the map, 200,396 between them; 94.2% are 0.8 alike or more to a unit of the map and stand beside it, and 11,593 have no relative.
 - **Arrays with no partner.** About 65,885 arrays of a haplotype have no array of T2T-CHM13 at their place. Read with no detector, T2T-CHM13's own sequence there holds exact copies of the unit, one after another, about as long as the array's own in 57.1% of those that could be read, and under a quarter as long in 16.7%, 6,583 arrays a haplotype: there the repeat is shorter in T2T-CHM13, or its copies are less alike, or it is not there.
 
@@ -104,6 +104,45 @@ One chromosome is the same DNA in two of these assemblies: CHM13 has no chrY, so
 | HG002 pat: the same man as T2T-CHM13's chrY | 47,536 | 47,536 (100.0%) | 47,069 (99.0%) | 46,898 (98.7%) | 46,437 (98.7%) |
 | YAO pat: another man | 47,536 | 42,670 (89.8%) | 22,881 (53.6%) | 18,187 (42.6%) | 15,137 (66.2%) |
 | I002C pat: another man | 47,536 | 38,504 (81.0%) | 22,974 (59.7%) | 18,717 (48.6%) | 16,037 (69.8%) |
+
+### The gaps of the assemblies
+
+A stretch that the makers of an assembly could not read is written as a run of the letter N. `gaps.py` counted the runs of N in each assembly as it was read here. T2T-CHM13, YAO mat, YAO pat, I002C mat, I002C pat, CHM13 assembled again, CHM13 cut in pieces and CHM13 cut and half turned have none. HG002 mat has 23,417,769 N in 5 runs, HG002 pat 7,634,253 in 4, PAN027 mat 1,394,984 in 8 and PAN027 pat 2,450,994 in 9. Beside each run stands the longest array `tandem.py` found within 1,000 bases of it, before and after, and where the page's lanes draw the run: from the place of the nearest array before it to that of the nearest after it, in T2T-CHM13's coordinates. That place says where to look in the lanes and no more. An array with no partner is drawn where its paired neighbours put it, which across a gap can be off by the length of the run; and 14 of the 26 runs are drawn on another chromosome than their own, all of them in the first 9 Mb of chr13, chr14, chr15, chr21 or chr22.
+
+| genome | record | first to last base | N | the longest array before it | the longest array after it | drawn in the lanes at |
+| --- | --- | --- | --- | --- | --- | --- |
+| HG002 mat | chr13_MATERNAL | 3,742,122 to 9,627,269 | 5,885,148 | AG: 650 bases, unit of 4 | none | chr13: 3.3 to 9.2 Mb |
+| HG002 mat | chr14_MATERNAL | 3,495,748 to 8,567,880 | 5,072,133 | AG: 1,492 bases, unit of 412 | AG: 314 bases, unit of 4 | chr13: 5.8 to 10.9 Mb |
+| HG002 mat | chr15_MATERNAL | 2,267,473 to 5,710,236 | 3,442,764 | AG: 94 bases, unit of 2 | AG: 377 bases, unit of 2 | chr22: 5.6 Mb |
+| HG002 mat | chr21_MATERNAL | 4,238,289 to 7,910,251 | 3,671,963 | AG: 635 bases, unit of 4 | AGGG: 62 bases, unit of 18 | chr13: 5.8 to 9.2 Mb |
+| HG002 mat | chr22_MATERNAL | 2,717,378 to 8,063,138 | 5,345,761 | none | AG: 2,662 bases, unit of 1,032 | chr15: 2.5 to 7.9 Mb |
+| HG002 pat | chr14_PATERNAL | 3,463,695 to 4,966,831 | 1,503,137 | AAAT: 180 bases, unit of 50 | AG: 2,393 bases, unit of 2 | chr14: 0.9 to 2.4 Mb |
+| HG002 pat | chr15_PATERNAL | 2,973,705 to 5,724,253 | 2,750,549 | rDNA, 54 bases: 253 bases, unit of 54 | rDNA, 730 bases: 1,492 bases, unit of 712 | chr14: 2.2 to 4.9 Mb |
+| HG002 pat | chr21_PATERNAL | 2,675,313 to 4,976,002 | 2,300,690 | AG: 1,885 bases, unit of 217 | AG: 626 bases, unit of 112 | chr21: 3.2 to 5.5 Mb |
+| HG002 pat | chr22_PATERNAL | 2,633,587 to 3,713,463 | 1,079,877 | none | none | chr14: 2.2 to 2.7 Mb |
+| PAN027 mat | chr1, CM101429.2 | 135,088,668 to 135,093,667 | 5,000 | HSat2 and HSat3: 509,491 bases, unit of 26 | HSat2 and HSat3: 554,956 bases, unit of 1,308 | chr1: 135.7 to 135.8 Mb |
+| PAN027 mat | chr1, CM101429.2 | 135,651,251 to 136,496,884 | 845,634 | HSat2 and HSat3: 1,052 bases, unit of 26 | HSat2 and HSat3: 1,939,928 bases, unit of 1,776 | chr1: 135.9 to 136.4 Mb |
+| PAN027 mat | chr13, CM101441.2 | 3,026,487 to 3,031,486 | 5,000 | rDNA, 37 bases: 87 bases, unit of 37 | rDNA, 54 bases: 249 bases, unit of 53 | chr21: 5.6 Mb |
+| PAN027 mat | chr13, CM101441.2 | 3,116,570 to 3,502,448 | 385,879 | none | AAGG: 176 bases, unit of 51 | chr21: 5.6 Mb |
+| PAN027 mat | chr14, CM101442.2 | 3,378,440 to 3,516,910 | 138,471 | none | AG: 1,917 bases, unit of 2 | chr13: 10.2 Mb |
+| PAN027 mat | chr15, CM101443.2 | 4,895,629 to 4,900,628 | 5,000 | rDNA, 730 bases: 1,900 bases, unit of 717 | AG: 2,505 bases, unit of 2 | chr15: 4.7 Mb |
+| PAN027 mat | chr19, CM101447.2 | 29,078,523 to 29,083,522 | 5,000 | alpha satellite: 2,696,569 bases, unit of 340 | alpha satellite: 1,621,355 bases, unit of 340 | chr19: 27.8 to 29.0 Mb |
+| PAN027 mat | chr22, CM101450.2 | 4,125,153 to 4,130,152 | 5,000 | AG: 833 bases, unit of 2 | AGGG: 61 bases, unit of 20 | chr14: 2.2 Mb |
+| PAN027 pat | chr4, CM101398.2 | 50,383,475 to 50,388,474 | 5,000 | HSat1A: 11,648 bases, unit of 42 | HSat1A: 37,191 bases, unit of 42 | chr4: 54.7 to 54.9 Mb |
+| PAN027 pat | chr10, CM101404.2 | 40,509,050 to 40,514,049 | 5,000 | alpha satellite: 925,406 bases, unit of 340 | alpha satellite: 1,098,042 bases, unit of 340 | chr10: 39.6 to 40.8 Mb |
+| PAN027 pat | chr13, CM101407.2 | 2,942,967 to 3,942,967 | 1,000,001 | AG: 2,714 bases, unit of 658 | AG: 1,915 bases, unit of 2 | chr22: 4.6 to 5.6 Mb |
+| PAN027 pat | chr14, CM101408.2 | 2,671,935 to 3,671,935 | 1,000,001 | AG: 1,246 bases, unit of 191 | AGGG: 54 bases, unit of 5 | chr22: 4.9 Mb and chr13: 9.2 Mb |
+| PAN027 pat | chr14, CM101408.2 | 101,305,004 to 101,309,214 | 4,211 | in no family: 11,779 bases, unit of 102 | in no family: 16,450 bases, unit of 102 | chr14: 99.5 Mb |
+| PAN027 pat | chr17, CM101411.2 | 1,217,883 to 1,218,882 | 1,000 | in no family: 9,037 bases, unit of 46 | in no family: 7,142 bases, unit of 46 | chr17: 1.2 Mb |
+| PAN027 pat | chr21, CM101415.2 | 2,926,664 to 2,931,663 | 5,000 | in no family: 131 bases, unit of 54 | AG: 1,242 bases, unit of 213 | chr15: 4.5 Mb |
+| PAN027 pat | chr22, CM101416.2 | 3,507,651 to 3,512,650 | 5,000 | none | rDNA, 54 bases: 189 bases, unit of 54 | chr14: 2.2 Mb |
+| PAN027 pat | chr22, CM101416.2 | 11,723,607 to 12,149,387 | 425,781 | alpha satellite: 1,471,434 bases, unit of 1,364 | alpha satellite: 157,190 bases, unit of 1,364 | chr22: 14.3 to 15.6 Mb |
+
+**What its makers say of HG002.** They say of v1.2 that it has "gaps (scaffolded stretches of N's) for nine out of ten of the rDNA arrays" ([the assembly's notes](https://github.com/marbl/HG002), read on 2 January 2027). Counted here: 9 runs of N, in HG002 mat on chr13, chr14, chr15, chr21 and chr22 and in HG002 pat on chr14, chr15, chr21 and chr22. Of the 9, 1 has an array of a family of ribosomal DNA beside it (HG002 pat on chr15); beside the others `tandem.py` found short arrays of other families, or none.
+
+**What the 17 runs of PAN027 mat and PAN027 pat lie at.** 6 lie at a long array, one of 30,000 bases or more: PAN027 mat on chr1 twice (HSat2 and HSat3) and chr19 (alpha satellite); PAN027 pat on chr4 (HSat1A), chr10 (alpha satellite) and chr22 (alpha satellite). 2 lie inside a shorter array, with the same unit on both sides: PAN027 pat on chr14 (unit of 102 bases) and chr17 (unit of 46 bases). There the repeat runs into the gap, and what the haplotype holds of it is a floor. 3 lie beside an array of a family of ribosomal DNA: PAN027 mat on chr13 and chr15; PAN027 pat on chr22. The other 6 have short arrays of other families beside them, or none: PAN027 mat on chr13, chr14 and chr22; PAN027 pat on chr13, chr14 and chr21.
+
+A run of N says that bases are missing, not how many: 9 of the 26 runs are exactly 5,000 N long and 2 exactly 1,000,001. What this does to the page's largest difference: the 4 haplotypes with no gap (YAO mat, YAO pat, I002C mat and I002C pat) hold 39.4 Mb to 56.2 Mb of HSat2 and HSat3 on chromosomes 1 to 22, against 73.7 Mb in T2T-CHM13. No gap can hold what they lack of it. PAN027 mat has 2 gaps at arrays of that family, so its amount is a floor.
 
 ### What the genomes share
 
@@ -353,10 +392,11 @@ The search is `place.py`'s own, run on several threads: for 500 of 500 units it 
 
 ## What it cannot show
 
-- **A handful of genomes.** 8 haplotypes of 4 people (African American, Ashkenazi Jewish, Han Chinese and Indian, in Singapore) say what can differ, not how often it does in any population. No finished genome of a person from the Americas or from Oceania was to be had, and none of continental African ancestry: the African American genome here is of mixed ancestry.
+- **A handful of genomes.** 8 haplotypes of 4 people (African American, Ashkenazi Jewish, Han Chinese and Indian, in Singapore) say what can differ, not how often it does in any population. No genome as nearly whole as these was to be had of a person from the Americas or from Oceania, and none of continental African ancestry: the African American genome here is of mixed ancestry.
 - **T2T-CHM13 is the stage.** A repeat that T2T-CHM13 lacks altogether has no mark of its own: its arrays stand beside the most alike unit, or are counted as having no relative. Nothing is laid out again, so nothing here can show a family that only other genomes have.
 - **Length, not sequence.** Two arrays of the same length count as the same. The spelled alleles show what is inside an array, for the arrays chosen for spelling only.
 - **The long satellites are compared as a whole.** Two genomes are not cut into arrays alike inside a satellite of megabases, and where a stretch holds too many arrays of one kind they are not paired one by one. So on the chromosomes a genome is compared over the whole of such a satellite: megabases in a row that arrays of 30,000 bases or more fill for the most part. How much a genome has there is right; where within the satellite it lies is not known. A genome some of whose arrays could not be placed, as the controls here, is not compared in a satellite at all.
+- **Not every assembly is whole.** T2T-CHM13, YAO mat, YAO pat, I002C mat, I002C pat, CHM13 assembled again, CHM13 cut in pieces and CHM13 cut and half turned have no run of N. HG002 mat has 5 runs of N and HG002 pat 4, which its makers say are in its ribosomal DNA arrays. PAN027 mat has 8 runs of N and PAN027 pat 9: of the 17, 6 lie at a long array (HSat1A; HSat2 and HSat3; alpha satellite), 2 inside a shorter array, 3 beside ribosomal DNA and 6 at none of these. Where a run lies at or inside an array the repeat runs into the gap, so what that haplotype holds of it is a floor. Wherever an assembly has a run of N the page counts what was read and no more, and the length of a run need not be the length of what is missing. The table of sources gives each genome's runs, and "The gaps of the assemblies" every one of them.
 - **An assembly is a reading too.** Ribosomal DNA is left as gaps in some of these assemblies and written out from a model in others, so its families differ for that reason alone. What the controls differ by is the least that any difference must exceed.
 - **Places are T2T-CHM13's.** An array of another genome is drawn where its partner lies, or where its paired neighbours put it. A stretch that is turned round or moved in one genome is paired only if it holds five ties or more.
 - **Every limit of the map of T2T-CHM13 holds here too:** units over 2,000 bases are not found, old satellite whose copies have drifted apart is missed, and a family of short units is one cut through a continuum.
@@ -387,6 +427,7 @@ python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.cut OUT/CHM13.cut.pieces.t
 python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.turned OUT/CHM13.turned.pieces.tsv
 python3 scripts/samples/loci_check.py OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa     # once for each NAME; needs minimap2
 python3 scripts/samples/lone_check.py WORK OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa --all     # once for each NAME
+python3 scripts/samples/gaps.py WORK OUT ASSEMBLIES --table scripts/samples/genomes.tsv                     # the runs of N of each assembly, and what lies beside them
 python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --assemblies ASSEMBLIES --genes genes.json \
     --place "COL18A1: intron 32, 36 bases=chr21:43867138-43869465" --place "DIP2A: a CTTT repeat=chr21:44892893-44893004"
 python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt --assemblies ASSEMBLIES

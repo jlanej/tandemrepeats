@@ -1131,6 +1131,19 @@ function genomeRows(view, q) {     // one line for each genome at one place of o
   return table;
 }
 
+// The gaps of the assemblies at a megabase, or at any megabase of a stretch: where an assembly has a run of N the genome cannot
+// be counted, and what the page shows of it there is the least it has. A gap is carried to T2T-CHM13 by the arrays on either side of it.
+function gapsAt(first, last, chromosome) {
+  const out = [];
+  for (const g of ORDER) for (const r of META.genomes[g].gaps || []) {
+    if (!r.bins.some(([a, b]) => a <= last && b >= first)) continue;
+    // the arrays beside a gap can have their partners on another chromosome of T2T-CHM13 (the short arms of chr13, 14, 15, 21 and 22 are alike)
+    const own = r.chromosome && r.chromosome !== chromosome ? `, on its ${r.chromosome}` : '';
+    out.push(`${META.genomes[g].label} has a gap here${own}, a run of ${fmt(r.bases)} N: it may hold more than was read.`);
+  }
+  return out;
+}
+
 // A megabase inside a long satellite: what each genome has in the whole stretch, which is what its lane shows there.
 function spanRows(k) {
   const span = A.spans[k], table = el('table'), chrom = META.chroms.findIndex((e) => e.name === span.chr), sc = scale('bin');
@@ -1232,6 +1245,8 @@ function chrEvents() {
     head.append(el('b', null, name));
     const from = hit.b * META.bin, to = from + META.bin, turned = PEOPLE.filter((g) => ((META.genomes[g].turned || {}).stretches || []).some(([c, a, b]) => c === hit.row.c.name && a < to && b >= from));
     const more = turned.length ? [el('div', 'dim', `Runs the other way here in ${turned.map((g) => META.genomes[g].label).join(', ')}.`)] : [];
+    const whole = S.measure === 'amount' && A.whole[q] >= 0 ? A.spans[A.whole[q]] : null;
+    for (const line of gapsAt(whole ? whole.first : q, whole ? whole.last : q, hit.row.c.name)) more.push(el('div', 'dim', line));
     if (S.measure === 'amount' && A.whole[q] >= 0) {
       const span = A.spans[A.whole[q]];
       more.push(el('div', 'dim', `Inside a long satellite, which runs from ${fmt(span.from)} to ${fmt(span.to)} Mb. Its arrays are not paired one by one, so each genome is compared over the whole of it.`));

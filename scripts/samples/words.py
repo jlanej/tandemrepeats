@@ -61,6 +61,30 @@ def lede(meta, the_map='index.html'):
     return text
 
 
+def widest_family(m):
+    """The family, of a megabase or more in T2T-CHM13, whose bases are furthest apart among T2T-CHM13 and the haplotypes on
+    chromosomes 1 to 22: the satellite the page starts with."""
+    big = [f for f in m.get('families') or [] if f['bases_t2t_1_to_22'] >= 1_000_000 and f.get('bases_people_1_to_22')]
+    if not big:
+        return None
+    return max(big, key=lambda f: max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]) - min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]))
+
+
+def by_chromosome(name):
+    """To put chromosomes in their order: chr2 before chr10, then chrX and chrY, then anything else."""
+    tail = name[3:] if name.startswith('chr') else ''
+    return (0, int(tail), '') if tail.isdigit() else (1, 0, tail) if tail else (2, 0, name)
+
+
+def gap_words(g):
+    """A genome's gaps in a few words: none, or its bases of N, its runs, and the chromosomes they are on."""
+    if g.get('bases_of_n') is None:
+        return 'not counted'
+    if not g['bases_of_n']:
+        return 'none'
+    return f'{n(g["bases_of_n"])} N in {n(g["runs_of_n"])} run{"" if g["runs_of_n"] == 1 else "s"}: {", ".join(on_chromosomes(g["gaps"]))}'
+
+
 def in_short(meta):
     """The few counts a reader should take away, each with what a control gives beside it."""
     m = meta['measured']
@@ -88,14 +112,23 @@ def in_short(meta):
         + (f' ({a_list(beside)}, which are the same genome as T2T-CHM13)' if beside else '')
         + (f'; with units of 1 to 6 bases it is {pc(short["people"]["differ"], short["people"]["pairs"])}.' if short and short['people']['pairs'] else '.'),
     ]
-    big = [f for f in m['families'] if f['bases_t2t_1_to_22'] >= 1_000_000 and f['bases_people_1_to_22']]
-    if big:
-        spread = lambda f: max(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']]) - min(f['bases_people_1_to_22'] + [f['bases_t2t_1_to_22']])      # noqa: E731
-        f = max(big, key=spread)
+    f = widest_family(m)
+    if f:
         lo, hi = min(f['bases_people_1_to_22']), max(f['bases_people_1_to_22'])
         cs = [f'{mb(b)} in {c}' for b, c in zip(f['bases_controls_1_to_22'], m['controls']) if controls and any(g['label'] == c and g.get('floor') == 'yes' for g in controls.values())]
+        gm = m.get('gaps') or {}
+        sat, whole = gm.get('satellite') or {}, ''
+        if sat.get('family') == f['id']:
+            none, beside = gm['people_with_none'], sat['people_with_a_gap_beside_it']
+            if len(none) == p:
+                whole = ' None of these assemblies has a gap.'
+            else:
+                whole = (f' The {n(len(none))} haplotypes whose assemblies have no gap hold {mb(sat["bases_people_with_none_1_to_22"][0])} to {mb(sat["bases_people_with_none_1_to_22"][1])}, '
+                         'so the lower amounts do not come from gaps'
+                         + ('; ' + a_list([f'{x} has {n(k)} gap{"" if k == 1 else "s"} at arrays of this family' for x, k in zip(beside, sat['runs_beside_it'])])
+                            + f', and what {"it holds" if len(beside) == 1 else "they hold"} is a floor.' if beside else '.'))
         items.append(f'**In bases, the satellites.** The family "{f["label"]}" holds from {mb(lo)} to {mb(hi)} in the haplotypes of people, on chromosomes 1 to 22; T2T-CHM13 has {mb(f["bases_t2t_1_to_22"])}'
-                     + (f', and its controls {a_list(cs)}.' if cs else '.'))
+                     + (f', and its controls {a_list(cs)}.' if cs else '.') + whole)
     if 'new_units' in m:
         u = m['new_units']
         per = [r['units'] for r in m['new_units_by_genome'] if r['role'] == 'genome']
@@ -209,6 +242,139 @@ def same_dna_section(meta):
     out.append(('p', 'One chromosome is the same DNA in two of these assemblies: CHM13 has no chrY, so T2T-CHM13v2.0 carries the chrY of HG002, and HG002\'s paternal haplotype '
                 'here is a later assembly of that same chromosome. Set beside the chrY of the other men, it shows how much of a difference between two assemblies is the person:'))
     out.append(('table', ['chrY of', 'arrays of T2T-CHM13 on chrY', 'tied to it', 'of those, an array at the place', 'with the same unit', 'of the pairs, the same length'], table))
+    return out
+
+
+def run_lies(r):
+    """What a run of N lies at, by the arrays tandem.py found within reach of it: 'long' at a long array; 'inside' between two
+    shorter arrays of one unit length, so inside one array; 'rdna' beside an array of a family of ribosomal DNA; else 'other'."""
+    before, after = r.get('before'), r.get('after')
+    sides = [s for s in (before, after) if s]
+    if any(s['long'] for s in sides):
+        return 'long'
+    if before and after and before['unit_length'] == after['unit_length'] and before['family'] == after['family']:
+        return 'inside'
+    if any(s['label'].startswith('rDNA') for s in sides):
+        return 'rdna'
+    return 'other'
+
+
+def on_chromosomes(runs):
+    """The chromosomes some runs are on, in order, with how many where it is more than one: chr1 (2), chr13."""
+    on = {}
+    for r in runs:
+        on[r['chromosome'] or r['record']] = on.get(r['chromosome'] or r['record'], 0) + 1
+    return [name + (f' ({k})' if k > 1 else '') for name, k in sorted(on.items(), key=lambda e: by_chromosome(e[0]))]
+
+
+def gaps_section(meta):
+    """The runs of N of each assembly: how many, where, what lies beside each, and what that means for what the page counts."""
+    counted = [g for g in in_order(meta) if g.get('bases_of_n') is not None]
+    gm = (meta['measured'].get('gaps') or {})
+    if not counted or not gm:
+        return []
+    none = [g['label'] for g in counted if not g['bases_of_n']]
+    some = [g for g in counted if g['bases_of_n']]
+    runs = [(g, r) for g in some for r in g['gaps']]
+    out = [('h', 'The gaps of the assemblies')]
+    text = ('A stretch that the makers of an assembly could not read is written as a run of the letter N. `gaps.py` counted the runs of N in each assembly as it was read here. '
+            + (f'{a_list(none)} have none. ' if len(none) > 1 else f'{none[0]} has none. ' if none else ''))
+    if some:
+        text += a_list([f'{g["label"]} has {n(g["bases_of_n"])} N in {n(g["runs_of_n"])} run{"" if g["runs_of_n"] == 1 else "s"}' if i == 0 else
+                        f'{g["label"]} {n(g["bases_of_n"])} in {n(g["runs_of_n"])}' for i, g in enumerate(some)]) + '. '
+        text += (f'Beside each run stands the longest array `tandem.py` found within {n(gm["beside"])} bases of it, before and after, and where the page\'s lanes draw the run: '
+                 'from the place of the nearest array before it to that of the nearest after it, in T2T-CHM13\'s coordinates. That place says where to look in the lanes and no more. '
+                 'An array with no partner is drawn where its paired neighbours put it, which across a gap can be off by the length of the run')
+        # a run whose neighbours are drawn on another chromosome than its own
+        away = [r for _, r in runs if r.get('drawn') and any(w['chromosome'] != r['chromosome'] for w in r['drawn'])]
+        if away:
+            own = sorted({r['chromosome'] for r in away}, key=by_chromosome)
+            text += (f'; and {n(len(away))} of the {n(len(runs))} runs are drawn on another chromosome than their own, all of them in the first '
+                     f'{n(-(-max(r["end"] for r in away) // 1_000_000))} Mb of {", ".join(own[:-1]) + " or " + own[-1] if len(own) > 1 else own[0]}')
+        text += '.'
+    out.append(('p', text))
+    if not some:
+        return out
+
+    def side(s):
+        return 'none' if not s else f'{s["label"]}: {n(s["bases"])} bases, unit of {n(s["unit_length"])}'
+
+    def drawn(r):
+        spots = r.get('drawn') or []
+        if len(spots) == 2 and spots[0]['chromosome'] == spots[1]['chromosome']:
+            lo, hi = sorted(w['position'] for w in spots)
+            return f'{spots[0]["chromosome"]}: {lo / 1e6:.1f} to {hi / 1e6:.1f} Mb' if f'{hi / 1e6:.1f}' != f'{lo / 1e6:.1f}' else f'{spots[0]["chromosome"]}: {lo / 1e6:.1f} Mb'
+        return ' and '.join(f'{w["chromosome"]}: {w["position"] / 1e6:.1f} Mb' for w in spots) or 'nowhere'
+
+    rows = []
+    for g, r in runs:
+        rows.append([g['label'], (f'{r["chromosome"]}, ' if r['chromosome'] and r['chromosome'].lower() not in r['record'].lower() else '') + r['record'],
+                     f'{n(r["start"])} to {n(r["end"])}', n(r['bases']), side(r['before']), side(r['after']), drawn(r)])
+    out.append(('table', ['genome', 'record', 'first to last base', 'N', 'the longest array before it', 'the longest array after it', 'drawn in the lanes at'], rows, 'words'))
+    # what the makers of an assembly say of its gaps, set beside what was counted
+    said = {}
+    for g in some:
+        if g.get('gaps_said'):
+            said.setdefault((g['person'], g['gaps_said']), []).append(g)
+    for (person, words), gs in said.items():
+        k = sum(g['runs_of_n'] for g in gs)
+        theirs = [(g, r) for g in gs for r in g['gaps']]
+        at_rdna = [(g, r) for g, r in theirs if run_lies(r) == 'rdna']
+        out.append(('p', f'**What its makers say of {person}.** They say {words}. Counted here: {n(k)} run{"" if k == 1 else "s"} of N, '
+                    + a_list([f'in {g["label"]} on {a_list(on_chromosomes(g["gaps"]))}' for g in gs]) + '. '
+                    + (f'Of the {n(k)}, {n(len(at_rdna))} {"has" if len(at_rdna) == 1 else "have"} an array of a family of ribosomal DNA beside {"it" if len(at_rdna) == 1 else "them"} ('
+                       + '; '.join(f'{g["label"]} on {r["chromosome"] or r["record"]}' for g, r in at_rdna) + '); beside the others `tandem.py` found short arrays of other families, or none.'
+                       if at_rdna else 'Beside them `tandem.py` found short arrays of other families, or none.')))
+    # what the other runs lie at, by the arrays beside them
+    rest = [(g, r) for g, r in runs if not g.get('gaps_said')]
+    if rest:
+        kinds = {k: [(g, r) for g, r in rest if run_lies(r) == k] for k in ('long', 'inside', 'rdna', 'other')}
+        whose = a_list(list(dict.fromkeys(g['label'] for g, _ in rest)))
+
+        def places(pairs, what=lambda r: ''):
+            """Which genome has them on which chromosome, a chromosome with two of the same kind said once: chr1 twice (HSat2 and HSat3)."""
+            per = {}
+            for g, r in pairs:
+                spots = per.setdefault(g['label'], {})
+                key = (r['chromosome'] or r['record'], what(r))
+                spots[key] = spots.get(key, 0) + 1
+            times = lambda k: '' if k == 1 else ' twice' if k == 2 else f' {n(k)} times'      # noqa: E731
+            return '; '.join(f'{name} on {a_list([where + times(k) + tail for (where, tail), k in spots.items()])}' for name, spots in per.items())
+
+        told = [f'**What the {n(len(rest))} runs of {whose} lie at.**']
+        if kinds['long']:
+            fams = lambda r: ' (' + a_list(sorted({s['label'] for s in (r['before'], r['after']) if s and s['long']})) + ')'      # noqa: E731
+            told.append(f'{n(len(kinds["long"]))} lie at a long array, one of {n(gm["long"])} bases or more: {places(kinds["long"], fams)}.')
+        if kinds['inside']:
+            unit = lambda r: f' (unit of {n(r["before"]["unit_length"])} bases)'      # noqa: E731
+            told.append(f'{n(len(kinds["inside"]))} lie{"s" if len(kinds["inside"]) == 1 else ""} inside a shorter array, with the same unit on both sides: {places(kinds["inside"], unit)}.')
+        if kinds['long'] or kinds['inside']:
+            told.append('There the repeat runs into the gap, and what the haplotype holds of it is a floor.')
+        if kinds['rdna']:
+            told.append(f'{n(len(kinds["rdna"]))} lie{"s" if len(kinds["rdna"]) == 1 else ""} beside an array of a family of ribosomal DNA: {places(kinds["rdna"])}.')
+        if kinds['other']:
+            told.append(f'The other {n(len(kinds["other"]))} have short arrays of other families beside them, or none: {places(kinds["other"])}.')
+        out.append(('p', ' '.join(told)))
+    # a run's length is often a mark and not a measure
+    lengths = {}
+    for _, r in runs:
+        lengths[r['bases']] = lengths.get(r['bases'], 0) + 1
+    marks = sorted((length, k) for length, k in lengths.items() if k >= 2)
+    sat = gm.get('satellite')
+    text = ''
+    if marks:
+        text += ('A run of N says that bases are missing, not how many: ' + a_list([f'{n(k)} of the {n(len(runs))} runs are exactly {n(length)} N long' if i == 0 else f'{n(k)} exactly {n(length)}'
+                                                                                 for i, (length, k) in enumerate(marks)]) + '. ')
+    if sat:
+        lo, hi = sat['bases_people_with_none_1_to_22']
+        fam = next(f for f in meta['measured']['families'] if f['id'] == sat['family'])
+        beside = sat['people_with_a_gap_beside_it']
+        text += (f'What this does to the page\'s largest difference: the {n(len(gm["people_with_none"]))} haplotypes with no gap ({a_list(gm["people_with_none"])}) hold {mb(lo)} to {mb(hi)} of '
+                 f'{sat["label"]} on chromosomes 1 to 22, against {mb(fam["bases_t2t_1_to_22"])} in T2T-CHM13. No gap can hold what they lack of it.'
+                 + (' ' + a_list([f'{x} has {n(k)} gap{"" if k == 1 else "s"} at arrays of that family' for x, k in zip(beside, sat['runs_beside_it'])])
+                    + f', so {"its amount is" if len(beside) == 1 else "their amounts are"} a floor.' if beside else ''))
+    if text:
+        out.append(('p', text))
     return out
 
 
@@ -502,7 +668,7 @@ def limits(meta):
     groups = sorted({g['population'] for g in people})
     items = [
         '**A handful of genomes.** ' + f'{n(len(people))} haplotypes of {n(len({g["person"] for g in people}))} people ({a_list(groups) if groups else "none yet"}) say what can differ, '
-        'not how often it does in any population. No finished genome of a person from the Americas or from Oceania was to be had, and none of continental African ancestry: '
+        'not how often it does in any population. No genome as nearly whole as these was to be had of a person from the Americas or from Oceania, and none of continental African ancestry: '
         'the African American genome here is of mixed ancestry.',
         '**T2T-CHM13 is the stage.** A repeat that T2T-CHM13 lacks altogether has no mark of its own: its arrays stand beside the most alike unit, or are counted as having no relative. '
         'Nothing is laid out again, so nothing here can show a family that only other genomes have.',
@@ -522,6 +688,33 @@ def limits(meta):
         'other strand, and what it then reports differently was not separated from what differs. And each assembly is taken as its makers published it: an error in an assembly '
         'shows here as a difference.',
     ]
+    counted = [g for g in in_order(meta) if g.get('bases_of_n') is not None]
+    some = [g for g in counted if g['bases_of_n']]
+    if some:
+        none = [g['label'] for g in counted if not g['bases_of_n']]
+        by_person, told, floor = {}, [], False
+        for g in some:
+            by_person.setdefault(g['person'], []).append(g)
+        for gs in by_person.values():
+            counts = a_list([f'{g["label"]} has {n(g["runs_of_n"])} run{"" if g["runs_of_n"] == 1 else "s"} of N' if i == 0 else f'{g["label"]} {n(g["runs_of_n"])}' for i, g in enumerate(gs)])
+            are = {g.get('gaps_are') for g in gs}
+            if len(are) == 1 and gs[0].get('gaps_are'):
+                told.append(f'{counts}, which its makers say are in its {gs[0]["gaps_are"]}')
+                continue
+            kinds = [run_lies(r) for g in gs for r in g['gaps']]
+            fams = sorted({s['label'] for g in gs for r in g['gaps'] for s in (r['before'], r['after']) if s and s['long']})
+            parts = ([f'{n(kinds.count("long"))} lie at a long array ({"; ".join(fams)})'] if kinds.count('long') else []) \
+                + ([f'{n(kinds.count("inside"))} inside a shorter array'] if kinds.count('inside') else []) \
+                + ([f'{n(kinds.count("rdna"))} beside ribosomal DNA'] if kinds.count('rdna') else []) \
+                + ([f'{n(kinds.count("other"))} at none of these'] if kinds.count('other') else [])
+            floor = floor or kinds.count('long') + kinds.count('inside') > 0
+            told.append(f'{counts}: of the {n(len(kinds))}, {a_list(parts)}' if len(gs) > 1 else f'{counts}: {a_list(parts)}')
+        items.insert(4, '**Not every assembly is whole.** '
+                     + (f'{a_list(none)} have no run of N. ' if len(none) > 1 else f'{none[0]} has no run of N. ' if none else '')
+                     + '. '.join(told) + '. '
+                     + ('Where a run lies at or inside an array the repeat runs into the gap, so what that haplotype holds of it is a floor. ' if floor else '')
+                     + 'Wherever an assembly has a run of N the page counts what was read and no more, and the length of a run need not be the length of what is missing. '
+                     'The table of sources gives each genome\'s runs, and "The gaps of the assemblies" every one of them.')
     missing = [g['label'] for g in meta.get('notThere') or [] if g.get('role') == 'genome']
     if missing:
         items.insert(1, f'**{"One haplotype is" if len(missing) == 1 else "Some haplotypes are"} missing.** {a_list(missing)} {"is" if len(missing) == 1 else "are"} in the table of genomes and not on '
@@ -535,6 +728,7 @@ def sections(meta):
     blocks += floor_section(meta)
     blocks += controls_section(meta)
     blocks += same_dna_section(meta)
+    blocks += gaps_section(meta)
     blocks += shared_section(meta)
     blocks += differs_section(meta)
     blocks += new_units_section(meta)
@@ -574,10 +768,10 @@ def sources(meta):
         papers = [p.strip() for p in g.get('paper', '').split(';') if p.strip()]
         dois = g.get('doi', '').split()
         paper = '; '.join(f'{p}, doi:{d}' if d else p for p, d in zip(papers, dois + [''] * len(papers)))
-        rows.append([g['label'], g['person'], g['population'], g['haplotype'], g['assembly'], _with_links(g.get('from', '')), _with_links(paper), g['terms']])
+        rows.append([g['label'], g['person'], g['population'], g['haplotype'], g['assembly'], gap_words(g), _with_links(g.get('from', '')), _with_links(paper), g['terms']])
         if g.get('note') and g['role'] != 'control':
             notes.append(f'**{g["label"]}.** {g["note"]}')
-    out = [('table', ['shown as', 'whose', 'ancestry, or what it is', 'haplotype', 'assembly', 'taken from', 'paper', 'terms'], rows, 'words')]
+    out = [('table', ['shown as', 'whose', 'ancestry, or what it is', 'haplotype', 'assembly', 'gaps: runs of N', 'taken from', 'paper', 'terms'], rows, 'words')]
     seen, uniq = set(), []
     for note in notes:
         key = note.split('** ', 1)[1]
@@ -653,6 +847,7 @@ def readme(meta, blocks):
             'python3 scripts/samples/floor.py WORK OUT CHM13 CHM13.turned OUT/CHM13.turned.pieces.tsv',
             'python3 scripts/samples/loci_check.py OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa     # once for each NAME; needs minimap2',
             'python3 scripts/samples/lone_check.py WORK OUT CHM13 ASSEMBLIES/CHM13.fa NAME ASSEMBLIES/NAME.fa --all     # once for each NAME',
+            'python3 scripts/samples/gaps.py WORK OUT ASSEMBLIES --table scripts/samples/genomes.tsv                     # the runs of N of each assembly, and what lies beside them',
             'python3 scripts/samples/alleles.py OUT docs --genomes scripts/samples/genomes.tsv --work WORK --assemblies ASSEMBLIES --genes genes.json \\',
             '    --place "COL18A1: intron 32, 36 bases=chr21:43867138-43869465" --place "DIP2A: a CTTT repeat=chr21:44892893-44893004"',
             'python3 scripts/samples/build.py WORK OUT docs --genomes scripts/samples/genomes.tsv --sizes hs1.chrom.sizes.txt --assemblies ASSEMBLIES',
